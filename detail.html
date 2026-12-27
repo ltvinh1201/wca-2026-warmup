@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "267c044a78";
+      window.WCA_VERSION = "5aa0ea22e6";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=267c044a78" />
-    <script type="module" src="js/importHtml.js?v=267c044a78"></script>
+    <link rel="stylesheet" href="css/main.css?v=5aa0ea22e6" />
+    <script type="module" src="js/importHtml.js?v=5aa0ea22e6"></script>
   </head>
 
   <body data-page="detail">
@@ -112,7 +112,7 @@
               <div class="detail-page__head">
                 <p class="detail-page__category">Nhân vật truyền cảm hứng</p>
                 <h1 class="detail-page__title" id="detail-title">
-                  Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới
+                  Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa<br />hạt gạo Việt lên đỉnh thế giới
                 </h1>
                 <button class="wca-btn detail-page__vote" type="button">
                   <span class="wca-btn__icon"><img src="skin/icon-heart.svg" width="24" height="24" alt="" /></span>
@@ -159,10 +159,10 @@
       </section>
     </main>
 
-    <script src="js/loader.js?v=267c044a78"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=267c044a78"></script>
-    <script src="js/swiper-bundle.min.js?v=267c044a78"></script>
-    <script src="js/fancybox.umd.js?v=267c044a78"></script>
-    <script type="module" src="js/init-dist.js?v=267c044a78"></script>
+    <script src="js/loader.js?v=5aa0ea22e6"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=5aa0ea22e6"></script>
+    <script src="js/swiper-bundle.min.js?v=5aa0ea22e6"></script>
+    <script src="js/fancybox.umd.js?v=5aa0ea22e6"></script>
+    <script type="module" src="js/init-dist.js?v=5aa0ea22e6"></script>
   </body>
 </html>

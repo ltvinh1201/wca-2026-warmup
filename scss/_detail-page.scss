@@ -290,6 +290,10 @@
       margin-top: calc(var(--u) * 14);
       font-size: calc(var(--u) * 41);
       line-height: 1.08;
+
+      br {
+        display: none;
+      }
     }
   }
 

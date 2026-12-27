@@ -5392,6 +5392,9 @@ img {
     font-size: calc(var(--u) * 41);
     line-height: 1.08;
   }
+  .detail-page__title br {
+    display: none;
+  }
 }
 .detail-page__vote {
   --btn-h: calc(var(--u) * 50.18);

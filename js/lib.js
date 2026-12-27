@@ -2981,10 +2981,11 @@ export const detailPage = () => {
   const video = box.querySelector("video");
   const play = $("play");
 
-  const text = title.textContent.trim().replace(/\s+/g, " ");
-  title.setAttribute("aria-label", text);
-  title.innerHTML = text.split(" ").map((word) => `<span aria-hidden="true">${word}</span>`).join(" ");
-  const words = [...title.children];
+  // every word gets its own span; a <br> in the title is kept (desktop only, see the scss)
+  const lines = title.innerHTML.split(/<br\s*\/?>/).map((line) => line.trim().split(/\s+/));
+  title.setAttribute("aria-label", lines.flat().join(" "));
+  title.innerHTML = lines.map((line) => line.map((word) => `<span aria-hidden="true">${word}</span>`).join(" ")).join(" <br />");
+  const words = [...title.querySelectorAll("span")];
 
   // ── video ──
   let wanted = true; // false once the visitor has paused it
