@@ -2956,3 +2956,121 @@ export const cardArrow = () => {
   document.addEventListener("pointerover", handler);
   document.addEventListener("pointerout", handler);
 };
+
+// ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
+// Opening: the photo opens from the line of the preloader, then the text of scene 1 comes in (.is-in).
+// After that everything follows the scroll position 1:1; p counts screens scrolled:
+//   0   → 0.8  logo shrinks, slogan leaves to the left, "WECHOICE AWARDS 2026" sinks out of the screen
+//   0.6 → 1.3  photo turns dark and blurred; category and a faint title appear
+//   1.5 → 2.8  the title lights up word by word, then vote button and description
+//   3.6 → 5.2  the panel shrinks into the top left corner while the video grows out of the bottom right one, to full screen
+export const detailPage = () => {
+  const track = document.querySelector(".detail-page__track");
+  if (!track || track.dataset.ready) return;
+  track.dataset.ready = "true";
+
+  const $ = (name) => track.querySelector(`.detail-page__${name}`);
+  const root = document.documentElement;
+  const stage = $("stage");
+  const panel = $("panel");
+  const photo = $("photo");
+  const blurs = [...track.querySelectorAll(".detail-page__blur")];
+  const [logo, slogan, awards, shade, bg, info, vote, foot, title] = ["logo", "slogan", "awards", "shade", "bg", "info", "vote", "foot", "title"].map($);
+  const hint = $("hint--first");
+  const box = $("video");
+  const video = box.querySelector("video");
+  const play = $("play");
+
+  const text = title.textContent.trim().replace(/\s+/g, " ");
+  title.setAttribute("aria-label", text);
+  title.innerHTML = text.split(" ").map((word) => `<span aria-hidden="true">${word}</span>`).join(" ");
+  const words = [...title.children];
+
+  // ── video ──
+  let wanted = true; // false once the visitor has paused it
+  let near = false;
+  const syncVideo = () => (near && wanted ? video.play().catch(() => {}) : video.pause());
+  const label = () => {
+    play.classList.toggle("is-playing", !video.paused);
+    play.setAttribute("aria-label", video.paused ? "Phát video" : "Tạm dừng video");
+  };
+  video.addEventListener("play", label);
+  video.addEventListener("pause", label);
+  play.addEventListener("click", () => {
+    wanted = video.paused;
+    syncVideo();
+  });
+
+  // ── scroll ──
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const smooth = (v) => v * v * (3 - 2 * v);
+  const show = (el, opacity) => {
+    el.style.opacity = opacity;
+    el.style.visibility = opacity > 0 ? "" : "hidden";
+  };
+  let last = -1;
+  const draw = () => {
+    const height = stage.offsetHeight;
+    const p = Math.max(0, -track.getBoundingClientRect().top / height);
+    const key = `${p.toFixed(4)} ${height} ${stage.offsetWidth}`;
+    if (key === last) return;
+    last = key;
+    const seg = (a, b) => clamp((p - a) / (b - a));
+
+    const leave = smooth(seg(0, 0.8));
+    logo.style.transform = `scale(${1 - leave * (1 - 245 / 476)})`;
+    slogan.style.transform = `translate3d(${-leave * 115}%, 0, 0)`;
+    hint.style.transform = `translate3d(${-leave * 145}%, 0, 0)`;
+    awards.style.transform = `translate3d(0, ${leave * 130}%, 0)`;
+    [slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
+
+    const dark = seg(0.6, 1.3);
+    bg.style.transform = `scale(${1 + 0.05 * smooth(seg(0, 1.3))})`;
+    show(blurs[0], clamp(dark * 2));
+    show(blurs[1], clamp(dark * 2 - 1));
+    show(shade, 1 - dark);
+
+    show(info, seg(1, 1.4));
+    const lit = seg(1.5, 2.8) * words.length;
+    words.forEach((word, i) => (word.style.opacity = 0.2 + 0.8 * clamp(lit - i)));
+    const button = smooth(seg(2.7, 3));
+    show(vote, button);
+    vote.style.translate = `0 ${(1 - button) * 60}%`;
+    const more = smooth(seg(2.85, 3.2));
+    foot.style.setProperty("--more", more);
+    foot.style.setProperty("--shift", 1 - more);
+
+    const k = seg(3.6, 5.2); // share of the screen that belongs to the video
+    panel.style.transform = k ? `scale(${1 - k})` : "";
+    panel.style.visibility = k < 1 ? "" : "hidden";
+    panel.style.setProperty("--fade", clamp(1 - k * 1.75));
+    box.style.transform = `scale(${k})`;
+    play.style.transform = `translate3d(${stage.offsetWidth * (1 - k / 2)}px, ${height * (1 - k / 2)}px, 0) translate(-50%, -50%) scale(${clamp(k * 3)})`;
+    box.style.visibility = play.style.visibility = k ? "visible" : "hidden";
+    if (k > 0.1 !== near) {
+      near = !near;
+      syncVideo();
+    }
+  };
+  let frame = 0;
+  const update = () => (frame ||= requestAnimationFrame(() => ((frame = 0), draw())));
+  onPageScroll(update);
+  addEventListener("resize", update);
+  draw();
+
+  // ── opening ──
+  if (!root.classList.contains("is-intro")) return stage.classList.add("is-in");
+  const unlock = lockScroll();
+  photo.decode().catch(() => {}).then(() => {
+    loader.step("data");
+    loader.step("art");
+  });
+  loader.full.then(() => {
+    root.classList.add("is-hero-open");
+    setTimeout(() => stage.classList.add("is-in"), 900);
+    setTimeout(() => {
+      root.classList.remove("is-intro", "is-hero-open");
+      unlock();
+    }, 1900);
+  });
+};

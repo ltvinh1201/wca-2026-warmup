@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
+      window.WCA_VERSION = "267c044a78";
+      if (location.protocol === "https:") {
+        fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var q = new URLSearchParams(location.search);
+            if (!d.v || d.v === window.WCA_VERSION || q.get("v") === d.v) return;
+            q.set("v", d.v);
+            location.replace(location.pathname + "?" + q);
+          })
+          .catch(function () {});
+      }
+    </script>
+    <script>
+      (function () {
+        var viewport = document.querySelector("meta[name=viewport]");
+        if (!viewport) {
+          viewport = document.createElement("meta");
+          viewport.name = "viewport";
+          document.head.appendChild(viewport);
+        }
+        if (screen.width >= 768) {
+          viewport.content = "width=1440";
+        } else {
+          viewport.content =
+            "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0";
+        }
+      })();
+    </script>
+
+    <title>Kỹ sư 74 tuổi Hồ Quang Cua - WECHOICE 2026</title>
+    <meta
+      name="description"
+      content="Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới."
+    />
+
+    <script>
+      // reload / logo click always restarts from the top (no scroll or #hash restore)
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    </script>
+    <script>
+      // preloader (js/loader.js), then the opening sequence (lib.js detailPage): the photo opens, then the text comes in
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("is-intro", "is-loading");
+        setTimeout(function () { document.documentElement.classList.remove("is-intro", "is-loading"); }, 20000); // safety net
+      }
+    </script>
+    <script>
+      // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
+      if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
+    </script>
+    <link rel="stylesheet" href="css/main.css?v=267c044a78" />
+    <script type="module" src="js/importHtml.js?v=267c044a78"></script>
+  </head>
+
+  <body data-page="detail">
+    <!-- PAGE TYPE: NOMINEE DETAIL -->
+
+    <!-- Preloader: Figma 397:8403 (js/loader.js, scss/_loader.scss) -->
+    <div class="page-loader" aria-hidden="true">
+      <img class="page-loader__logo" src="skin/header-logo-mob-wca26.svg" width="245" height="40" alt="" />
+      <div class="page-loader__string">
+        <div class="page-loader__fill">
+          <svg viewBox="366 0 38 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M398.421 5.75204L390.012 2.14805C386.793 0.768544 383.168 0.672818 379.88 1.88049L378 2.57143L375.49 3.80055C372.536 5.24767 369.29 6 366 6V12C369.299 12 372.564 12.6701 375.596 13.9697L379.597 15.6846C383.047 17.1632 386.952 17.1633 390.402 15.6848L398.421 12.248C398.803 12.0844 399.214 12 399.629 12H401C402.657 12 404 10.6569 404 9C404 7.34315 402.657 6 401 6H399.629C399.214 6 398.803 5.91564 398.421 5.75204Z" fill="#000"/></svg>
+        </div>
+      </div>
+      <p class="page-loader__text"><span>Loading</span><span class="page-loader__number">0%</span></p>
+    </div>
+
+    <!-- One screen that stays put while the page scrolls through its scenes (lib.js detailPage, scss/_detail-page.scss).
+         Figma frames 1–7: 482:5100, 5116, 5131, 5124, 5263, 5142, 5294 -->
+    <main class="home-layout wca2026-main detail-page">
+      <section class="detail-page__track" aria-labelledby="detail-title">
+        <div class="detail-page__stage">
+          <!-- scenes 1–5; in scene 6 the whole panel shrinks into the top left corner -->
+          <div class="detail-page__panel">
+            <div class="detail-page__bg">
+              <picture>
+                <source media="(max-width: 767px)" srcset="assets/images/detail/hero-mob.webp" />
+                <img class="detail-page__photo" src="assets/images/detail/hero.webp" width="2400" height="1435" alt="Kỹ sư Hồ Quang Cua" fetchpriority="high" />
+              </picture>
+              <img class="detail-page__blur" src="assets/images/detail/blur-1.webp" width="504" height="301" alt="" />
+              <img class="detail-page__blur" src="assets/images/detail/blur-2.webp" width="504" height="301" alt="" />
+            </div>
+            <div class="detail-page__shade"></div>
+
+            <!-- scene 1 -->
+            <div class="detail-page__slogan" aria-hidden="true">
+              <p class="detail-page__line"><span>Làm điều</span></p>
+              <p class="detail-page__line">
+                <span class="detail-page__slogan-row"
+                  ><svg viewBox="0 0 41 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32.48 11.886L21.62 3.227L24.438 0L40 13.724L24.438 27.571L21.62 24.221L32.48 15.603L0 16.338V11.192L32.48 11.886Z" fill="#fff" /></svg
+                  >Trái tim hát</span
+                >
+              </p>
+            </div>
+            <p class="detail-page__hint detail-page__hint--first"><span>Cuộn để xem thêm</span></p>
+            <div class="detail-page__awards" aria-hidden="true">
+              <p class="detail-page__line"><span>WECHOICE</span></p>
+              <p class="detail-page__line"><span><i>A</i><b>W</b>ARDS 2026</span></p>
+            </div>
+
+            <!-- scenes 3–5 -->
+            <div class="detail-page__info">
+              <div class="detail-page__head">
+                <p class="detail-page__category">Nhân vật truyền cảm hứng</p>
+                <h1 class="detail-page__title" id="detail-title">
+                  Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới
+                </h1>
+                <button class="wca-btn detail-page__vote" type="button">
+                  <span class="wca-btn__icon"><img src="skin/icon-heart.svg" width="24" height="24" alt="" /></span>
+                  <span class="wca-btn__label">Bình chọn <span class="detail-page__votes">100.000</span></span>
+                </button>
+              </div>
+              <div class="detail-page__foot">
+                <div class="detail-page__side" aria-hidden="true">
+                  <p>Wechoice<br />awards</p>
+                  <p>2026</p>
+                </div>
+                <div class="detail-page__foot-main">
+                  <p class="detail-page__desc">
+                    Gần 40 năm kể từ khi bắt đầu sưu tầm những giống lúa đầu tiên đến ngày Gạo Ông Cua ST25 được thế
+                    giới vinh danh, kỹ sư Hồ Quang Cua chưa bao giờ thôi nghĩ về việc làm thế nào để người Việt được ăn
+                    những bữa cơm ngon hơn, người nông dân bán được lúa với giá tốt hơn. Ở tuổi ngoài 70, khi đã có
+                    những danh hiệu lớn, ông vẫn tìm thấy niềm vui của mình trên những cánh đồng.
+                  </p>
+                  <p class="detail-page__hint detail-page__hint--next">
+                    <span>Cuộn để xem thêm</span>
+                    <img src="skin/icon-scroll-down.svg" width="36" height="36" alt="" />
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <a class="detail-page__logo" href="home.html" title="WeChoice Awards 2026"
+              ><img src="skin/logo-wca26-white.svg" width="476" height="78" alt="WeChoice Awards 2026"
+            /></a>
+          </div>
+
+          <!-- scenes 6–7: opens out of the bottom right corner -->
+          <div class="detail-page__video">
+            <!-- TODO: placeholder clip made from the still, replace with the real film -->
+            <video src="assets/videos/detail-demo.mp4" poster="assets/images/detail/video-poster.webp" muted loop playsinline preload="metadata"></video>
+          </div>
+          <button class="detail-page__play" type="button" aria-label="Phát video">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <path class="detail-page__icon-pause" d="M8.34 1.67V38.33H15.01V1.67H8.34ZM25 1.67V38.33H31.66V1.67H25Z" />
+              <path class="detail-page__icon-play" d="M11 4V36L35 20L11 4Z" />
+            </svg>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script src="js/loader.js?v=267c044a78"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=267c044a78"></script>
+    <script src="js/swiper-bundle.min.js?v=267c044a78"></script>
+    <script src="js/fancybox.umd.js?v=267c044a78"></script>
+    <script type="module" src="js/init-dist.js?v=267c044a78"></script>
+  </body>
+</html>

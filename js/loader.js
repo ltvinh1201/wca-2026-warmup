@@ -36,7 +36,7 @@
   // The line sits in the middle of the screen (as in the design) but always inside the first screen that opens from it:
   // --open-y = its place in the window, --open-in = in that section
   const place = () => {
-    const stage = document.querySelector(".hero-news, .about-page");
+    const stage = document.querySelector(".hero-news, .about-page, .detail-page__stage");
     if (!stage || !innerHeight) return;
     const box = stage.getBoundingClientRect();
     const height = stage.matches(".hero-news") ? box.height : innerHeight - box.top;
