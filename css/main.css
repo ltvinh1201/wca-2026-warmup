@@ -5131,6 +5131,10 @@ img {
   transition-delay: 0.3s !important;
 }
 
+html:has(.detail-page) {
+  scrollbar-gutter: stable;
+}
+
 .detail-page {
   --u: min(100vw / 1920, 100vh / 930);
   --screen: 100vh;
