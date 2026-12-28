@@ -5178,7 +5178,7 @@ html:has(.detail-page) {
   transform-origin: 47% 30%;
   will-change: transform;
 }
-.detail-page__photo, .detail-page__soft, .detail-page__blur {
+.detail-page__photo, .detail-page__blur {
   position: absolute;
   top: -6.93%;
   left: -3.33%;
@@ -5189,7 +5189,7 @@ html:has(.detail-page) {
   object-position: 48% 40%;
 }
 @media (max-width: 767px) {
-  .detail-page__photo, .detail-page__soft, .detail-page__blur {
+  .detail-page__photo, .detail-page__blur {
     top: 0;
     left: 0;
     width: 100%;
@@ -5608,8 +5608,7 @@ html:has(.detail-page) {
   animation: heroOpen 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
-.is-intro .detail-page__photo,
-.is-intro .detail-page__soft {
+.is-intro .detail-page__photo {
   opacity: 0;
   transform: scale(1.07);
   transform-origin: var(--focus-x, 50%) var(--focus-y, 35%);
@@ -5625,14 +5624,10 @@ html:has(.detail-page) {
   will-change: opacity, transform;
 }
 
-.is-intro.is-hero-open .detail-page__photo,
-.is-intro.is-hero-open .detail-page__soft {
+.is-intro.is-hero-open .detail-page__photo {
   opacity: 1;
   transform: none;
   transition: opacity 1.1s 0.1s cubic-bezier(0.35, 0, 0.35, 1), transform 2.4s 0.05s cubic-bezier(0.25, 0.5, 0.2, 1);
-}
-.is-intro.is-hero-open .detail-page__soft {
-  animation: detailFocus 1.5s 0.5s cubic-bezier(0.4, 0, 0.3, 1) forwards;
 }
 .is-intro.is-hero-open .detail-page__veil {
   opacity: 0;
@@ -5640,28 +5635,17 @@ html:has(.detail-page) {
   transition: opacity 1.6s 0.85s cubic-bezier(0.4, 0, 0.35, 1), transform 1.9s 0.5s cubic-bezier(0.4, 0, 0.3, 1);
 }
 
-@keyframes detailFocus {
-  to {
-    opacity: 0;
-  }
-}
 .is-intro .detail-page__panel {
   background: #000;
 }
 
 .detail-page__stage .detail-page__line > span,
-.detail-page__stage .detail-page__hint--first > span,
 .detail-page__stage .detail-page__logo img {
   transition: transform 1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s), opacity 0.6s var(--delay, 0s);
 }
 .detail-page__stage .detail-page__slogan .detail-page__line:first-child > span {
   width: max-content;
-  transition: transform 1.1s cubic-bezier(0.25, 0.6, 0.2, 1);
-}
-@media (max-width: 767px) {
-  .detail-page__stage .detail-page__slogan .detail-page__line:first-child > span {
-    transition-duration: 0.65s;
-  }
+  transition: transform 0.65s cubic-bezier(0.25, 0.6, 0.2, 1);
 }
 .detail-page__stage .detail-page__slogan .detail-page__line:last-child > span {
   transition: none;
@@ -5674,34 +5658,17 @@ html:has(.detail-page) {
   transition: clip-path var(--run) cubic-bezier(0.45, 0.05, 0.2, 1) var(--delay), transform var(--run) cubic-bezier(0.25, 0.5, 0.2, 1) var(--delay);
 }
 .detail-page__stage .detail-page__awards .detail-page__line:first-child {
-  --delay: 0.1s;
-  --run: 0.9s;
+  --delay: 1.05s;
+  --run: 0.7s;
 }
 .detail-page__stage .detail-page__awards .detail-page__line:last-child {
-  --delay: 0.2s;
-  --run: 1.7s;
-}
-@media (max-width: 767px) {
-  .detail-page__stage .detail-page__awards .detail-page__line:first-child {
-    --delay: 1.05s;
-    --run: 0.7s;
-  }
-  .detail-page__stage .detail-page__awards .detail-page__line:last-child {
-    --delay: 1.12s;
-    --run: 1.15s;
-  }
-}
-.detail-page__stage .detail-page__hint--first {
-  --delay: 0.7s;
+  --delay: 1.12s;
+  --run: 1.15s;
 }
 .detail-page__stage .detail-page__hint--first > span {
   display: block;
-}
-@media (max-width: 767px) {
-  .detail-page__stage .detail-page__hint--first > span {
-    clip-path: inset(-20% -5%);
-    transition: clip-path 0.7s cubic-bezier(0.45, 0.05, 0.2, 1) 1.45s, transform 0.8s cubic-bezier(0.25, 0.5, 0.2, 1) 1.45s;
-  }
+  clip-path: inset(-20% -5%);
+  transition: clip-path 0.7s cubic-bezier(0.45, 0.05, 0.2, 1) 1.45s, transform 0.8s cubic-bezier(0.25, 0.5, 0.2, 1) 1.45s;
 }
 .detail-page__stage:not(.is-in) .detail-page__slogan .detail-page__line:first-child > span {
   transform: translateX(-110%);
@@ -5717,16 +5684,12 @@ html:has(.detail-page) {
   opacity: 0;
   transform: translateY(-40%);
 }
-.detail-page__stage:not(.is-in) .detail-page__hint--first > span,
 .detail-page__stage:not(.is-in) .detail-page__shade {
   opacity: 0;
 }
-@media (max-width: 767px) {
-  .detail-page__stage:not(.is-in) .detail-page__hint--first > span {
-    clip-path: inset(-20% 105% -20% -5%);
-    transform: translateX(-0.8em);
-    opacity: 1;
-  }
+.detail-page__stage:not(.is-in) .detail-page__hint--first > span {
+  clip-path: inset(-20% 105% -20% -5%);
+  transform: translateX(-0.8em);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6324,20 +6287,46 @@ html:has(.detail-page) {
   width: 100%;
   height: auto;
 }
-.detail-article__info img, .detail-article__photo img {
+.detail-article__info img {
   display: block;
   width: 100%;
   height: auto;
 }
+.detail-article__photo {
+  aspect-ratio: 3/2;
+  overflow: hidden;
+  overflow: clip;
+}
+.detail-article__photo img {
+  position: relative;
+  top: -12%;
+  display: block;
+  width: 100%;
+  height: 124%;
+  object-fit: cover;
+}
 .detail-article__info {
   cursor: zoom-in;
 }
-.detail-article .is-covered img {
-  clip-path: inset(0 100% 0 0);
-}
-.detail-article .is-shown img {
-  clip-path: inset(0);
-  transition: clip-path 1.1s cubic-bezier(0.5, 0.05, 0.15, 1);
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .detail-article__photo {
+      view-timeline-name: --picture;
+    }
+    .detail-article__photo img {
+      animation: detailParallax linear both;
+      animation-timeline: --picture;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+    .detail-article__side {
+      view-timeline-name: --picture;
+    }
+    .detail-article__side img {
+      animation: detailParallax linear both;
+      animation-timeline: --picture;
+    }
+  }
 }
 .detail-article__text {
   font-size: max(1.8rem, 16px);
@@ -6418,6 +6407,12 @@ html:has(.detail-page) {
     position: static;
     height: auto;
     aspect-ratio: 402/440;
+    overflow: clip;
+  }
+  .detail-article__side img {
+    position: relative;
+    top: -12%;
+    height: 124%;
   }
   .detail-article__body {
     gap: calc(var(--m) * 28);
@@ -6473,6 +6468,14 @@ html:has(.detail-page) {
   }
 }
 
+@keyframes detailParallax {
+  from {
+    transform: translate3d(0, -9.6%, 0);
+  }
+  to {
+    transform: translate3d(0, 9.6%, 0);
+  }
+}
 html.lenis,
 html.lenis body {
   height: auto;

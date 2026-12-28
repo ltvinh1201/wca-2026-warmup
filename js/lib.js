@@ -3054,9 +3054,9 @@ export const detailPage = () => {
       canvas.style.filter = `blur(calc(var(--screen) * ${sigma / h})) brightness(${light})`;
     }
   };
-  const newBlur = (sigma, light, name = "detail-page__blur") => {
+  const newBlur = (sigma, light) => {
     const canvas = document.createElement("canvas");
-    canvas.className = name;
+    canvas.className = "detail-page__blur";
     canvas.setAttribute("aria-hidden", "true");
     Object.assign(canvas.dataset, { sigma, light });
     bg.append(canvas);
@@ -3262,6 +3262,18 @@ export const detailPage = () => {
       el.classList.toggle("is-on", shown);
     });
   };
+  // Parallax of the pictures in the article: css scroll timelines do it (scss: detailParallax); browsers without them get it here
+  const frames = [...article.querySelectorAll(".detail-article__photo, .detail-article__side")];
+  const drawPictures = () => {
+    frames.forEach((el) => {
+      const sticky = el.matches(".detail-article__side") && !phone.matches;
+      const box = el.getBoundingClientRect();
+      if (!sticky && (box.bottom < -100 || box.top > innerHeight + 100)) return;
+      const at01 = clamp((innerHeight - box.top) / (innerHeight + box.height));
+      el.firstElementChild.style.transform = sticky ? "" : `translate3d(0, ${(at01 * 2 - 1) * 9.6}%, 0)`;
+    });
+  };
+  const scripted = !calm && !CSS.supports("animation-timeline: view()");
   const drawBars = () => {
     const header = document.querySelector(".site-header");
     if (!header) return;
@@ -3298,6 +3310,7 @@ export const detailPage = () => {
   let last = "";
   const draw = () => {
     drawBars();
+    if (scripted) drawPictures();
     const height = stage.offsetHeight;
     const width = stage.offsetWidth;
     const p = progress();
@@ -3320,9 +3333,8 @@ export const detailPage = () => {
     const leave = smooth(seg(0, 0.85));
     logo.style.transform = `scale(${1 - leave * (1 - 245 / 476)})`;
     slogan.style.transform = `translate3d(${-leave * 115}%, 0, 0)`;
-    // phones: it leaves together with the big rows, same way, same speed
-    hint.style.transform = mob ? `translate3d(${leave * width * 1.04}px, 0, 0)` : `translate3d(${-leave * 145}%, 0, 0)`;
-    awards.style.transform = mob ? `translate3d(${leave * width * 1.04}px, 0, 0)` : `translate3d(0, ${leave * 130}%, 0)`;
+    // the big rows and the scroll hint leave to the right as one group
+    hint.style.transform = awards.style.transform = `translate3d(${leave * width * 1.04}px, 0, 0)`;
     [slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
 
     const dark = seg(0.45, 1.25);
@@ -3387,26 +3399,6 @@ export const detailPage = () => {
   new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["class"] }); // menu opened / closed
   draw();
 
-  // ── phones: the pictures of the article are uncovered from left to right when they come into view ──
-  if (phone.matches && !calm) {
-    const pictures = article.querySelectorAll(".detail-article__side, .detail-article__info, .detail-article__photo");
-    const seen = new IntersectionObserver(
-      (entries) =>
-        entries.forEach(({ isIntersecting, target }) => {
-          if (!isIntersecting) return;
-          seen.unobserve(target);
-          const img = target.querySelector("img");
-          img.loading = "eager";
-          img.decode().catch(() => {}).then(() => target.classList.add("is-shown"));
-        }),
-      { threshold: 0.3 }
-    );
-    pictures.forEach((el) => {
-      el.classList.add("is-covered");
-      seen.observe(el);
-    });
-  }
-
   // ── sharing ──
   article.querySelector("[data-share=facebook]").addEventListener("click", () => {
     const url = encodeURIComponent(location.origin + location.pathname);
@@ -3430,8 +3422,8 @@ export const detailPage = () => {
   window.Fancybox?.bind("[data-zoom]", { hideScrollbar: false });
 
   // ── opening ──
-  // Works with any photo: it comes up dim and soft, a wide light opens from the face (--focus-x/y) over the whole picture
-  // while the focus gets sharp, then the texts run in (times: scss, "opening").
+  // Works with any photo: it comes up dim, a wide light opens from the face (--focus-x/y) over the whole picture
+  // then the texts run in (times: scss, "opening").
   // phones: the two big rows take the full width between the margins
   const fitAwards = () => {
     awards.style.fontSize = "";
@@ -3459,12 +3451,11 @@ export const detailPage = () => {
       const s = -start + (start + rest3) * (1 - (1 - i / N) ** 2.4);
       return [i < N ? -soft * Math.log(1 + Math.exp(-s / soft)) : 0, s - rest3];
     });
-    const timing = { duration: phone.matches ? 900 : 1700, delay: phone.matches ? 250 : 480, fill: "backwards" };
+    const timing = { duration: 900, delay: 250, fill: "backwards" };
     [arrow, words3].forEach((el, i) => el.animate(frames.map((f) => ({ transform: `translate3d(${f[i]}px, 0, 0)` })), timing));
   };
 
   if (!root.classList.contains("is-intro")) return stage.classList.add("is-in");
-  const soft = phone.matches ? null : newBlur(4, 1, "detail-page__soft"); // phones: no blur at the start
   const veil = document.createElement("div");
   veil.className = "detail-page__veil";
   bg.append(veil);
@@ -3480,10 +3471,9 @@ export const detailPage = () => {
     setTimeout(() => {
       stage.classList.add("is-in");
       runSlogan();
-    }, phone.matches ? 850 : 1150);
+    }, 850);
     setTimeout(() => {
       root.classList.remove("is-intro", "is-hero-open");
-      soft?.remove();
       veil.remove();
       unlock();
       lenis?.resize();

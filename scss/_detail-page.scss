@@ -55,7 +55,6 @@ html:has(.detail-page) {
 
   // the design shows the photo a little larger than the screen
   &__photo,
-  &__soft,
   &__blur {
     position: absolute;
     top: -6.93%;
@@ -550,10 +549,9 @@ html:has(.detail-page) {
   animation: heroOpen 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
-// one photo, no cut-outs: it comes up dim and soft, light opens from the face outwards while the picture gets sharp.
+// one photo, no cut-outs: it comes up dim, light opens from the face outwards.
 // Only opacity and transform move, so it runs on the compositor.
-.is-intro .detail-page__photo,
-.is-intro .detail-page__soft {
+.is-intro .detail-page__photo {
   opacity: 0;
   transform: scale(1.07);
   transform-origin: var(--focus-x, 50%) var(--focus-y, 35%);
@@ -579,18 +577,12 @@ html:has(.detail-page) {
 }
 
 .is-intro.is-hero-open {
-  .detail-page__photo,
-  .detail-page__soft {
+  .detail-page__photo {
     opacity: 1;
     transform: none;
     transition:
       opacity 1.1s 0.1s cubic-bezier(0.35, 0, 0.35, 1),
       transform 2.4s 0.05s cubic-bezier(0.25, 0.5, 0.2, 1);
-  }
-
-  // seen first, then it gives way to the sharp photo
-  .detail-page__soft {
-    animation: detailFocus 1.5s 0.5s cubic-bezier(0.4, 0, 0.3, 1) forwards;
   }
 
   .detail-page__veil {
@@ -602,19 +594,12 @@ html:has(.detail-page) {
   }
 }
 
-@keyframes detailFocus {
-  to {
-    opacity: 0;
-  }
-}
-
 .is-intro .detail-page__panel {
   background: #000;
 }
 
 .detail-page__stage {
   .detail-page__line > span,
-  .detail-page__hint--first > span,
   .detail-page__logo img {
     transition:
       transform 1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s),
@@ -624,11 +609,7 @@ html:has(.detail-page) {
   // "Làm điều" runs in from the left; the second row is moved by lib.js runSlogan
   .detail-page__slogan .detail-page__line:first-child > span {
     width: max-content;
-    transition: transform 1.1s cubic-bezier(0.25, 0.6, 0.2, 1);
-
-    @media (max-width: 767px) {
-      transition-duration: 0.65s;
-    }
+    transition: transform 0.65s cubic-bezier(0.25, 0.6, 0.2, 1);
   }
 
   .detail-page__slogan .detail-page__line:last-child > span {
@@ -646,46 +627,25 @@ html:has(.detail-page) {
         transform var(--run) cubic-bezier(0.25, 0.5, 0.2, 1) var(--delay);
     }
 
+    // top first: they start once the group at the top is in place
     &:first-child {
-      --delay: 0.1s;
-      --run: 0.9s;
+      --delay: 1.05s;
+      --run: 0.7s;
     }
 
     &:last-child {
-      --delay: 0.2s;
-      --run: 1.7s;
-    }
-
-    // phones: only after the group at the top is in place
-    @media (max-width: 767px) {
-      &:first-child {
-        --delay: 1.05s;
-        --run: 0.7s;
-      }
-
-      &:last-child {
-        --delay: 1.12s;
-        --run: 1.15s;
-      }
+      --delay: 1.12s;
+      --run: 1.15s;
     }
   }
 
-  .detail-page__hint--first {
-    --delay: 0.7s;
-
-    > span {
-      display: block;
-    }
-
-    // phones: part of the group above it, uncovered from left to right right after the second row
-    @media (max-width: 767px) {
-      > span {
-        clip-path: inset(-20% -5%);
-        transition:
-          clip-path 0.7s cubic-bezier(0.45, 0.05, 0.2, 1) 1.45s,
-          transform 0.8s cubic-bezier(0.25, 0.5, 0.2, 1) 1.45s;
-      }
-    }
+  // uncovered from left to right too, right after the second row
+  .detail-page__hint--first > span {
+    display: block;
+    clip-path: inset(-20% -5%);
+    transition:
+      clip-path 0.7s cubic-bezier(0.45, 0.05, 0.2, 1) 1.45s,
+      transform 0.8s cubic-bezier(0.25, 0.5, 0.2, 1) 1.45s;
   }
 
   &:not(.is-in) {
@@ -707,17 +667,13 @@ html:has(.detail-page) {
       transform: translateY(-40%);
     }
 
-    .detail-page__hint--first > span,
     .detail-page__shade {
       opacity: 0;
     }
 
-    @media (max-width: 767px) {
-      .detail-page__hint--first > span {
-        clip-path: inset(-20% 105% -20% -5%);
-        transform: translateX(-0.8em);
-        opacity: 1;
-      }
+    .detail-page__hint--first > span {
+      clip-path: inset(-20% 105% -20% -5%);
+      transform: translateX(-0.8em);
     }
   }
 }
@@ -1423,25 +1379,54 @@ html:has(.detail-page) {
     height: auto;
   }
 
-  &__info img,
-  &__photo img {
+  &__info img {
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  // parallax: the picture is 24% taller than its frame and drifts by the spare part while the frame crosses the screen
+  &__photo {
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    overflow: clip; // not a scroll container, or view() would measure against the frame itself
+
+    img {
+      position: relative;
+      top: -12%;
+      display: block;
+      width: 100%;
+      height: 124%;
+      object-fit: cover;
+    }
   }
 
   &__info {
     cursor: zoom-in;
   }
 
-  // phones (lib.js): covered until scrolled to
-  .is-covered img {
-    clip-path: inset(0 100% 0 0);
-  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      &__photo {
+        view-timeline-name: --picture;
 
-  .is-shown img {
-    clip-path: inset(0);
-    transition: clip-path 1.1s cubic-bezier(0.5, 0.05, 0.15, 1);
+        img {
+          animation: detailParallax linear both;
+          animation-timeline: --picture;
+        }
+      }
+
+      @media (max-width: 767px) {
+        &__side {
+          view-timeline-name: --picture;
+
+          img {
+            animation: detailParallax linear both;
+            animation-timeline: --picture;
+          }
+        }
+      }
+    }
   }
 
   &__text {
@@ -1537,6 +1522,13 @@ html:has(.detail-page) {
       position: static;
       height: auto;
       aspect-ratio: 402 / 440;
+      overflow: clip;
+
+      img {
+        position: relative;
+        top: -12%;
+        height: 124%;
+      }
     }
 
     &__body {
@@ -1608,6 +1600,16 @@ html:has(.detail-page) {
         font-size: calc(var(--m) * 15);
       }
     }
+  }
+}
+
+@keyframes detailParallax {
+  from {
+    transform: translate3d(0, -9.6%, 0);
+  }
+
+  to {
+    transform: translate3d(0, 9.6%, 0);
   }
 }
 
