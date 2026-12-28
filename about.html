@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "f4848a703b";
+      window.WCA_VERSION = "a5de3bd1a0";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=f4848a703b" />
-    <script type="module" src="js/importHtml.js?v=f4848a703b"></script>
+    <link rel="stylesheet" href="css/main.css?v=a5de3bd1a0" />
+    <script type="module" src="js/importHtml.js?v=a5de3bd1a0"></script>
   </head>
 
   <body data-page="about">
@@ -170,10 +170,10 @@
       <div data-html-module="assets/html-modules/submit-popup.html"></div>
     </main>
 
-    <script src="js/loader.js?v=f4848a703b"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=f4848a703b"></script>
-    <script src="js/swiper-bundle.min.js?v=f4848a703b"></script>
-    <script src="js/fancybox.umd.js?v=f4848a703b"></script>
-    <script type="module" src="js/init-dist.js?v=f4848a703b"></script>
+    <script src="js/loader.js?v=a5de3bd1a0"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=a5de3bd1a0"></script>
+    <script src="js/swiper-bundle.min.js?v=a5de3bd1a0"></script>
+    <script src="js/fancybox.umd.js?v=a5de3bd1a0"></script>
+    <script type="module" src="js/init-dist.js?v=a5de3bd1a0"></script>
   </body>
 </html>

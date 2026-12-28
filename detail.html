@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "f4848a703b";
+      window.WCA_VERSION = "a5de3bd1a0";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=f4848a703b" />
-    <script type="module" src="js/importHtml.js?v=f4848a703b"></script>
+    <link rel="stylesheet" href="css/main.css?v=a5de3bd1a0" />
+    <script type="module" src="js/importHtml.js?v=a5de3bd1a0"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -84,6 +84,15 @@
           <!-- scenes 1–5; in scene 6 the whole panel shrinks into the top left corner -->
           <div class="detail-page__panel">
             <div class="detail-page__bg">
+              <!-- opening only: the photo in two layers, the person lights up first, then the background; removed afterwards -->
+              <picture>
+                <source media="(max-width: 767px)" srcset="assets/images/detail/hero-mob-back.webp" />
+                <img class="detail-page__layer detail-page__layer--back" src="assets/images/detail/hero-back.webp" width="1600" height="957" alt="" />
+              </picture>
+              <picture>
+                <source media="(max-width: 767px)" srcset="assets/images/detail/hero-mob-person.webp" />
+                <img class="detail-page__layer detail-page__layer--person" src="assets/images/detail/hero-person.webp" width="2400" height="1435" alt="" />
+              </picture>
               <picture>
                 <source media="(max-width: 767px)" srcset="assets/images/detail/hero-mob.webp" />
                 <img class="detail-page__photo" src="assets/images/detail/hero.webp" width="2400" height="1435" alt="Kỹ sư Hồ Quang Cua" fetchpriority="high" />
@@ -112,7 +121,7 @@
             <!-- scenes 3–5 -->
             <div class="detail-page__info">
               <div class="detail-page__head">
-                <p class="detail-page__category">Nhân vật truyền cảm hứng</p>
+                <p class="detail-page__category"><span>Nhân vật truyền cảm hứng</span></p>
                 <h1 class="detail-page__title" id="detail-title">
                   Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa<br />hạt gạo Việt lên đỉnh thế giới
                 </h1>
@@ -334,10 +343,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=f4848a703b"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=f4848a703b"></script>
-    <script src="js/swiper-bundle.min.js?v=f4848a703b"></script>
-    <script src="js/fancybox.umd.js?v=f4848a703b"></script>
-    <script type="module" src="js/init-dist.js?v=f4848a703b"></script>
+    <script src="js/loader.js?v=a5de3bd1a0"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=a5de3bd1a0"></script>
+    <script src="js/swiper-bundle.min.js?v=a5de3bd1a0"></script>
+    <script src="js/fancybox.umd.js?v=a5de3bd1a0"></script>
+    <script type="module" src="js/init-dist.js?v=a5de3bd1a0"></script>
   </body>
 </html>

@@ -3011,8 +3011,30 @@ export const detailPage = () => {
   // every word gets its own span; a <br> in the title is kept (desktop only, see the scss)
   const lines = title.innerHTML.split(/<br\s*\/?>/).map((line) => line.trim().split(/\s+/));
   title.setAttribute("aria-label", lines.flat().join(" "));
-  title.innerHTML = lines.map((line) => line.map((word) => `<span aria-hidden="true">${word}</span>`).join(" ")).join(" <br />");
-  const words = [...title.querySelectorAll("span")];
+  const wrap = (word) => `<span class="detail-page__word" aria-hidden="true"><span>${word}</span></span>`;
+  title.innerHTML = lines.map((line) => line.map(wrap).join(" ")).join(" <br />");
+  const words = [...title.children].filter((el) => el.tagName === "SPAN");
+  const desc = $("desc");
+  const text = desc.textContent.trim().replace(/\s+/g, " ");
+  desc.innerHTML = `<span class="sr-only">${text}</span>${text.split(" ").map(wrap).join(" ")}`;
+  const descWords = [...desc.querySelectorAll(".detail-page__word")];
+  // the text comes in row by row: --row = the row a word stands in, counted again when the lines wrap differently
+  const countRows = () =>
+    [words, descWords].forEach((list) => {
+      let row = -1;
+      let top = -Infinity;
+      list
+        .map((el) => el.offsetTop)
+        .forEach((y, i) => {
+          if (y > top + 2) (row += 1), (top = y);
+          list[i].style.setProperty("--row", row);
+        });
+      list[0].parentElement.style.setProperty("--rows", row + 1);
+      if (list === words) info.style.setProperty("--title-rows", row + 1);
+    });
+  countRows();
+  document.fonts?.ready.then(countRows);
+  addEventListener("resize", countRows);
 
   // ── smooth scrolling (Lenis); on iPhones the page scrolls inside .home-layout ──
   const frame = root.classList.contains("is-frame-scroll") && document.querySelector(".home-layout");
@@ -3228,7 +3250,11 @@ export const detailPage = () => {
     show(blurs[1], clamp(dark * 2 - 1));
     show(shade, 1 - dark);
 
-    show(info, seg(0.95, 1.4));
+    show(info, seg(0.72, 0.95));
+    if (p > 0.95) info.classList.add("is-rows");
+    else if (p < 0.72) info.classList.remove("is-rows");
+    if (p > 2.9) desc.classList.add("is-rows");
+    else if (p < 2.75) desc.classList.remove("is-rows");
     const lit = seg(1.5, 2.8) * words.length;
     words.forEach((word, i) => (word.style.opacity = 0.2 + 0.8 * clamp(lit - i)));
     const button = smooth(seg(2.7, 3));
@@ -3236,7 +3262,6 @@ export const detailPage = () => {
     vote.style.translate = `0 ${(1 - button) * 60}%`;
     const more = smooth(seg(2.85, 3.2));
     foot.style.setProperty("--more", more);
-    foot.style.setProperty("--shift", 1 - more);
 
     const k = seg(3.6, 5.2); // share of the screen that belongs to the video
     panel.style.transform = k ? `scale(${1 - k})` : "";
@@ -3299,21 +3324,27 @@ export const detailPage = () => {
   window.Fancybox?.bind("[data-zoom]", { hideScrollbar: false });
 
   // ── opening ──
-  if (!root.classList.contains("is-intro")) return stage.classList.add("is-in");
+  // black → the person lights up → the background follows from behind → text (times: scss, "opening")
+  const layers = [...track.querySelectorAll(".detail-page__layer")];
+  if (!root.classList.contains("is-intro")) {
+    layers.forEach((el) => el.parentElement.remove());
+    return stage.classList.add("is-in");
+  }
   const unlock = lockScroll();
   lenis?.stop();
-  photo.decode().catch(() => {}).then(() => {
+  Promise.allSettled([photo, ...layers].map((el) => el.decode())).then(() => {
     loader.step("data");
     loader.step("art");
   });
   loader.full.then(() => {
     root.classList.add("is-hero-open");
-    setTimeout(() => stage.classList.add("is-in"), 900);
+    setTimeout(() => stage.classList.add("is-in"), 1500);
     setTimeout(() => {
       root.classList.remove("is-intro", "is-hero-open");
+      layers.forEach((el) => el.parentElement.remove());
       unlock();
       lenis?.resize();
       lenis?.start();
-    }, 1900);
+    }, 2700);
   });
 };
