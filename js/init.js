@@ -5,10 +5,10 @@
  * No component logic lives here — all implementations belong in lib.js.
  */
 
-import { fancyboxPopup, heroKv, nominationFilter, nominationCover, wcaButton, scrollEffects, cardArrow, pageIntro, countdown, categorySelect, aboutPage, landOnSection, siteMenu, nominationMore, detailPage } from "./lib.js";
+import { fancyboxPopup, heroKv, nominationFilter, nominationCover, wcaButton, scrollEffects, cardArrow, pageIntro, countdown, categorySelect, aboutPage, landOnSection, siteMenu, nominationMore, detailPage, voteHeader } from "./lib.js";
 
 // Common initializers executed on all pages
-const COMMON_INITIALIZERS = [fancyboxPopup, siteMenu, wcaButton, scrollEffects, cardArrow, countdown, categorySelect];
+const COMMON_INITIALIZERS = [voteHeader, fancyboxPopup, siteMenu, wcaButton, scrollEffects, cardArrow, countdown, categorySelect];
 
 // Page-specific initializers
 const PAGE_INITIALIZERS = {

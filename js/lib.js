@@ -4,6 +4,8 @@
  * when its required DOM / library is not available (init.js can call it more than once).
  */
 
+import Lenis from "lenis";
+
 // ── Config ──
 const FANCYBOX_OPTIONS = {
   closeButton: false, // popups ship their own [data-fancybox-close] button
@@ -2957,13 +2959,33 @@ export const cardArrow = () => {
   document.addEventListener("pointerout", handler);
 };
 
+// ── Header of the voting stage (<body data-stage="vote">) ──
+// Same header.html as the other pages; label, deadline and right-hand side change. Runs before countdown.
+const VOTE_DEADLINE = "2027-01-22T23:59:59+07:00"; // end of the voting stage in the timeline, Vietnam time
+export const voteHeader = () => {
+  const header = document.querySelector(".site-header");
+  if (document.body.dataset.stage !== "vote" || !header || header.dataset.stage) return;
+  header.dataset.stage = "vote";
+  const timer = header.querySelector(".site-header__countdown");
+  timer.setAttribute("aria-label", "Thời gian còn lại của giai đoạn bình chọn");
+  timer.querySelector(".site-header__countdown-label").innerHTML = "Giai đoạn bình chọn<br />sẽ đóng lại sau";
+  timer.querySelector(".site-header__timer").dataset.deadline = VOTE_DEADLINE;
+  // TODO: sample picture, belongs to the signed-in visitor
+  header.querySelector(".site-header__action").innerHTML =
+    '<button class="site-header__avatar" type="button" aria-label="Tài khoản"><img src="assets/images/detail/avatar.webp" width="50" height="50" alt="" /></button>';
+  header.querySelector(".site-header__stats-label span").textContent = "Số lượt bình chọn";
+  header.querySelector(".site-header__stats-num").textContent = "23.2K";
+};
+
 // ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
 // Opening: the photo opens from the line of the preloader, then the text of scene 1 comes in (.is-in).
-// After that everything follows the scroll position 1:1; p counts screens scrolled:
-//   0   → 0.8  logo shrinks, slogan leaves to the left, "WECHOICE AWARDS 2026" sinks out of the screen
-//   0.6 → 1.3  photo turns dark and blurred; category and a faint title appear
-//   1.5 → 2.8  the title lights up word by word, then vote button and description
-//   3.6 → 5.2  the panel shrinks into the top left corner while the video grows out of the bottom right one, to full screen
+// After that the scenes follow the scroll position; p counts screens scrolled:
+//   0   → 1.45 AUTO  logo shrinks, texts leave, photo turns dark and blurred, category and a faint title appear
+//   1.5 → 2.8        the title lights up word by word, then vote button and description
+//   3.6 → 5.2        the panel shrinks into the top left corner while the video grows out of the bottom right one
+//   5.4 → 6.4  AUTO  the video moves to one half, the credits come in on the other
+//   6.8 →            the article
+// AUTO: the first bit of scrolling is enough, the rest plays by itself (and back again when scrolling up).
 export const detailPage = () => {
   const track = document.querySelector(".detail-page__track");
   if (!track || track.dataset.ready) return;
@@ -2980,12 +3002,109 @@ export const detailPage = () => {
   const box = $("video");
   const video = box.querySelector("video");
   const play = $("play");
+  const credits = $("credits");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const phone = matchMedia("(max-width: 767px)");
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const smooth = (v) => v * v * (3 - 2 * v);
 
   // every word gets its own span; a <br> in the title is kept (desktop only, see the scss)
   const lines = title.innerHTML.split(/<br\s*\/?>/).map((line) => line.trim().split(/\s+/));
   title.setAttribute("aria-label", lines.flat().join(" "));
   title.innerHTML = lines.map((line) => line.map((word) => `<span aria-hidden="true">${word}</span>`).join(" ")).join(" <br />");
   const words = [...title.querySelectorAll("span")];
+
+  // ── smooth scrolling (Lenis); on iPhones the page scrolls inside .home-layout ──
+  const frame = root.classList.contains("is-frame-scroll") && document.querySelector(".home-layout");
+  const lenis = calm
+    ? null
+    : new Lenis({
+        ...(frame && { wrapper: frame, content: frame.querySelector(".detail-page__content") }),
+        lerp: 0.1,
+        smoothKeyboard: true,
+        autoRaf: true,
+        prevent: (el) => !!el.closest?.(".site-menu, .fancybox__container, .fancybox__dialog")
+      });
+  const progress = () => Math.max(0, -track.getBoundingClientRect().top / stage.offsetHeight);
+
+  // ── the two passages that play by themselves ──
+  const AUTO = [
+    { from: 0, to: 1.45, time: 1.9 },
+    { from: 5.4, to: 6.4, time: 1.3 }
+  ];
+  let playing = false; // an automatic passage is running
+  let touching = false;
+  let lastP = 0;
+  let direction = 1;
+  let restTimer = 0;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+  const autoPassage = (p, dir) => AUTO.find(({ from, to }) => (dir > 0 ? p > from - 0.02 && p < to - 0.02 : p > from + 0.02 && p < to + 0.02));
+  const runPassage = (passage, dir) => {
+    if (playing || !lenis) return;
+    playing = true;
+    const end = dir > 0 ? passage.to : passage.from;
+    const left = Math.abs(end - progress()) / (passage.to - passage.from);
+    const done = () => (playing = false);
+    const duration = Math.max(0.6, passage.time * left);
+    const safety = setTimeout(done, duration * 1000 + 400);
+    lenis.scrollTo(end * stage.offsetHeight, {
+      duration,
+      easing: ease,
+      lock: true,
+      force: true,
+      onComplete: () => {
+        clearTimeout(safety);
+        setTimeout(done, 120); // swallows the tail of a trackpad swipe
+      }
+    });
+  };
+  // Fingers move the page natively, that cannot be taken over half-way: decide at the first movement of the finger,
+  // and once more when the page has come to rest inside a passage.
+  if (lenis) {
+    let startY = 0;
+    let first = false;
+    let held = false;
+    addEventListener("touchstart", (e) => ((touching = true), (first = true), (held = false), (startY = e.touches[0].clientY)), { passive: true });
+    addEventListener(
+      "touchmove",
+      (e) => {
+        const dy = startY - e.touches[0].clientY;
+        if (first && Math.abs(dy) > 2 && e.touches.length === 1 && !root.classList.contains("is-intro") && !root.classList.contains("is-menu-open")) {
+          first = false;
+          const passage = !playing && autoPassage(progress(), Math.sign(dy));
+          if (passage) {
+            held = true;
+            runPassage(passage, Math.sign(dy));
+          }
+        }
+        if ((held || playing) && e.cancelable) e.preventDefault();
+      },
+      { passive: false }
+    );
+    const lift = (e) => {
+      touching = e.touches.length > 0;
+      rest();
+    };
+    addEventListener("touchend", lift, { passive: true });
+    addEventListener("touchcancel", lift, { passive: true });
+  }
+  // End / Home go all the way, straight through the passages
+  let jumping = 0;
+  addEventListener("keydown", (e) => {
+    if (e.key !== "End" && e.key !== "Home") return;
+    clearTimeout(jumping);
+    jumping = setTimeout(() => (jumping = 0), 2500);
+  }, { capture: true });
+  let byTouch = false;
+  addEventListener("pointerdown", (e) => (byTouch = e.pointerType === "touch"), { passive: true, capture: true });
+  addEventListener("wheel", () => (byTouch = false), { passive: true, capture: true });
+  const rest = () => {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => {
+      const passage = !touching && autoPassage(progress(), direction);
+      if (passage && !(direction > 0 && progress() < 0.02)) runPassage(passage, direction);
+    }, 140);
+  };
 
   // ── video ──
   let wanted = true; // false once the visitor has paused it
@@ -2995,43 +3114,121 @@ export const detailPage = () => {
     play.classList.toggle("is-playing", !video.paused);
     play.setAttribute("aria-label", video.paused ? "Phát video" : "Tạm dừng video");
   };
-  video.addEventListener("play", label);
-  video.addEventListener("pause", label);
-  play.addEventListener("click", () => {
+  const toggle = () => {
     wanted = video.paused;
     syncVideo();
-  });
+  };
+  video.addEventListener("play", label);
+  video.addEventListener("pause", label);
+  play.addEventListener("click", toggle);
+  box.addEventListener("click", toggle); // the button trails a little behind the mouse
 
-  // ── scroll ──
-  const clamp = (v) => Math.min(1, Math.max(0, v));
-  const smooth = (v) => v * v * (3 - 2 * v);
+  // The button rests in the middle of the visible video and follows the mouse while it is over the video
+  const at = { x: 0, y: 0, scale: 0 }; // resting place
+  const area = { left: 0, top: 0, right: 0, bottom: 0 }; // visible part of the video, inside the stage
+  const lag = { x: 0, y: 0 }; // current distance from the resting place
+  let mouse = null;
+  let gliding = 0;
+  const placeButton = () =>
+    (play.style.transform = `translate3d(${at.x + lag.x}px, ${at.y + lag.y}px, 0) translate(-50%, -50%) scale(${at.scale})`);
+  const glide = () => {
+    const over = mouse && mouse.x > area.left && mouse.x < area.right && mouse.y > area.top && mouse.y < area.bottom;
+    box.classList.toggle("is-followed", !!over);
+    const goal = over ? { x: mouse.x - at.x, y: mouse.y - at.y } : { x: 0, y: 0 };
+    lag.x += (goal.x - lag.x) * 0.16;
+    lag.y += (goal.y - lag.y) * 0.16;
+    const still = Math.abs(goal.x - lag.x) + Math.abs(goal.y - lag.y) < 0.3;
+    if (still) Object.assign(lag, goal);
+    placeButton();
+    gliding = still ? 0 : requestAnimationFrame(glide);
+  };
+  const follow = () => (gliding ||= requestAnimationFrame(glide));
+  if (matchMedia("(hover: hover)").matches && !calm) {
+    addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const top = stage.getBoundingClientRect().top;
+      mouse = { x: e.clientX, y: e.clientY - top };
+      if (at.scale > 0 && near) follow();
+    }, { passive: true });
+    root.addEventListener("pointerleave", () => {
+      mouse = null;
+      follow();
+    });
+  }
+
+  // ── nav + bar of the article ──
+  // They arrive with the article, scroll away with it, and slide back in as soon as the visitor scrolls up.
+  const article = document.querySelector(".detail-article");
+  const bar = article.querySelector(".detail-bar");
+  let shown = false; // brought back by scrolling up
+  let lastTop = 0;
+  const drawBars = () => {
+    const header = document.querySelector(".site-header");
+    if (!header) return;
+    const top = article.getBoundingClientRect().top;
+    const height = header.offsetHeight + bar.offsetHeight;
+    const moved = lastTop - top; // > 0: scrolling down
+    lastTop = top;
+    let y = top;
+    if (top > 0) {
+      shown = false;
+      [header, bar].forEach((el) => el.classList.remove("is-gliding"));
+    } else {
+      if (Math.abs(moved) > 1) {
+        const was = shown;
+        shown = moved < 0;
+        // away from the top of the article they glide; near it they simply move with the page
+        if (was !== shown) [header, bar].forEach((el) => el.classList.toggle("is-gliding", shown || -top > height));
+      }
+      y = shown || root.classList.contains("is-menu-open") ? 0 : -Math.min(-top, height);
+    }
+    const visible = top < innerHeight;
+    [header, bar].forEach((el) => {
+      el.style.visibility = visible ? "visible" : "hidden";
+      el.style.transform = y ? `translate3d(0, ${y}px, 0)` : "none";
+    });
+  };
+
+  // ── drawing ──
   const show = (el, opacity) => {
     el.style.opacity = opacity;
     el.style.visibility = opacity > 0 ? "" : "hidden";
   };
-  let last = -1;
+  let last = "";
   const draw = () => {
+    drawBars();
     const height = stage.offsetHeight;
-    const p = Math.max(0, -track.getBoundingClientRect().top / height);
-    const key = `${p.toFixed(4)} ${height} ${stage.offsetWidth}`;
+    const width = stage.offsetWidth;
+    const p = progress();
+    const key = `${p.toFixed(4)} ${height} ${width}`;
     if (key === last) return;
     last = key;
+
+    if (Math.abs(p - lastP) > 0.0005) {
+      direction = p > lastP ? 1 : -1;
+      lastP = p;
+      if (!playing && !touching && !jumping && !root.classList.contains("is-intro")) {
+        const passage = autoPassage(p, direction);
+        if (passage) byTouch ? rest() : runPassage(passage, direction);
+      }
+    }
+    if (p > 8) return; // the scenes are out of sight
     const seg = (a, b) => clamp((p - a) / (b - a));
 
-    const leave = smooth(seg(0, 0.8));
+    const leave = smooth(seg(0, 0.85));
     logo.style.transform = `scale(${1 - leave * (1 - 245 / 476)})`;
     slogan.style.transform = `translate3d(${-leave * 115}%, 0, 0)`;
     hint.style.transform = `translate3d(${-leave * 145}%, 0, 0)`;
     awards.style.transform = `translate3d(0, ${leave * 130}%, 0)`;
     [slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
 
-    const dark = seg(0.6, 1.3);
+    const dark = seg(0.45, 1.25);
     bg.style.transform = `scale(${1 + 0.05 * smooth(seg(0, 1.3))})`;
     show(blurs[0], clamp(dark * 2));
     show(blurs[1], clamp(dark * 2 - 1));
     show(shade, 1 - dark);
 
-    show(info, seg(1, 1.4));
+    show(info, seg(0.95, 1.4));
     const lit = seg(1.5, 2.8) * words.length;
     words.forEach((word, i) => (word.style.opacity = 0.2 + 0.8 * clamp(lit - i)));
     const button = smooth(seg(2.7, 3));
@@ -3045,23 +3242,66 @@ export const detailPage = () => {
     panel.style.transform = k ? `scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
     panel.style.setProperty("--fade", clamp(1 - k * 1.75));
+
+    // the video keeps its size, the credits push its edge aside: left half on desktop, upper part on phones
+    const c = seg(5.4, 6.4);
+    const mob = phone.matches;
+    const part = 1 - c * (mob ? 0.62 : 0.5);
     box.style.transform = `scale(${k})`;
-    play.style.transform = `translate3d(${stage.offsetWidth * (1 - k / 2)}px, ${height * (1 - k / 2)}px, 0) translate(-50%, -50%) scale(${clamp(k * 3)})`;
+    box.style.clipPath = c ? (mob ? `inset(0 0 ${(1 - part) * 100}% 0)` : `inset(0 ${(1 - part) * 100}% 0 0)`) : "";
+    video.style.transform = c ? (mob ? `translate3d(0, ${-c * 22}%, 0)` : `translate3d(${-c * 24.6}%, 0, 0)`) : "";
+    credits.style.transform = mob ? `translate3d(0, ${(1 - c) * 100}%, 0)` : `translate3d(${(1 - c) * 100}%, 0, 0)`;
+    credits.style.visibility = c ? "visible" : "hidden";
+    if (c > 0.4) credits.classList.add("is-in");
+    else if (c < 0.05) credits.classList.remove("is-in");
+
+    Object.assign(area, { left: width * (1 - k), top: height * (1 - k), right: mob ? width : width * part, bottom: mob ? height * part : height });
+    at.x = (area.left + area.right) / 2;
+    at.y = (area.top + area.bottom) / 2;
+    at.scale = clamp(k * 3);
     box.style.visibility = play.style.visibility = k ? "visible" : "hidden";
-    if (k > 0.1 !== near) {
-      near = !near;
+    if (mouse && k) follow();
+    placeButton();
+    const inSight = k > 0.1 && p < 7.75;
+    if (inSight !== near) {
+      near = inSight;
       syncVideo();
     }
   };
-  let frame = 0;
-  const update = () => (frame ||= requestAnimationFrame(() => ((frame = 0), draw())));
+  let queued = 0;
+  const update = () => (queued ||= requestAnimationFrame(() => ((queued = 0), draw())));
   onPageScroll(update);
   addEventListener("resize", update);
+  document.addEventListener("htmlModulesLoaded", update);
+  new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["class"] }); // menu opened / closed
   draw();
+
+  // ── sharing ──
+  article.querySelector("[data-share=facebook]").addEventListener("click", () => {
+    const url = encodeURIComponent(location.origin + location.pathname);
+    open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, "_blank", "noopener,width=640,height=560");
+  });
+  const copy = article.querySelector("[data-share=copy]");
+  const tip = copy.querySelector(".detail-bar__tip");
+  let tipTimer = 0;
+  copy.addEventListener("click", async () => {
+    let text = "Đã sao chép";
+    try {
+      await navigator.clipboard.writeText(location.origin + location.pathname);
+    } catch {
+      text = "Không sao chép được";
+    }
+    tip.textContent = text;
+    copy.classList.add("is-tip");
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => copy.classList.remove("is-tip"), 1800);
+  });
+  window.Fancybox?.bind("[data-zoom]", { hideScrollbar: false });
 
   // ── opening ──
   if (!root.classList.contains("is-intro")) return stage.classList.add("is-in");
   const unlock = lockScroll();
+  lenis?.stop();
   photo.decode().catch(() => {}).then(() => {
     loader.step("data");
     loader.step("art");
@@ -3072,6 +3312,8 @@ export const detailPage = () => {
     setTimeout(() => {
       root.classList.remove("is-intro", "is-hero-open");
       unlock();
+      lenis?.resize();
+      lenis?.start();
     }, 1900);
   });
 };
