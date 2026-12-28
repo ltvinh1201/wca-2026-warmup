@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "32e23db708";
+      window.WCA_VERSION = "3a65a0786b";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=32e23db708" />
-    <script type="module" src="js/importHtml.js?v=32e23db708"></script>
+    <link rel="stylesheet" href="css/main.css?v=3a65a0786b" />
+    <script type="module" src="js/importHtml.js?v=3a65a0786b"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -83,22 +83,13 @@
         <div class="detail-page__stage">
           <!-- scenes 1–5; in scene 6 the whole panel shrinks into the top left corner -->
           <div class="detail-page__panel">
-            <div class="detail-page__bg">
-              <!-- opening only: the photo in two layers, the person lights up first, then the background; removed afterwards -->
-              <picture>
-                <source media="(max-width: 767px)" srcset="assets/images/detail/hero-mob-back.webp" />
-                <img class="detail-page__layer detail-page__layer--back" src="assets/images/detail/hero-back.webp" width="1600" height="957" alt="" />
-              </picture>
-              <picture>
-                <source media="(max-width: 767px)" srcset="assets/images/detail/hero-mob-person.webp" />
-                <img class="detail-page__layer detail-page__layer--person" src="assets/images/detail/hero-person.webp" width="2400" height="1435" alt="" />
-              </picture>
+            <div class="detail-page__bg" style="--focus-x: 47%; --focus-y: 32%">
+              <!-- For another nominee only these two pictures change (hero-mob is optional); the blurred versions are made
+                   from them in lib.js. --focus-x / --focus-y above = where the face is, in % of the screen: the light starts there. -->
               <picture>
                 <source media="(max-width: 767px)" srcset="assets/images/detail/hero-mob.webp" />
                 <img class="detail-page__photo" src="assets/images/detail/hero.webp" width="2400" height="1435" alt="Kỹ sư Hồ Quang Cua" fetchpriority="high" />
               </picture>
-              <img class="detail-page__blur" src="assets/images/detail/blur-1.webp" width="504" height="301" alt="" />
-              <img class="detail-page__blur" src="assets/images/detail/blur-2.webp" width="504" height="301" alt="" />
             </div>
             <div class="detail-page__shade"></div>
 
@@ -108,7 +99,7 @@
               <p class="detail-page__line">
                 <span class="detail-page__slogan-row"
                   ><svg viewBox="0 0 41 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32.48 11.886L21.62 3.227L24.438 0L40 13.724L24.438 27.571L21.62 24.221L32.48 15.603L0 16.338V11.192L32.48 11.886Z" fill="#fff" /></svg
-                  >Trái tim hát</span
+                  ><span class="detail-page__slogan-text">Trái tim hát</span></span
                 >
               </p>
             </div>
@@ -343,10 +334,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=32e23db708"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=32e23db708"></script>
-    <script src="js/swiper-bundle.min.js?v=32e23db708"></script>
-    <script src="js/fancybox.umd.js?v=32e23db708"></script>
-    <script type="module" src="js/init-dist.js?v=32e23db708"></script>
+    <script src="js/loader.js?v=3a65a0786b"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=3a65a0786b"></script>
+    <script src="js/swiper-bundle.min.js?v=3a65a0786b"></script>
+    <script src="js/fancybox.umd.js?v=3a65a0786b"></script>
+    <script type="module" src="js/init-dist.js?v=3a65a0786b"></script>
   </body>
 </html>

@@ -2972,9 +2972,7 @@ export const voteHeader = () => {
   timer.querySelector(".site-header__timer").dataset.deadline = VOTE_DEADLINE;
   // TODO: sample picture, belongs to the signed-in visitor
   header.querySelector(".site-header__action").innerHTML =
-    '<button class="site-header__avatar" type="button" aria-label="Tài khoản"><img src="assets/images/detail/avatar.webp" width="50" height="50" alt="" /></button>';
-  header.querySelector(".site-header__stats-label span").textContent = "Số lượt bình chọn";
-  header.querySelector(".site-header__stats-num").textContent = "23.2K";
+    '<button class="site-header__avatar" type="button" aria-label="Tài khoản"><img src="assets/images/detail/avatar.webp" width="50" height="50" alt="" /><img class="site-header__avatar-icon" src="skin/icon-user.svg" width="20" height="20" alt="" /></button>';
 };
 
 // ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
@@ -2996,7 +2994,6 @@ export const detailPage = () => {
   const stage = $("stage");
   const panel = $("panel");
   const photo = $("photo");
-  const blurs = [...track.querySelectorAll(".detail-page__blur")];
   const [logo, slogan, awards, shade, bg, info, vote, foot, title] = ["logo", "slogan", "awards", "shade", "bg", "info", "vote", "foot", "title"].map($);
   const hint = $("hint--first");
   const box = $("video");
@@ -3007,6 +3004,68 @@ export const detailPage = () => {
   const phone = matchMedia("(max-width: 767px)");
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const smooth = (v) => v * v * (3 - 2 * v);
+
+  // ── blurred versions of the photo, made here so that every nominee needs nothing but the photo itself ──
+  // `sigma` in pixels of a picture 301 px high, `light` = brightness
+  const BLUR_H = 301;
+  const blurBox = (data, w, h, r) => {
+    // three box blurs in each direction ≈ gaussian
+    const size = 2 * r + 1;
+    let from = data;
+    let to = new Float32Array(data.length);
+    for (let pass = 0; pass < 6; pass += 1) {
+      const [n, m, step, line] = pass % 2 ? [w, h, w * 3, 3] : [h, w, 3, w * 3];
+      for (let i = 0; i < n; i += 1)
+        for (let c = 0; c < 3; c += 1) {
+          const at0 = i * line + c;
+          const last = at0 + (m - 1) * step;
+          let sum = from[at0] * (r + 1);
+          for (let k = 1; k <= r; k += 1) sum += from[Math.min(at0 + k * step, last)];
+          for (let k = 0; k < m; k += 1) {
+            const at1 = at0 + k * step;
+            to[at1] = sum / size;
+            sum += from[Math.min(at1 + (r + 1) * step, last)] - from[Math.max(at1 - r * step, at0)];
+          }
+        }
+      [from, to] = [to, from];
+    }
+    return from;
+  };
+  const paintBlur = (canvas) => {
+    if (!photo.naturalWidth) return;
+    const { sigma, light } = canvas.dataset;
+    const h = BLUR_H;
+    const w = Math.round((h * photo.naturalWidth) / photo.naturalHeight);
+    Object.assign(canvas, { width: w, height: h });
+    const pen = canvas.getContext("2d", { willReadFrequently: true });
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(photo, 0, 0, w, h);
+    try {
+      const image = pen.getImageData(0, 0, w, h);
+      const px = new Float32Array(w * h * 3);
+      for (let i = 0, k = 0; i < image.data.length; i += 1) if (i % 4 < 3) px[k++] = image.data[i];
+      const out = blurBox(px, w, h, Math.max(1, Math.round(sigma * 0.98)));
+      // a trace of noise keeps the soft gradients free of steps
+      for (let i = 0, k = 0; i < image.data.length; i += 1) if (i % 4 < 3) image.data[i] = out[k++] * light + Math.random();
+      pen.putImageData(image, 0, 0);
+      canvas.style.filter = "";
+    } catch {
+      // photo from another domain without CORS: its pixels cannot be read, the browser blurs instead
+      canvas.style.filter = `blur(calc(var(--screen) * ${sigma / h})) brightness(${light})`;
+    }
+  };
+  const newBlur = (sigma, light, name = "detail-page__blur") => {
+    const canvas = document.createElement("canvas");
+    canvas.className = name;
+    canvas.setAttribute("aria-hidden", "true");
+    Object.assign(canvas.dataset, { sigma, light });
+    bg.append(canvas);
+    return canvas;
+  };
+  const blurs = [newBlur(3, 0.81), newBlur(10, 0.6)];
+  const paintBlurs = () => bg.querySelectorAll("canvas").forEach(paintBlur);
+  if (photo.complete) paintBlurs();
+  photo.addEventListener("load", paintBlurs); // also when a phone is turned and the other picture is used
 
   // every word gets its own span; a <br> in the title is kept (desktop only, see the scss)
   const lines = title.innerHTML.split(/<br\s*\/?>/).map((line) => line.trim().split(/\s+/));
@@ -3047,7 +3106,9 @@ export const detailPage = () => {
         autoRaf: true,
         prevent: (el) => !!el.closest?.(".site-menu, .fancybox__container, .fancybox__dialog")
       });
-  const progress = () => Math.max(0, -track.getBoundingClientRect().top / stage.offsetHeight);
+  // one screen of scrolling; does not change when the address bar of a phone comes and goes
+  const screenStep = () => track.offsetHeight / 7.8;
+  const progress = () => Math.max(0, -track.getBoundingClientRect().top / screenStep());
 
   // ── the two passages that play by themselves ──
   const AUTO = [
@@ -3069,7 +3130,7 @@ export const detailPage = () => {
     const done = () => (playing = false);
     const duration = Math.max(0.6, passage.time * left);
     const safety = setTimeout(done, duration * 1000 + 400);
-    lenis.scrollTo(end * stage.offsetHeight, {
+    lenis.scrollTo(end * screenStep(), {
       duration,
       easing: ease,
       lock: true,
@@ -3184,10 +3245,27 @@ export const detailPage = () => {
   const bar = article.querySelector(".detail-bar");
   let shown = false; // brought back by scrolling up
   let lastTop = 0;
+  // Phones: the finger scrolls ahead of any script, so nothing follows the page there; the bars lie over the page and
+  // only slide in (scrolling up) or out (scrolling down), as a transition (scss: .is-on).
+  let travel = 0; // px in the current direction
+  const drawPhoneBars = (header, top) => {
+    const moved = lastTop - top;
+    lastTop = top;
+    if (moved * travel < 0) travel = 0;
+    travel += moved;
+    if (root.classList.contains("is-menu-open")) return;
+    if (top > -8 || travel > 12) shown = false;
+    else if (travel < -28) shown = true;
+    [header, bar].forEach((el) => {
+      if (el.style.transform || el.style.visibility) el.style.transform = el.style.visibility = "";
+      el.classList.toggle("is-on", shown);
+    });
+  };
   const drawBars = () => {
     const header = document.querySelector(".site-header");
     if (!header) return;
     const top = article.getBoundingClientRect().top;
+    if (phone.matches) return drawPhoneBars(header, top);
     const height = header.offsetHeight + bar.offsetHeight;
     const moved = lastTop - top; // > 0: scrolling down
     lastTop = top;
@@ -3240,8 +3318,9 @@ export const detailPage = () => {
     const leave = smooth(seg(0, 0.85));
     logo.style.transform = `scale(${1 - leave * (1 - 245 / 476)})`;
     slogan.style.transform = `translate3d(${-leave * 115}%, 0, 0)`;
-    hint.style.transform = `translate3d(${-leave * 145}%, 0, 0)`;
-    awards.style.transform = `translate3d(0, ${leave * 130}%, 0)`;
+    hint.style.transform = `translate3d(${leave * (phone.matches ? 130 : -145)}%, 0, 0)`;
+    const mob = phone.matches;
+    awards.style.transform = mob ? `translate3d(${leave * 115}%, 0, 0)` : `translate3d(0, ${leave * 130}%, 0)`;
     [slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
 
     const dark = seg(0.45, 1.25);
@@ -3270,7 +3349,6 @@ export const detailPage = () => {
 
     // the video keeps its size, the credits push its edge aside: left half on desktop, upper part on phones
     const c = seg(5.4, 6.4);
-    const mob = phone.matches;
     const part = 1 - c * (mob ? 0.62 : 0.5);
     box.style.transform = `scale(${k})`;
     box.style.clipPath = c ? (mob ? `inset(0 0 ${(1 - part) * 100}% 0)` : `inset(0 ${(1 - part) * 100}% 0 0)`) : "";
@@ -3283,7 +3361,11 @@ export const detailPage = () => {
     Object.assign(area, { left: width * (1 - k), top: height * (1 - k), right: mob ? width : width * part, bottom: mob ? height * part : height });
     at.x = (area.left + area.right) / 2;
     at.y = (area.top + area.bottom) / 2;
-    at.scale = clamp(k * 3);
+    // phones: no button while the video grows, it fades in once the video is almost full
+    const ripe = mob ? smooth(clamp((k - 0.88) / 0.12)) : 1;
+    at.scale = mob ? 1 : clamp(k * 3);
+    play.style.opacity = ripe;
+    play.style.pointerEvents = ripe < 0.5 ? "none" : "";
     box.style.visibility = play.style.visibility = k ? "visible" : "hidden";
     if (mouse && k) follow();
     placeButton();
@@ -3324,24 +3406,61 @@ export const detailPage = () => {
   window.Fancybox?.bind("[data-zoom]", { hideScrollbar: false });
 
   // ── opening ──
-  // black → the person lights up → the background follows from behind → text (times: scss, "opening")
-  const layers = [...track.querySelectorAll(".detail-page__layer")];
-  if (!root.classList.contains("is-intro")) {
-    layers.forEach((el) => el.parentElement.remove());
-    return stage.classList.add("is-in");
-  }
+  // Works with any photo: it comes up dim and soft, a wide light opens from the face (--focus-x/y) over the whole picture
+  // while the focus gets sharp, then the texts run in (times: scss, "opening").
+  // phones: the two big rows take the full width between the margins
+  const fitAwards = () => {
+    awards.style.fontSize = "";
+    if (!phone.matches) return;
+    const room = stage.clientWidth - 2 * parseFloat(getComputedStyle(awards).right);
+    awards.style.fontSize = `${(parseFloat(getComputedStyle(awards).fontSize) * room) / awards.offsetWidth}px`;
+  };
+  fitAwards();
+  document.fonts?.ready.then(fitAwards);
+  addEventListener("resize", fitAwards);
+
+  // "→ Trái tim hát": both run in from the left close together; the arrow settles in its place, the text runs on to its own
+  const runSlogan = () => {
+    const arrow = slogan.querySelector("svg");
+    const words3 = slogan.querySelector(".detail-page__slogan-text");
+    const em = parseFloat(getComputedStyle(slogan).fontSize);
+    const row = arrow.parentElement.getBoundingClientRect().left;
+    const arrowEnd = arrow.getBoundingClientRect().right - row + em * 0.28;
+    const box3 = words3.getBoundingClientRect();
+    const rest3 = box3.left - row - arrowEnd; // way of the text after the arrow has stopped
+    const start = arrowEnd + box3.width + em * 0.2;
+    const soft = em * 0.45; // how gently the arrow lets go
+    const N = 60;
+    const frames = Array.from({ length: N + 1 }, (_, i) => {
+      const s = -start + (start + rest3) * (1 - (1 - i / N) ** 2.4);
+      return [i < N ? -soft * Math.log(1 + Math.exp(-s / soft)) : 0, s - rest3];
+    });
+    const timing = { duration: 1700, delay: 480, fill: "backwards" };
+    [arrow, words3].forEach((el, i) => el.animate(frames.map((f) => ({ transform: `translate3d(${f[i]}px, 0, 0)` })), timing));
+  };
+
+  if (!root.classList.contains("is-intro")) return stage.classList.add("is-in");
+  const soft = newBlur(4, 1, "detail-page__soft");
+  const veil = document.createElement("div");
+  veil.className = "detail-page__veil";
+  bg.append(veil);
   const unlock = lockScroll();
   lenis?.stop();
-  Promise.allSettled([photo, ...layers].map((el) => el.decode())).then(() => {
+  photo.decode().catch(() => {}).then(() => {
+    paintBlurs();
     loader.step("data");
     loader.step("art");
   });
   loader.full.then(() => {
     root.classList.add("is-hero-open");
-    setTimeout(() => stage.classList.add("is-in"), 1500);
+    setTimeout(() => {
+      stage.classList.add("is-in");
+      runSlogan();
+    }, 1150);
     setTimeout(() => {
       root.classList.remove("is-intro", "is-hero-open");
-      layers.forEach((el) => el.parentElement.remove());
+      soft.remove();
+      veil.remove();
       unlock();
       lenis?.resize();
       lenis?.start();
