@@ -3359,8 +3359,8 @@ export const detailPage = () => {
     video.style.transform = c ? `translate3d(${-c * 24.6}%, 0, 0)` : "";
     credits.style.transform = mob ? `scale(${k})` : `translate3d(${(1 - c) * 100}%, 0, 0)`;
     credits.style.visibility = (mob ? k : c) ? "visible" : "hidden";
-    if (mob ? k > 0.9 : c > 0.4) credits.classList.add("is-in");
-    else if (mob ? k < 0.6 : c < 0.05) credits.classList.remove("is-in");
+    if (mob ? k > 0.97 : c > 0.4) credits.classList.add("is-in");
+    else if (mob ? k < 0.94 : c < 0.05) credits.classList.remove("is-in");
 
     Object.assign(area, { left: width * (1 - k), top: height * (1 - k), right: mob ? width : width * part, bottom: mob ? height * (1 - k) + film * k : height });
     at.x = (area.left + area.right) / 2;

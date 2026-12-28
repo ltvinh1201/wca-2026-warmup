@@ -475,7 +475,7 @@ html:has(.detail-page) {
 
     // the film is 16:9: shown whole on phones, at the top of the screen (the rest is cut off by lib.js)
     @media (max-width: 767px) {
-      background: #000;
+      background: none; // no dark hairline around the picture
 
       video {
         position: absolute;
@@ -864,6 +864,9 @@ html:has(.detail-page) {
     @media (max-width: 767px) {
       order: -1;
       padding: calc(var(--u) * 20);
+      // nothing black under the video while it grows: the box opens from the left once the video is full
+      clip-path: inset(0);
+      transition: clip-path 0.8s cubic-bezier(0.45, 0.05, 0.2, 1);
 
       p {
         font-size: calc(var(--u) * 11);
@@ -911,6 +914,17 @@ html:has(.detail-page) {
     --wait: 0.6s;
   }
 
+  // phones: logo and words come with the black box, it never stands there empty
+  @media (max-width: 767px) {
+    &-foot p {
+      --wait: 0.05s;
+    }
+
+    &-foot img {
+      --wait: 0.25s;
+    }
+  }
+
   &:not(.is-in) {
     .detail-page__credits-title span,
     .detail-page__credits-list li > span,
@@ -922,6 +936,30 @@ html:has(.detail-page) {
 
     .detail-page__credits-list li::before {
       transform: scaleX(0);
+    }
+
+    @media (max-width: 767px) {
+      .detail-page__credits-foot {
+        clip-path: inset(0 100% 0 0);
+      }
+
+      // scrolling back: everything fades together, then resets unseen
+      .detail-page__credits-foot,
+      .detail-page__credits-body {
+        opacity: 0;
+        transition:
+          opacity 0.18s,
+          clip-path 0s 0.18s;
+      }
+
+      .detail-page__credits-title span,
+      .detail-page__credits-list li > span,
+      .detail-page__credits-list li::before,
+      .detail-page__credits-foot img,
+      .detail-page__credits-foot p {
+        transition-duration: 0s;
+        transition-delay: 0.18s;
+      }
     }
   }
 }
