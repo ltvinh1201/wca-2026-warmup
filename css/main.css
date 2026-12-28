@@ -5658,7 +5658,7 @@ html:has(.detail-page) {
   display: block;
 }
 .detail-page__stage:not(.is-in) .detail-page__line > span {
-  transform: translateY(160%);
+  transform: translateY(210%);
 }
 .detail-page__stage:not(.is-in) .detail-page__awards .detail-page__line > span {
   clip-path: inset(-0.1em 100% -0.1em -0.1em);
