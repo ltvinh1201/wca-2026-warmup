@@ -3107,7 +3107,8 @@ export const detailPage = () => {
         prevent: (el) => !!el.closest?.(".site-menu, .fancybox__container, .fancybox__dialog")
       });
   // one screen of scrolling; does not change when the address bar of a phone comes and goes
-  const screenStep = () => track.offsetHeight / 7.8;
+  const steps = () => (phone.matches ? 6.7 : 7.8); // height of the track in screens (scss: --steps)
+  const screenStep = () => track.offsetHeight / steps();
   const progress = () => Math.max(0, -track.getBoundingClientRect().top / screenStep());
 
   // ── the two passages that play by themselves ──
@@ -3121,7 +3122,7 @@ export const detailPage = () => {
   let direction = 1;
   let restTimer = 0;
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-  const autoPassage = (p, dir) => AUTO.find(({ from, to }) => (dir > 0 ? p > from - 0.02 && p < to - 0.02 : p > from + 0.02 && p < to + 0.02));
+  const autoPassage = (p, dir) => AUTO.find(({ from, to }) => (!phone.matches || from < 5) && (dir > 0 ? p > from - 0.02 && p < to - 0.02 : p > from + 0.02 && p < to + 0.02));
   const runPassage = (passage, dir) => {
     if (playing || !lenis) return;
     playing = true;
@@ -3315,12 +3316,13 @@ export const detailPage = () => {
     if (p > 8) return; // the scenes are out of sight
     const seg = (a, b) => clamp((p - a) / (b - a));
 
+    const mob = phone.matches;
     const leave = smooth(seg(0, 0.85));
     logo.style.transform = `scale(${1 - leave * (1 - 245 / 476)})`;
     slogan.style.transform = `translate3d(${-leave * 115}%, 0, 0)`;
-    hint.style.transform = `translate3d(${leave * (phone.matches ? 130 : -145)}%, 0, 0)`;
-    const mob = phone.matches;
-    awards.style.transform = mob ? `translate3d(${leave * 115}%, 0, 0)` : `translate3d(0, ${leave * 130}%, 0)`;
+    // phones: it leaves together with the big rows, same way, same speed
+    hint.style.transform = mob ? `translate3d(${leave * width * 1.04}px, 0, 0)` : `translate3d(${-leave * 145}%, 0, 0)`;
+    awards.style.transform = mob ? `translate3d(${leave * width * 1.04}px, 0, 0)` : `translate3d(0, ${leave * 130}%, 0)`;
     [slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
 
     const dark = seg(0.45, 1.25);
@@ -3348,20 +3350,19 @@ export const detailPage = () => {
     panel.style.setProperty("--fade", clamp(1 - k * 1.75));
 
     // the video keeps its size, the credits push its edge aside: left half on desktop.
-    // Phones: the whole 16:9 picture lies in the middle of a black screen, then moves to the top, credits below it
-    const c = seg(5.4, 6.4);
+    // Phones: the 16:9 video on top and the credits under it are one sheet that grows; the names run in once it is full
+    const c = mob ? 0 : seg(5.4, 6.4);
     const film = mob ? (width * 9) / 16 : height;
-    const filmTop = mob ? ((1 - c) * (height - film)) / 2 : 0;
-    const part = 1 - c * (mob ? 1 - film / height : 0.5);
+    const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;
-    box.style.clipPath = c ? (mob ? `inset(0 0 ${(1 - part) * 100}% 0)` : `inset(0 ${(1 - part) * 100}% 0 0)`) : "";
-    video.style.transform = mob ? `translate3d(0, ${filmTop}px, 0)` : c ? `translate3d(${-c * 24.6}%, 0, 0)` : "";
-    credits.style.transform = mob ? `translate3d(0, ${(1 - c) * 100}%, 0)` : `translate3d(${(1 - c) * 100}%, 0, 0)`;
-    credits.style.visibility = c ? "visible" : "hidden";
-    if (c > 0.4) credits.classList.add("is-in");
-    else if (c < 0.05) credits.classList.remove("is-in");
+    box.style.clipPath = mob ? `inset(0 0 ${height - film}px 0)` : c ? `inset(0 ${(1 - part) * 100}% 0 0)` : "";
+    video.style.transform = c ? `translate3d(${-c * 24.6}%, 0, 0)` : "";
+    credits.style.transform = mob ? `scale(${k})` : `translate3d(${(1 - c) * 100}%, 0, 0)`;
+    credits.style.visibility = (mob ? k : c) ? "visible" : "hidden";
+    if (mob ? k > 0.9 : c > 0.4) credits.classList.add("is-in");
+    else if (mob ? k < 0.6 : c < 0.05) credits.classList.remove("is-in");
 
-    Object.assign(area, { left: width * (1 - k), top: height * (1 - k) + filmTop * k, right: mob ? width : width * part, bottom: mob ? height * (1 - k) + (filmTop + film) * k : height });
+    Object.assign(area, { left: width * (1 - k), top: height * (1 - k), right: mob ? width : width * part, bottom: mob ? height * (1 - k) + film * k : height });
     at.x = (area.left + area.right) / 2;
     at.y = (area.top + area.bottom) / 2;
     // phones: no button while the video grows, it fades in once the video is almost full
@@ -3372,7 +3373,7 @@ export const detailPage = () => {
     box.style.visibility = play.style.visibility = k ? "visible" : "hidden";
     if (mouse && k) follow();
     placeButton();
-    const inSight = k > 0.1 && p < 7.75;
+    const inSight = k > 0.1 && p < steps() - 0.05;
     if (inSight !== near) {
       near = inSight;
       syncVideo();
@@ -3463,7 +3464,7 @@ export const detailPage = () => {
   };
 
   if (!root.classList.contains("is-intro")) return stage.classList.add("is-in");
-  const soft = newBlur(4, 1, "detail-page__soft");
+  const soft = phone.matches ? null : newBlur(4, 1, "detail-page__soft"); // phones: no blur at the start
   const veil = document.createElement("div");
   veil.className = "detail-page__veil";
   bg.append(veil);
@@ -3482,7 +3483,7 @@ export const detailPage = () => {
     }, phone.matches ? 850 : 1150);
     setTimeout(() => {
       root.classList.remove("is-intro", "is-hero-open");
-      soft.remove();
+      soft?.remove();
       veil.remove();
       unlock();
       lenis?.resize();

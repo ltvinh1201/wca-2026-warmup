@@ -18,12 +18,13 @@ html:has(.detail-page) {
     // no mobile frames yet: same scenes, sizes for a 402 px screen
     --u: min(100vw / 402, 100vh / 700);
     --u: min(100vw / 402, 100svh / 700);
+    --steps: 6.7; // lib.js steps()
     --step: 100vh;
     --step: 100svh; // must not change with the address bar, or the page below jumps while scrolling
   }
 
   &__track {
-    height: calc(var(--step) * 7.8); // 6.8 screens of scrolling, see the timeline in lib.js
+    height: calc(var(--step) * var(--steps, 7.8)); // 6.8 screens of scrolling, see the timeline in lib.js
   }
 
   &__stage {
@@ -472,7 +473,7 @@ html:has(.detail-page) {
       object-position: 55% 50%;
     }
 
-    // the film is 16:9: shown whole on phones, on black
+    // the film is 16:9: shown whole on phones, at the top of the screen (the rest is cut off by lib.js)
     @media (max-width: 767px) {
       background: #000;
 
@@ -675,6 +676,16 @@ html:has(.detail-page) {
     > span {
       display: block;
     }
+
+    // phones: part of the group above it, uncovered from left to right right after the second row
+    @media (max-width: 767px) {
+      > span {
+        clip-path: inset(-20% -5%);
+        transition:
+          clip-path 0.7s cubic-bezier(0.45, 0.05, 0.2, 1) 1.45s,
+          transform 0.8s cubic-bezier(0.25, 0.5, 0.2, 1) 1.45s;
+      }
+    }
   }
 
   &:not(.is-in) {
@@ -699,6 +710,14 @@ html:has(.detail-page) {
     .detail-page__hint--first > span,
     .detail-page__shade {
       opacity: 0;
+    }
+
+    @media (max-width: 767px) {
+      .detail-page__hint--first > span {
+        clip-path: inset(-20% 105% -20% -5%);
+        transform: translateX(-0.8em);
+        opacity: 1;
+      }
     }
   }
 }
@@ -727,7 +746,8 @@ html:has(.detail-page) {
     top: auto;
     bottom: 0;
     width: 100%;
-    height: calc(100% - 100vw * 9 / 16); // what the 16:9 video leaves
+    height: calc(100% - 100vw * 9 / 16 + 1px); // what the 16:9 video leaves, without a hairline between them
+    transform-origin: 100% 100%;
   }
 
   &-body {
