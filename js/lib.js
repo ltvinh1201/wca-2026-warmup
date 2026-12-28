@@ -3347,18 +3347,21 @@ export const detailPage = () => {
     panel.style.visibility = k < 1 ? "" : "hidden";
     panel.style.setProperty("--fade", clamp(1 - k * 1.75));
 
-    // the video keeps its size, the credits push its edge aside: left half on desktop, upper part on phones
+    // the video keeps its size, the credits push its edge aside: left half on desktop.
+    // Phones: the whole 16:9 picture lies in the middle of a black screen, then moves to the top, credits below it
     const c = seg(5.4, 6.4);
-    const part = 1 - c * (mob ? 0.62 : 0.5);
+    const film = mob ? (width * 9) / 16 : height;
+    const filmTop = mob ? ((1 - c) * (height - film)) / 2 : 0;
+    const part = 1 - c * (mob ? 1 - film / height : 0.5);
     box.style.transform = `scale(${k})`;
     box.style.clipPath = c ? (mob ? `inset(0 0 ${(1 - part) * 100}% 0)` : `inset(0 ${(1 - part) * 100}% 0 0)`) : "";
-    video.style.transform = c ? (mob ? `translate3d(0, ${-c * 22}%, 0)` : `translate3d(${-c * 24.6}%, 0, 0)`) : "";
+    video.style.transform = mob ? `translate3d(0, ${filmTop}px, 0)` : c ? `translate3d(${-c * 24.6}%, 0, 0)` : "";
     credits.style.transform = mob ? `translate3d(0, ${(1 - c) * 100}%, 0)` : `translate3d(${(1 - c) * 100}%, 0, 0)`;
     credits.style.visibility = c ? "visible" : "hidden";
     if (c > 0.4) credits.classList.add("is-in");
     else if (c < 0.05) credits.classList.remove("is-in");
 
-    Object.assign(area, { left: width * (1 - k), top: height * (1 - k), right: mob ? width : width * part, bottom: mob ? height * part : height });
+    Object.assign(area, { left: width * (1 - k), top: height * (1 - k) + filmTop * k, right: mob ? width : width * part, bottom: mob ? height * (1 - k) + (filmTop + film) * k : height });
     at.x = (area.left + area.right) / 2;
     at.y = (area.top + area.bottom) / 2;
     // phones: no button while the video grows, it fades in once the video is almost full
@@ -3382,6 +3385,26 @@ export const detailPage = () => {
   document.addEventListener("htmlModulesLoaded", update);
   new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["class"] }); // menu opened / closed
   draw();
+
+  // ── phones: the pictures of the article are uncovered from left to right when they come into view ──
+  if (phone.matches && !calm) {
+    const pictures = article.querySelectorAll(".detail-article__side, .detail-article__info, .detail-article__photo");
+    const seen = new IntersectionObserver(
+      (entries) =>
+        entries.forEach(({ isIntersecting, target }) => {
+          if (!isIntersecting) return;
+          seen.unobserve(target);
+          const img = target.querySelector("img");
+          img.loading = "eager";
+          img.decode().catch(() => {}).then(() => target.classList.add("is-shown"));
+        }),
+      { threshold: 0.3 }
+    );
+    pictures.forEach((el) => {
+      el.classList.add("is-covered");
+      seen.observe(el);
+    });
+  }
 
   // ── sharing ──
   article.querySelector("[data-share=facebook]").addEventListener("click", () => {
@@ -3435,7 +3458,7 @@ export const detailPage = () => {
       const s = -start + (start + rest3) * (1 - (1 - i / N) ** 2.4);
       return [i < N ? -soft * Math.log(1 + Math.exp(-s / soft)) : 0, s - rest3];
     });
-    const timing = { duration: 1700, delay: 480, fill: "backwards" };
+    const timing = { duration: phone.matches ? 900 : 1700, delay: phone.matches ? 250 : 480, fill: "backwards" };
     [arrow, words3].forEach((el, i) => el.animate(frames.map((f) => ({ transform: `translate3d(${f[i]}px, 0, 0)` })), timing));
   };
 
@@ -3456,7 +3479,7 @@ export const detailPage = () => {
     setTimeout(() => {
       stage.classList.add("is-in");
       runSlogan();
-    }, 1150);
+    }, phone.matches ? 850 : 1150);
     setTimeout(() => {
       root.classList.remove("is-intro", "is-hero-open");
       soft.remove();

@@ -471,6 +471,20 @@ html:has(.detail-page) {
       object-fit: cover;
       object-position: 55% 50%;
     }
+
+    // the film is 16:9: shown whole on phones, on black
+    @media (max-width: 767px) {
+      background: #000;
+
+      video {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-position: 50% 50%;
+      }
+    }
   }
 
   &__play {
@@ -610,6 +624,10 @@ html:has(.detail-page) {
   .detail-page__slogan .detail-page__line:first-child > span {
     width: max-content;
     transition: transform 1.1s cubic-bezier(0.25, 0.6, 0.2, 1);
+
+    @media (max-width: 767px) {
+      transition-duration: 0.65s;
+    }
   }
 
   .detail-page__slogan .detail-page__line:last-child > span {
@@ -635,6 +653,19 @@ html:has(.detail-page) {
     &:last-child {
       --delay: 0.2s;
       --run: 1.7s;
+    }
+
+    // phones: only after the group at the top is in place
+    @media (max-width: 767px) {
+      &:first-child {
+        --delay: 1.05s;
+        --run: 0.7s;
+      }
+
+      &:last-child {
+        --delay: 1.12s;
+        --run: 1.15s;
+      }
     }
   }
 
@@ -696,7 +727,7 @@ html:has(.detail-page) {
     top: auto;
     bottom: 0;
     width: 100%;
-    height: 62%;
+    height: calc(100% - 100vw * 9 / 16); // what the 16:9 video leaves
   }
 
   &-body {
@@ -881,7 +912,7 @@ html:has(.detail-page) {
   --bar-h: 11.7rem;
 
   @media (max-width: 767px) {
-    --nav-h: calc(var(--m) * 112);
+    --nav-h: calc(var(--m) * 70);
   }
 
   .site-header {
@@ -895,7 +926,7 @@ html:has(.detail-page) {
   }
 }
 
-// phones: nav "device=mob, round=bình chọn" (Figma 503:3954) = logo row 70 + countdown row 42
+// phones: nav "device=mob, round=bình chọn" (Figma 503:3954) without its countdown row (left out on request)
 @media (max-width: 767px) {
   [data-stage="vote"] .site-header {
     height: var(--nav-h);
@@ -911,59 +942,9 @@ html:has(.detail-page) {
       transition-delay: 0s;
     }
 
-    &__right {
-      display: contents;
-    }
-
+    &__countdown,
     &__stats {
       display: none;
-    }
-
-    &__action {
-      height: calc(var(--m) * 70);
-      box-sizing: border-box;
-    }
-
-    &__countdown {
-      display: flex;
-      flex: 0 0 100%;
-      order: 3;
-      justify-content: space-between;
-      box-sizing: border-box;
-      height: calc(var(--m) * 42);
-      padding: 0 calc(var(--m) * 20) 0 calc(var(--m) * 16);
-      background: #f1f1f1;
-    }
-
-    &__countdown-label {
-      font-size: calc(var(--m) * 12);
-      line-height: 1.1;
-      letter-spacing: -0.04em;
-    }
-
-    &__timer {
-      min-width: calc(var(--m) * 124.17);
-      height: calc(var(--m) * 22);
-    }
-
-    &__timer-item {
-      flex: 0 0 calc(var(--m) * 37.25);
-      gap: calc(var(--m) * 4);
-      box-sizing: border-box;
-      padding: 0 calc(var(--m) * 6);
-
-      &:last-child {
-        flex-basis: auto;
-        padding-right: 0;
-      }
-    }
-
-    &__timer-num {
-      font-size: calc(var(--m) * 14);
-    }
-
-    &__timer-unit {
-      font-size: calc(var(--m) * 10);
     }
   }
 
@@ -1384,14 +1365,25 @@ html:has(.detail-page) {
     height: auto;
   }
 
+  &__info img,
+  &__photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
   &__info {
     cursor: zoom-in;
+  }
 
-    img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
+  // phones (lib.js): covered until scrolled to
+  .is-covered img {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .is-shown img {
+    clip-path: inset(0);
+    transition: clip-path 1.1s cubic-bezier(0.5, 0.05, 0.15, 1);
   }
 
   &__text {
