@@ -291,7 +291,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  .hero-vote__unfold {
+  &__unfold {
     display: none;
 
     .is-folded & {

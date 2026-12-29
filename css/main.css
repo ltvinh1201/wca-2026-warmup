@@ -4841,10 +4841,10 @@ img {
   width: var(--icon-arrow);
   height: var(--icon-arrow);
 }
-.hero-vote .hero-vote__unfold {
+.hero-vote__unfold {
   display: none;
 }
-.is-folded .hero-vote .hero-vote__unfold {
+.is-folded .hero-vote__unfold {
   position: absolute;
   inset: 0;
   display: block;
