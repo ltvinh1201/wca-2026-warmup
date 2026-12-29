@@ -309,30 +309,13 @@ export const heroVote = () => {
 
   // ── zone 1: ranking ──
   // Figma 924:14591: one long list with all categories
-  const openNominee = (category, i) => {
-    if (category === stageCategory) {
-      openRanking(false);
-      return goTo(i);
-    }
-    fillStage(category);
-    openRanking(false);
-    measure();
-    active = -2; // may be the same place, but another nominee
-    goTo(i, true);
-    runIn = still ? 0 : RUN_IN;
-    draw();
-    loadPhotos();
-    wake();
-  };
-
-  const makeRow = (category, nominee, i) => {
-    const el = make("button", "hero-vote__row", { type: "button" });
+  const makeRow = (nominee, i) => {
+    const el = make("a", "hero-vote__row", { href: nominee.link });
     const info = make("span", "hero-vote__row-info");
     const votes = make("span", "hero-vote__row-votes", { textContent: `${short(nominee.votes)} VOTE` });
     votes.append(make("img", "", { src: `skin/hero-vote/rank-${nominee.trend}.svg`, alt: nominee.trend === "up" ? "tăng hạng" : "giảm hạng" }));
     info.append(make("span", "hero-vote__row-name", { textContent: nominee.name }), votes);
     el.append(make("span", "hero-vote__row-no", { textContent: i + 1 }), info);
-    el.addEventListener("click", () => openNominee(category, i));
     return el;
   };
 
@@ -367,7 +350,7 @@ export const heroVote = () => {
       section.list.append(
         ...nomineesOf(category).map((nominee, i) => {
           const li = make("li", "");
-          li.append(makeRow(category, nominee, i));
+          li.append(makeRow(nominee, i));
           return li;
         })
       );

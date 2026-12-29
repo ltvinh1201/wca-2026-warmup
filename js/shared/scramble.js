@@ -1,7 +1,7 @@
 /**
  * scramble.js — Text that runs through random characters and settles into the real one from left to right.
  *   scramble():   used by the voting hero for new texts (js/home/hero.js, js/home/hero-text.js)
- *   hoverText():  the same on hover, for every button and link whose text reacts to the mouse
+ *   hoverText():  the same on hover and when the mouse leaves, for every button and link whose text reacts to the mouse
  */
 const LETTERS = "AĂÂBCDĐEÊGHIKLMNOÔƠPQRSTUƯVXY";
 const SMALL = "aăâbcdđeêghiklmnoôơpqrstuưvxy";
@@ -79,9 +79,11 @@ const HOVER = {
 const TRIGGERS = Object.keys(HOVER).join(", ");
 const FAST = { hold: 90, settle: 300, step: 35 };
 const restore = new Map(); // text element → puts the real text back at once
+const again = new Set(); // left while still running: one more round follows
 
 const play = (el) => {
-  if (restore.has(el) || owners.has(el) || !el.textContent.trim()) return;
+  if (restore.has(el)) return again.add(el);
+  if ( owners.has(el) || !el.textContent.trim()) return;
   if ([...el.children].some((child) => child.tagName !== "BR")) return;
   const text = el.textContent;
   const nodes = [...el.childNodes];
@@ -115,22 +117,23 @@ const play = (el) => {
     if (parts[0].el === el) el.textContent = text;
   };
   restore.set(el, end);
-  scramble(parts, { ...FAST, done: end });
+  scramble(parts, { ...FAST, done: () => (end(), again.delete(el) && play(el)) });
 };
 
 let bound = false;
 export const hoverText = () => {
   if (bound || still()) return;
   bound = true;
-  const enter = (e) => {
+  const run = (e) => {
     const trigger = e.target.closest?.(TRIGGERS);
     if (!trigger || trigger.contains(e.relatedTarget)) return;
     const selector = HOVER[Object.keys(HOVER).find((key) => trigger.matches(key))];
     const el = selector ? trigger.querySelector(selector) : trigger;
     if (el) play(el);
   };
-  document.addEventListener("pointerover", (e) => e.pointerType !== "touch" && enter(e));
-  document.addEventListener("holdstart", enter); // touch: js/shared/hold.js
+  // one round when the mouse comes, one when it leaves
+  ["pointerover", "pointerout"].forEach((type) => document.addEventListener(type, (e) => e.pointerType !== "touch" && run(e)));
+  ["holdstart", "holdend"].forEach((type) => document.addEventListener(type, run)); // touch: js/shared/hold.js
   // scripts read the text of what is clicked (js/shared/menu.js)
-  document.addEventListener("click", () => [...restore.values()].forEach((end) => end()), true);
+  document.addEventListener("click", () => (again.clear(), [...restore.values()].forEach((end) => end())), true);
 };

@@ -11,8 +11,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   @return max(calc(var(--u) * #{$px}), #{$min});
 }
 
-// ── nav of the voting stage on the home page: Figma 503:3920 (82 px) · phones 503:3954 (no countdown) ──
-[data-page="home"][data-stage="vote"] {
+// ── nav of the voting stage on home and detail page: Figma 503:3920 (82 px) · phones 503:3954 (no countdown) ──
+:is([data-page="home"], [data-page="detail"])[data-stage="vote"] {
   --nav-h: 8.2rem;
 
   @media (max-width: 767px) {
@@ -40,7 +40,9 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       padding-block: 1.6rem;
     }
   }
+}
 
+[data-page="home"][data-stage="vote"] {
   // not signed in: dark user icon on grey
   .site-header__avatar {
     display: grid;

@@ -10,11 +10,12 @@ import { onPageScroll } from "../shared/util.js";
 // ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
 // Opening: the photo opens from the line of the preloader, then the text of scene 1 comes in (.is-in).
 // After that the scenes follow the scroll position; p counts screens scrolled:
-//   0   → 1.45 AUTO  logo shrinks, texts leave, photo turns dark and blurred, category and a faint title appear
-//   1.5 → 2.8        the title lights up word by word, then vote button and description
-//   3.6 → 5.2        the panel shrinks into the top left corner while the video grows out of the bottom right one
-//   5.4 → 6.4  AUTO  the video moves to one half, the credits come in on the other
-//   6.8 →            the article
+//   0   → 1.6  AUTO  everything but the photo leaves, then the coloured block pushes the photo to the left and its lines
+//                    rise out of their masks from top to bottom (phones: the block comes from below)
+//   2.3 →            the lines leave, photo and colour stay
+//   2.7 → 4.2        the panel shrinks into the top left corner while the video grows out of the bottom right one
+//   4.6 → 5.6  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
+//   6                the article
 // AUTO: the first bit of scrolling is enough, the rest plays by itself (and back again when scrolling up).
 export const detailPage = () => {
   const track = document.querySelector(".detail-page__track");
@@ -26,7 +27,7 @@ export const detailPage = () => {
   const stage = $("stage");
   const panel = $("panel");
   const photo = $("photo");
-  const [logo, slogan, awards, shade, bg, info, vote, foot, title] = ["logo", "slogan", "awards", "shade", "bg", "info", "vote", "foot", "title"].map($);
+  const [logo, slogan, awards, shade, bg, info, title] = ["logo", "slogan", "awards", "shade", "bg", "info", "title"].map($);
   const hint = $("hint--first");
   const box = $("video");
   const video = box.querySelector("video");
@@ -37,82 +38,21 @@ export const detailPage = () => {
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const smooth = (v) => v * v * (3 - 2 * v);
 
-  // ── blurred versions of the photo, made here so that every nominee needs nothing but the photo itself ──
-  // `sigma` in pixels of a picture 301 px high, `light` = brightness
-  const BLUR_H = 301;
-  const blurBox = (data, w, h, r) => {
-    // three box blurs in each direction ≈ gaussian
-    const size = 2 * r + 1;
-    let from = data;
-    let to = new Float32Array(data.length);
-    for (let pass = 0; pass < 6; pass += 1) {
-      const [n, m, step, line] = pass % 2 ? [w, h, w * 3, 3] : [h, w, 3, w * 3];
-      for (let i = 0; i < n; i += 1)
-        for (let c = 0; c < 3; c += 1) {
-          const at0 = i * line + c;
-          const last = at0 + (m - 1) * step;
-          let sum = from[at0] * (r + 1);
-          for (let k = 1; k <= r; k += 1) sum += from[Math.min(at0 + k * step, last)];
-          for (let k = 0; k < m; k += 1) {
-            const at1 = at0 + k * step;
-            to[at1] = sum / size;
-            sum += from[Math.min(at1 + (r + 1) * step, last)] - from[Math.max(at1 - r * step, at0)];
-          }
-        }
-      [from, to] = [to, from];
-    }
-    return from;
-  };
-  const paintBlur = (canvas) => {
-    if (!photo.naturalWidth) return;
-    const { sigma, light } = canvas.dataset;
-    const h = BLUR_H;
-    const w = Math.round((h * photo.naturalWidth) / photo.naturalHeight);
-    Object.assign(canvas, { width: w, height: h });
-    const pen = canvas.getContext("2d", { willReadFrequently: true });
-    pen.imageSmoothingQuality = "high";
-    pen.drawImage(photo, 0, 0, w, h);
-    try {
-      const image = pen.getImageData(0, 0, w, h);
-      const px = new Float32Array(w * h * 3);
-      for (let i = 0, k = 0; i < image.data.length; i += 1) if (i % 4 < 3) px[k++] = image.data[i];
-      const out = blurBox(px, w, h, Math.max(1, Math.round(sigma * 0.98)));
-      // a trace of noise keeps the soft gradients free of steps
-      for (let i = 0, k = 0; i < image.data.length; i += 1) if (i % 4 < 3) image.data[i] = out[k++] * light + Math.random();
-      pen.putImageData(image, 0, 0);
-      canvas.style.filter = "";
-    } catch {
-      // photo from another domain without CORS: its pixels cannot be read, the browser blurs instead
-      canvas.style.filter = `blur(calc(var(--screen) * ${sigma / h})) brightness(${light})`;
-    }
-  };
-  const newBlur = (sigma, light) => {
-    const canvas = document.createElement("canvas");
-    canvas.className = "detail-page__blur";
-    canvas.setAttribute("aria-hidden", "true");
-    Object.assign(canvas.dataset, { sigma, light });
-    bg.append(canvas);
-    return canvas;
-  };
-  const blurs = [newBlur(3, 0.81), newBlur(10, 0.6)];
-  const paintBlurs = () => bg.querySelectorAll("canvas").forEach(paintBlur);
-  if (photo.complete) paintBlurs();
-  photo.addEventListener("load", paintBlurs); // also when a phone is turned and the other picture is used
-
-  // every word gets its own span; a <br> in the title is kept (desktop only, see the scss)
-  const lines = title.innerHTML.split(/<br\s*\/?>/).map((line) => line.trim().split(/\s+/));
-  title.setAttribute("aria-label", lines.flat().join(" "));
-  const wrap = (word) => `<span class="detail-page__word" aria-hidden="true"><span>${word}</span></span>`;
-  title.innerHTML = lines.map((line) => line.map(wrap).join(" ")).join(" <br />");
-  const words = [...title.children].filter((el) => el.tagName === "SPAN");
-  const desc = $("desc");
-  const text = desc.textContent.trim().replace(/\s+/g, " ");
-  desc.innerHTML = `<span class="sr-only">${text}</span>${text.split(" ").map(wrap).join(" ")}`;
-  const descWords = [...desc.querySelectorAll(".detail-page__word")];
-  // the text comes in row by row: --row = the row a word stands in, counted again when the lines wrap differently
-  const countRows = () =>
-    [words, descWords].forEach((list) => {
-      let row = -1;
+  // ── text that comes in line by line ──
+  // every word gets its own mask; --row = the line it stands in, counted through the whole block and again when lines wrap differently
+  title.setAttribute("aria-label", title.innerHTML.replace(/<[^>]+>/g, " ").trim().replace(/\s+/g, " "));
+  const texts = [...info.querySelectorAll("[data-lines], [data-line]")].map((el) => {
+    if (el.matches("[data-line]")) return [el];
+    const wrap = (word) => `<span class="detail-page__word"><span>${word}</span></span>`;
+    el.innerHTML = el.innerHTML
+      .split(/<br\s*\/?>/)
+      .map((line) => line.trim().split(/\s+/).map(wrap).join(" "))
+      .join("<br />");
+    return [...el.querySelectorAll(".detail-page__word")];
+  });
+  const countRows = () => {
+    let row = -1;
+    texts.forEach((list) => {
       let top = -Infinity;
       list
         .map((el) => el.offsetTop)
@@ -120,9 +60,8 @@ export const detailPage = () => {
           if (y > top + 2) (row += 1), (top = y);
           list[i].style.setProperty("--row", row);
         });
-      list[0].parentElement.style.setProperty("--rows", row + 1);
-      if (list === words) info.style.setProperty("--title-rows", row + 1);
     });
+  };
   countRows();
   document.fonts?.ready.then(countRows);
   addEventListener("resize", countRows);
@@ -139,14 +78,14 @@ export const detailPage = () => {
         prevent: (el) => !!el.closest?.(".site-menu, .fancybox__container, .fancybox__dialog")
       });
   // one screen of scrolling; does not change when the address bar of a phone comes and goes
-  const steps = () => (phone.matches ? 6.7 : 7.8); // height of the track in screens (scss: --steps)
+  const steps = () => (phone.matches ? 5.6 : 7); // height of the track in screens (scss: --steps)
   const screenStep = () => track.offsetHeight / steps();
   const progress = () => Math.max(0, -track.getBoundingClientRect().top / screenStep());
 
   // ── the two passages that play by themselves ──
   const AUTO = [
-    { from: 0, to: 1.45, time: 1.9 },
-    { from: 5.4, to: 6.4, time: 1.3 }
+    { from: 0, to: 1.6, time: 2.1 },
+    { from: 4.6, to: 5.6, time: 1.3 }
   ];
   let playing = false; // an automatic passage is running
   let touching = false;
@@ -154,7 +93,7 @@ export const detailPage = () => {
   let direction = 1;
   let restTimer = 0;
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-  const autoPassage = (p, dir) => AUTO.find(({ from, to }) => (!phone.matches || from < 5) && (dir > 0 ? p > from - 0.02 && p < to - 0.02 : p > from + 0.02 && p < to + 0.02));
+  const autoPassage = (p, dir) => AUTO.find(({ from, to }) => (!phone.matches || from < 4) && (dir > 0 ? p > from - 0.02 && p < to - 0.02 : p > from + 0.02 && p < to + 0.02));
   const runPassage = (passage, dir) => {
     if (playing || !lenis) return;
     playing = true;
@@ -339,6 +278,7 @@ export const detailPage = () => {
     el.style.opacity = opacity;
     el.style.visibility = opacity > 0 ? "" : "hidden";
   };
+  const focus = Object.fromEntries(["x", "y"].map((axis) => [axis, parseFloat(getComputedStyle(bg).getPropertyValue(`--focus-${axis}`)) / 100 || 0.4]));
   let last = "";
   const draw = () => {
     drawBars();
@@ -358,44 +298,42 @@ export const detailPage = () => {
         if (passage) byTouch ? rest() : runPassage(passage, direction);
       }
     }
-    if (p > 8) return; // the scenes are out of sight
+    if (p > steps() + 0.2) return; // the scenes are out of sight
     const seg = (a, b) => clamp((p - a) / (b - a));
 
     const mob = phone.matches;
-    const leave = smooth(seg(0, 0.85));
-    logo.style.transform = `scale(${1 - leave * (1 - 245 / 476)})`;
-    slogan.style.transform = `translate3d(${-leave * 115}%, 0, 0)`;
-    // the big rows and the scroll hint leave to the right as one group
-    hint.style.transform = awards.style.transform = `translate3d(${leave * width * 1.04}px, 0, 0)`;
-    [slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
+    // scene 1 leaves the way it stands: logo, slogan and the big rows to the left, the scroll hint to the right
+    const leave = smooth(seg(0, 0.75));
+    const out = -leave * width * 0.75;
+    [logo, slogan, awards].forEach((el) => (el.style.transform = `translate3d(${out}px, 0, 0)`));
+    hint.style.transform = `translate3d(${leave * width * 0.3}px, 0, 0)`;
+    [logo, slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
+    show(shade, 1 - leave);
 
-    const dark = seg(0.45, 1.25);
-    bg.style.transform = `scale(${1 + 0.05 * smooth(seg(0, 1.3))})`;
-    show(blurs[0], clamp(dark * 2));
-    show(blurs[1], clamp(dark * 2 - 1));
-    show(shade, 1 - dark);
+    // scene 2: the block pushes, the photo gives way until it fills what is left; the face stays in the middle of its part
+    const push = smooth(seg(0.55, 1.5));
+    info.style.transform = mob ? `translate3d(0, ${(1 - push) * 100}%, 0)` : `translate3d(${(1 - push) * 100}%, 0, 0)`;
+    info.style.visibility = push ? "visible" : "hidden";
+    const room = mob ? { w: width, h: height - info.offsetHeight } : { w: width - info.offsetWidth, h: height };
+    const pic = { x: photo.offsetLeft, y: photo.offsetTop, w: photo.offsetWidth, h: photo.offsetHeight };
+    const size = Math.min(1, Math.max(room.w / pic.w, room.h / pic.h));
+    const fit = (start, length, space, face, place = 0.47) => Math.min(-start * size, Math.max(space - (start + length) * size, space * place - face * size));
+    const x = fit(pic.x, pic.w, room.w, focus.x * width);
+    const y = fit(pic.y, pic.h, room.h, focus.y * height, mob ? 0.6 : 0.47);
+    bg.style.transform = push ? `translate3d(${x * push}px, ${y * push}px, 0) scale(${1 + (size - 1) * push})` : "";
 
-    show(info, seg(0.72, 0.95));
-    if (p > 0.95) info.classList.add("is-rows");
-    else if (p < 0.72) info.classList.remove("is-rows");
-    if (p > 2.9) desc.classList.add("is-rows");
-    else if (p < 2.75) desc.classList.remove("is-rows");
-    const lit = seg(1.5, 2.8) * words.length;
-    words.forEach((word, i) => (word.style.opacity = 0.2 + 0.8 * clamp(lit - i)));
-    const button = smooth(seg(2.7, 3));
-    show(vote, button);
-    vote.style.translate = `0 ${(1 - button) * 60}%`;
-    const more = smooth(seg(2.85, 3.2));
-    foot.style.setProperty("--more", more);
+    if (p > 1.22) info.classList.add("is-rows");
+    else if (p < 0.9) info.classList.remove("is-rows");
+    if (p > 2.3) info.classList.add("is-out");
+    else if (p < 2.2) info.classList.remove("is-out");
 
-    const k = seg(3.6, 5.2); // share of the screen that belongs to the video
+    const k = seg(2.7, 4.2); // share of the screen that belongs to the video
     panel.style.transform = k ? `scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
-    panel.style.setProperty("--fade", clamp(1 - k * 1.75));
 
     // the video keeps its size, the credits push its edge aside: left half on desktop.
     // Phones: the 16:9 video on top and the credits under it are one sheet that grows; the names run in once it is full
-    const c = mob ? 0 : seg(5.4, 6.4);
+    const c = mob ? 0 : seg(4.6, 5.6);
     const film = mob ? (width * 9) / 16 : height;
     const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;
@@ -451,7 +389,6 @@ export const detailPage = () => {
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => copy.classList.remove("is-tip"), 1800);
   });
-  window.Fancybox?.bind("[data-zoom]", { hideScrollbar: false });
 
   // ── opening ──
   // Works with any photo: it comes up dim, a wide light opens from the face (--focus-x/y) over the whole picture
@@ -460,7 +397,7 @@ export const detailPage = () => {
   const fitAwards = () => {
     awards.style.fontSize = "";
     if (!phone.matches) return;
-    const room = stage.clientWidth - 2 * parseFloat(getComputedStyle(awards).right);
+    const room = stage.clientWidth - 2 * parseFloat(getComputedStyle(awards).left);
     awards.style.fontSize = `${(parseFloat(getComputedStyle(awards).fontSize) * room) / awards.offsetWidth}px`;
   };
   fitAwards();
@@ -494,7 +431,6 @@ export const detailPage = () => {
   const unlock = lockScroll();
   lenis?.stop();
   photo.decode().catch(() => {}).then(() => {
-    paintBlurs();
     loader.step("data");
     loader.step("art");
   });
