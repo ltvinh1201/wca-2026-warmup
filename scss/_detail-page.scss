@@ -224,7 +224,8 @@ html:has(.detail-page) {
       position: absolute;
       bottom: calc(var(--u) * 50);
       left: calc(var(--u) * 50);
-      font-size: calc(var(--u) * 16);
+      font-family: var(--font-body);
+      font-size: max(calc(var(--u) * 16), 16px); // never smaller than 16 px
       text-box: trim-both cap alphabetic;
       will-change: transform;
 
@@ -232,7 +233,6 @@ html:has(.detail-page) {
         right: calc(var(--u) * 20);
         bottom: calc(var(--u) * 28);
         left: auto;
-        font-size: calc(var(--u) * 13);
       }
     }
 
