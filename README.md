@@ -67,7 +67,7 @@ npm run build
 - Một số link còn trống (`javascript:;`).
 
 **Home**
-- Hero: dữ liệu nằm ở `js/home/nominees.js`. Tên và mô tả 21 đề cử là bản chốt. Thứ hạng, số vote, mũi tên tăng/giảm, ảnh (5 ảnh lặp lại, không đúng người) và link là mẫu. 13 hạng mục còn lại đang hiện "Đề cử 1, 2, 3…".
+- Hero: dữ liệu nằm ở `js/home/nominees.js`. Tên và mô tả 21 đề cử là bản chốt. Thứ hạng, số vote, mũi tên tăng/giảm, ảnh (5 ảnh lặp lại, không đúng người) và link là mẫu. 13 hạng mục còn lại đang mượn chính 21 đề cử này, đảo thứ tự.
 - Ảnh đề cử thật: dọc 4:5, tối thiểu 1240 × 1550. Để ảnh ở tên miền khác thì server ảnh phải bật CORS, nếu không card vẫn chạy nhưng không uốn cong.
 - Hero: "Kiểu trình bày" dạng danh sách chưa có design nên nút đang khoá.
 - Danh sách đề cử và bộ lọc hạng mục bên dưới chạy trên thẻ mẫu.

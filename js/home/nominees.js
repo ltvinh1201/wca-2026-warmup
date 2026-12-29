@@ -4,8 +4,8 @@
  * CATEGORIES: names and order as on https://wechoice.vn/
  * NOMINEES:   wording from "WC26 - Mô tả đề cử top 21"; "|" = where the name breaks when it needs two lines.
  *
- * SAMPLE DATA, to be replaced by the backend: order = ranking, votes, trend, photo (4:5, at least 1240 × 1550),
- * and every category that has no `nominees` yet (placeholders are shown).
+ * SAMPLE DATA, to be replaced by the backend: order = ranking, votes, trend, photo (4:5, at least 1240 × 1550).
+ * The 21 nominees belong to "Nhân vật truyền cảm hứng"; the other categories show the same 21 in another order for now.
  */
 export const CATEGORIES = [
   "Nhân vật truyền cảm hứng",
@@ -59,7 +59,9 @@ const complete = ([name, desc], i) => ({
   link: "detail.html"
 });
 
-const NOMINEES = { [CATEGORIES[0]]: TOP_21 };
-const PLACEHOLDER = Array.from({ length: 21 }, (_, i) => [`Đề cử ${i + 1}`, "Mô tả đề cử đang được cập nhật"]);
+const NOMINEES = TOP_21.map(complete);
 
-export const nomineesOf = (category) => (NOMINEES[category] || PLACEHOLDER).map(complete);
+export const nomineesOf = (category) => {
+  const shift = (CATEGORIES.indexOf(category) * 4) % NOMINEES.length; // sample
+  return [...NOMINEES.slice(shift), ...NOMINEES.slice(0, shift)].map((item, i) => ({ ...item, votes: item.votes - ((i * 7919 * shift) % 90000) }));
+};

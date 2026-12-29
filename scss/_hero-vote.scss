@@ -273,15 +273,17 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
+  // Folding: zone 1 stays where it is and the photo slides over it from the right, so no other edge moves.
+  // What is still to be seen in the remaining strip goes at the very end.
   &__rank-label,
   &__list-btn,
   &__rank-body,
   &__all {
-    transition: opacity 0.35s 0.3s;
+    transition: opacity 0.2s;
 
     .is-folded & {
       opacity: 0;
-      transition-delay: 0s;
+      transition: opacity 0.25s calc(var(--fold) - 0.25s);
     }
   }
 
@@ -314,8 +316,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   &__rank-list {
     position: absolute;
-    inset: calc(var(--u) * 24) 0 calc(var(--u) * 16);
-    padding-left: calc(var(--u) * 16);
+    inset: calc(var(--u) * 18) 0 calc(var(--u) * 16);
     overflow-y: auto;
     overscroll-behavior: contain;
 
@@ -337,10 +338,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       scrollbar-width: thin;
       scrollbar-color: rgba(0, 0, 0, 0.2) #ededed;
     }
-
-    li:not(:last-child) {
-      padding-bottom: calc(var(--u) * 12);
-    }
   }
 
   .hero-vote__row {
@@ -348,9 +345,16 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     align-items: center;
     gap: calc(var(--u) * 10);
     width: 100%;
-    height: max(calc(var(--u) * 40), 34px);
-    padding-right: calc(var(--u) * 24);
+    height: max(calc(var(--u) * 52), 40px);
+    padding: 0 calc(var(--u) * 24) 0 calc(var(--u) * 16);
     box-sizing: border-box;
+    transition: background-color 0.2s;
+
+    @media (hover: hover) {
+      &:hover {
+        background: #ededed;
+      }
+    }
 
     &:focus-visible {
       outline-offset: -2px;
@@ -397,18 +401,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     letter-spacing: -0.06em;
     text-overflow: ellipsis;
     white-space: nowrap;
-    transition: opacity 0.25s;
-
-    [aria-current] & {
-      font-family: var(--font-title);
-      letter-spacing: 0;
-    }
-
-    @media (hover: hover) {
-      .hero-vote__row:hover & {
-        opacity: 0.5;
-      }
-    }
   }
 
   &__row-votes {
@@ -485,7 +477,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  // hover: the corners leave outwards, each in its own direction, and come back (js/shared/button.js toggles .fly)
+  // hover: the four corners draw in a little towards the middle
   &__all {
     position: relative;
     display: grid;
@@ -499,11 +491,15 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     text-transform: uppercase;
     transition:
       background-color 0.35s,
-      opacity 0.35s 0.3s;
+      opacity 0.2s;
 
     @media (hover: hover) {
       &:hover {
         background: #ededed;
+
+        .hero-vote__corner {
+          translate: calc(var(--x) * var(--u) * -10) calc(var(--y) * var(--u) * -10);
+        }
       }
     }
 
@@ -522,6 +518,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     height: calc(var(--u) * 13.964);
     background: url("../skin/hero-vote/corner.svg") center / 100% 100% no-repeat;
     rotate: var(--turn);
+    transition: translate 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
 
     &:nth-of-type(1) {
       --x: -1;
@@ -551,10 +548,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
       bottom: calc(var(--u) * 24);
       left: calc(var(--u) * 24);
-    }
-
-    &.fly {
-      animation: heroCornerFly 0.7s both;
     }
   }
 
@@ -640,6 +633,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 
   &__head {
+    position: relative;
+    z-index: 3;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -664,6 +659,18 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       font-family: var(--font-title);
       font-weight: 400;
       letter-spacing: 0.01em;
+    }
+  }
+
+  // as wide as two digits need from the start, so that nothing behind it moves
+  &__top {
+    display: inline-grid;
+
+    &::after {
+      content: "Top 00";
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
     }
   }
 
@@ -745,10 +752,43 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 
   &__cta {
+    margin-top: calc(var(--u) * 24);
+  }
+
+  &__cta-in {
     display: flex;
     align-items: center;
     gap: calc(var(--u) * 10);
-    margin-top: calc(var(--u) * 24);
+  }
+
+  // windows of the sliding lines (js/home/hero-text.js); the extra room is for Vietnamese accents
+  .line,
+  .line__in {
+    display: block;
+  }
+
+  .line__in.hero-vote__cta-in {
+    display: flex;
+  }
+
+  .is-sliding .line {
+    overflow: hidden;
+  }
+
+  &__title .line,
+  &__desc .line {
+    margin-block: -0.1em -0.2em;
+
+    .line__in {
+      padding-block: 0.1em 0.2em;
+    }
+  }
+
+  // flex: margins of neighbouring lines must add up instead of collapsing
+  &__title:has(.line),
+  &__desc:has(.line) {
+    display: flex;
+    flex-direction: column;
   }
 
   &__vote-count {
@@ -762,23 +802,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     img {
       width: calc(var(--u) * 24);
       height: calc(var(--u) * 24);
-    }
-  }
-
-  // new nominee: the texts come into focus one after the other, from the right like the cards
-  .is-new {
-    .hero-vote__title,
-    .hero-vote__desc,
-    .hero-vote__vote-count {
-      animation: heroTextIn 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
-    }
-
-    .hero-vote__desc {
-      animation-delay: 0.06s;
-    }
-
-    .hero-vote__vote-count {
-      animation-delay: 0.1s;
     }
   }
 
@@ -932,7 +955,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     .hero-vote__row {
-      height: calc(var(--u) * 44);
+      height: calc(var(--u) * 56);
     }
 
     .hero-vote__option {
@@ -975,31 +998,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     padding: 0 calc(var(--u) * 20) 0 0;
     background: none;
     color: #000;
-  }
-}
-
-@keyframes heroCornerFly {
-  0% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.3);
-  }
-
-  40%,
-  50% {
-    translate: calc(var(--x) * var(--u) * 42) calc(var(--y) * var(--u) * 42);
-    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
-  }
-
-  100% {
-    translate: 0 0;
-  }
-}
-
-@keyframes heroTextIn {
-  from {
-    opacity: 0;
-    filter: blur(8px);
-    transform: translate3d(calc(var(--u) * 28), 0, 0);
   }
 }
 

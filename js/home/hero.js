@@ -3,12 +3,14 @@
  *
  * The hero stays pinned under the nav while the page scrolls through the nominees (--step of scrolling each).
  * `at` = position in the list (0 = first nominee), follows the scroll softly. A card sits at slot = its index − at:
+ * Zone 1 (ranking) stands on its own: it neither follows the scroll nor moves it, only a click on a row goes to that nominee.
  *   slot 0 = zone 2 (active) · 1…4 = the staircase in zone 3 · 5 = waiting off the right edge · −1 = gone to the left, under zone 1
  */
 import { heroDone, loader } from "../shared/intro-state.js";
 import { LEAVE_HERO, scrollToTop, sectionTop } from "../shared/menu.js";
 import { onPageScroll, pageScrollY } from "../shared/util.js";
 import { cardPainter } from "./hero-cards.js";
+import { lineSlider, scramble, splitLines } from "./hero-text.js";
 import { CATEGORIES, nomineesOf } from "./nominees.js";
 
 const FOLLOW = 6.5; // how quickly the cards catch up with the scroll (1/s)
@@ -52,13 +54,15 @@ export const heroVote = () => {
   const cardList = $("cards");
   const rankList = $("rank-list");
   const text = $("text");
+  const rank = $("rank");
+  const options = $("options");
   const title = $("title");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrow = matchMedia("(max-width: 767px), (max-width: 1199px) and (orientation: portrait)");
 
   let items = [];
   let cards = []; // { el, img }
-  let rows = [];
+  let rows = []; // { el, name, votes, trend }
   let active = -1;
   let painter = null;
 
@@ -72,7 +76,9 @@ export const heroVote = () => {
     const s = stage.getBoundingClientRect();
     const p = photo.getBoundingClientRect();
     const box = { x: p.left - s.left, y: p.top - s.top, w: p.width, h: p.height };
-    const right = box.x + box.w;
+    // desktop: zone 3 never moves, so its edge is where the photo ends, also while zone 1 folds
+    const right = narrow.matches ? box.x + box.w : $("info").getBoundingClientRect().left - s.left;
+    box.w = right - box.x;
     if (narrow.matches) {
       const k = Math.min(1, box.h / (0.8 * s.width));
       slots = STAIRS_MOBILE.map(([w, x, cy]) => {
@@ -138,16 +144,14 @@ export const heroVote = () => {
     const seen = new Set();
     painter?.clear();
     for (let k = Math.floor(q) + 6; k >= Math.floor(q); k--) {
-      // the list goes round, so the staircase is never empty at its end
-      if (k < 0 || (k >= n && n < 7)) continue;
+      if (k < 0 || k >= n) continue; // after the last nominee zone 3 is empty
       const d = k - q;
       if (d <= -1 || d > 5) continue;
-      const i = k % n;
-      const card = cards[i];
+      const card = cards[k];
       const box = boxAt(d);
-      seen.add(i);
+      seen.add(k);
       if (painter) {
-        painter.card(items[i].photo, box.w / box.h, (u, v) =>
+        painter.card(items[k].photo, box.w / box.h, (u, v) =>
           bend ? boxAt(Math.max(-0.999, Math.min(slots.length - 1, d + bend * ((u - 0.5) * DRAG.side + ((2 * v - 1) ** 2 - 0.4) * DRAG.corner)))) : box
         );
       }
@@ -257,50 +261,95 @@ export const heroVote = () => {
     scrollToTop(sectionTop(target), still ? "instant" : "smooth");
   });
 
-  // ── texts, ranking ──
-  const fitTitle = () => {
-    const { name, lines } = items[active];
+  // ── zone 3: texts ──
+  const slider = lineSlider(text, () => {
+    const { name, lines, desc, votes } = items[active];
     title.textContent = name;
     title.classList.add("is-one-line");
-    if (title.scrollWidth <= title.clientWidth + 1) return;
-    title.classList.remove("is-one-line");
-    title.replaceChildren(...lines.flatMap((line, i) => (i ? [document.createElement("br"), line] : [line])));
-  };
+    const fits = title.scrollWidth <= title.clientWidth + 1;
+    title.classList.toggle("is-one-line", fits);
+    splitLines(title, fits ? [name] : lines);
+    splitLines($("desc"), [desc]);
+    $("votes").textContent = votes.toLocaleString("vi-VN");
+  });
 
   const show = (i) => {
     if (i === active) return;
-    const item = items[i];
-    const first = active < 0;
+    const first = active === -1;
     active = i;
-    fitTitle();
-    $("desc").textContent = item.desc;
-    $("votes").textContent = item.votes.toLocaleString("vi-VN");
     $("top").textContent = `Top ${i + 1}`;
     $("now").textContent = two(i + 1);
-    if (!still && !first) {
-      text.classList.remove("is-new");
-      void text.offsetWidth;
-      text.classList.add("is-new");
-    }
-    rows.forEach((row, r) => (r === i ? row.setAttribute("aria-current", "true") : row.removeAttribute("aria-current")));
+    if (first) slider.refresh();
+    else slider.change();
     cards.forEach(({ el }, c) => {
       el.setAttribute("aria-label", c === i ? `Xem chi tiết: ${items[c].name}` : `Chọn ${items[c].name}`);
     });
-    // keep the active row inside the visible part of the list
-    const row = rows[i].parentElement;
-    const top = row.offsetTop;
-    const low = top + row.offsetHeight - rankList.clientHeight;
-    if (top < rankList.scrollTop || low > rankList.scrollTop) {
-      rankList.scrollTo({ top: Math.max(0, top - (rankList.clientHeight - row.offsetHeight) / 2), behavior: still ? "instant" : "smooth" });
-    }
   };
 
-  const fill = (category) => {
+  // ── zone 1: ranking ──
+  const makeRow = (i) => {
+    const el = make("button", "hero-vote__row", { type: "button" });
+    const info = make("span", "hero-vote__row-info");
+    const line = make("span", "hero-vote__row-votes");
+    const name = make("span", "hero-vote__row-name");
+    const votes = make("span", "");
+    const trend = make("img", "", { alt: "" });
+    line.append(votes, trend);
+    info.append(name, line);
+    el.append(make("span", "hero-vote__row-no", { textContent: i + 1 }), info);
+    el.addEventListener("click", () => {
+      openRanking(false);
+      goTo(i);
+    });
+    return { el, name, votes, trend };
+  };
+
+  const fillRanking = (category, animate) => {
+    // the rows and their numbers stay, only what stands in them changes
+    if (rows.length !== items.length) {
+      rows = items.map((_, i) => rows[i] || makeRow(i));
+      rankList.replaceChildren(
+        ...rows.map((row) => {
+          const li = make("li", "");
+          li.append(row.el);
+          return li;
+        })
+      );
+    }
+    const texts = [{ el: $("rank-title"), to: category }];
+    const height = rows[0].el.offsetHeight || 1;
+    const firstRow = Math.floor(rankList.scrollTop / height);
+    rows.forEach((row, i) => {
+      const delay = Math.max(0, Math.min(14, i - firstRow)) * 28; // from the top of what is in view
+      texts.push({ el: row.name, to: items[i].name, delay }, { el: row.votes, to: `${short(items[i].votes)} VOTE`, delay });
+    });
+    const trends = () =>
+      rows.forEach(({ trend }, i) => {
+        trend.setAttribute("src", `skin/hero-vote/rank-${items[i].trend}.svg`);
+        trend.alt = items[i].trend === "up" ? "tăng hạng" : "giảm hạng";
+      });
+    if (animate) return scramble(texts, trends);
+    texts.forEach(({ el, to }) => (el.textContent = to));
+    trends();
+  };
+
+  // the wheel over zone 1 scrolls its list and never the nominees
+  rank.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || stage.classList.contains("is-folded")) return;
+      const list = stage.classList.contains("is-choosing") ? options : rankList;
+      if (list.contains(e.target) && list.scrollHeight > list.clientHeight) return; // scrolls by itself, see overscroll-behavior
+      e.preventDefault();
+      list.scrollTop += e.deltaY * (e.deltaMode ? 40 : 1);
+    },
+    { passive: false }
+  );
+
+  const fill = (category, animate) => {
     items = nomineesOf(category);
-    active = -1;
     hero.style.setProperty("--n", items.length);
     $("category").textContent = category;
-    $("rank-title").textContent = category;
     $("total").textContent = `/${two(items.length)}`;
 
     cards = items.map((item, i) => {
@@ -316,28 +365,7 @@ export const heroVote = () => {
       return { el, img };
     });
     cardList.replaceChildren(...cards.map((card) => card.el));
-
-    rows = items.map((item, i) => {
-      const row = make("button", "hero-vote__row", { type: "button" });
-      const info = make("span", "hero-vote__row-info");
-      const votes = make("span", "hero-vote__row-votes", { textContent: `${short(item.votes)} VOTE` });
-      votes.append(make("img", "", { src: `skin/hero-vote/rank-${item.trend}.svg`, alt: item.trend === "up" ? "tăng hạng" : "giảm hạng" }));
-      info.append(make("span", "hero-vote__row-name", { textContent: item.name }), votes);
-      row.append(make("span", "hero-vote__row-no", { textContent: i + 1 }), info);
-      row.addEventListener("click", () => {
-        openRanking(false);
-        goTo(i);
-      });
-      return row;
-    });
-    rankList.replaceChildren(
-      ...rows.map((row) => {
-        const li = make("li", "");
-        li.append(row);
-        return li;
-      })
-    );
-    rankList.scrollTop = 0;
+    fillRanking(category, animate);
   };
 
   const loadPhotos = () => {
@@ -364,7 +392,6 @@ export const heroVote = () => {
   };
 
   // ── category list ──
-  const options = $("options");
   const listButton = $("list-btn");
   const openOptions = (on) => {
     stage.classList.toggle("is-choosing", on);
@@ -380,9 +407,10 @@ export const heroVote = () => {
       button.addEventListener("click", () => {
         openOptions(false);
         if ($("category").textContent === category) return;
-        fill(category);
+        fill(category, true);
         markOption(category);
         measure();
+        active = -2; // same place, other nominee
         goTo(0, true);
         runIn = still ? 0 : RUN_IN;
         draw();
@@ -397,7 +425,6 @@ export const heroVote = () => {
 
   // ── zone 1: folds to a strip on desktop, is a sheet over the hero on phones ──
   const foldButton = $("fold-btn");
-  const rank = $("rank");
   const syncRank = () => {
     const open = narrow.matches ? stage.classList.contains("is-rank-open") : !stage.classList.contains("is-folded");
     foldButton.setAttribute("aria-expanded", open);
@@ -486,13 +513,16 @@ export const heroVote = () => {
 
   const relayout = () => {
     measure();
-    if (active >= 0) fitTitle();
+    if (active >= 0) slider.refresh();
     draw();
     wake();
   };
-  const watch = new ResizeObserver(relayout);
-  watch.observe(stage);
-  watch.observe(photo);
+  new ResizeObserver(relayout).observe(stage);
+  // zone 1 folds: only the photo grows, the texts and zone 3 are left alone
+  new ResizeObserver(() => {
+    measure();
+    draw();
+  }).observe(photo);
   narrow.addEventListener("change", () => {
     stage.classList.remove("is-folded", "is-rank-open");
     syncRank();
@@ -514,6 +544,7 @@ export const heroVote = () => {
   runIn = opening && !still ? RUN_IN : 0;
   onScroll();
   draw();
+  if (opening) slider.hold(); // the texts slide in together with the cards
   loader.step("data");
   Promise.all(loadPhotos().slice(0, 5)).then(async () => {
     loader.step("art");
@@ -525,6 +556,7 @@ export const heroVote = () => {
       await new Promise((resolve) => setTimeout(resolve, 350));
       raf = 0;
       wake();
+      slider.release();
       setTimeout(heroDone, 1300);
     } else heroDone();
   });
