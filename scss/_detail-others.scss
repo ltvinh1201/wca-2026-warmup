@@ -157,7 +157,9 @@
   .detail-end {
     display: flex;
     flex-direction: column;
-    height: max(100vh, 76rem);
+    box-sizing: border-box;
+    height: calc(max(100vh, 76rem) + 5rem);
+    padding-top: 5rem; // with the 5rem of .detail-others: 100px under the article; this half scrolls away, so the last window still holds everything
     overflow: hidden;
     background: #fff;
 

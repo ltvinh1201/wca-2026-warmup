@@ -7735,7 +7735,9 @@ html.lenis body {
   .detail-end {
     display: flex;
     flex-direction: column;
-    height: max(100vh, 76rem);
+    box-sizing: border-box;
+    height: calc(max(100vh, 76rem) + 5rem);
+    padding-top: 5rem;
     overflow: hidden;
     background: #fff;
   }
