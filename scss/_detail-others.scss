@@ -97,7 +97,7 @@
     }
   }
 
-  // phones (no design yet): two by two like the list on the home page
+  // phones (no design yet): sideways scroller, the next card peeks in (like the news on the home page)
   @media (max-width: 767px) {
     gap: calc(var(--m) * 28);
     padding: calc(var(--m) * 40) 0 0;
@@ -108,17 +108,28 @@
     }
 
     &__list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: flex;
       gap: calc(var(--m) * 8);
+      padding: 0 calc(var(--m) * 20);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-padding: 0 calc(var(--m) * 20);
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    &__item {
+      flex: 0 0 calc(var(--m) * 274);
+      scroll-snap-align: start;
     }
 
     &__item + &__item .article-card__info::before {
       left: calc(var(--m) * -8);
       width: calc(var(--m) * 8);
-    }
-
-    &__item:nth-child(odd) .article-card__info::before {
-      display: none;
     }
 
     .article-card--nominee {

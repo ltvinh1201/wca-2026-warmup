@@ -64,7 +64,6 @@ export const scramble = (list, { hold = 160, settle = 440, step = 45, done } = {
 const HOVER = {
   ".wca-btn": ".wca-btn__label",
   ".about-page__choice": ".about-page__choice-label",
-  ".detail-bar__vote": "",
   ".hero-vote__all": "span",
   ".hero-vote__more": "span",
   ".nomination-filter__link": "",

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "a3595e17de";
+      window.WCA_VERSION = "6188598919";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=a3595e17de" />
-    <script type="module" src="js/importHtml.js?v=a3595e17de"></script>
+    <link rel="stylesheet" href="css/main.css?v=6188598919" />
+    <script type="module" src="js/importHtml.js?v=6188598919"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -133,11 +133,19 @@
                   <div class="detail-page__mask" data-line><p>Lượt bình chọn</p></div>
                   <div class="detail-page__mask" data-line><b>1.123.323</b></div>
                 </div>
-                <div class="detail-page__mask" data-line>
-                  <button class="wca-btn wca-btn--pill detail-page__vote" type="button">
-                    <span class="wca-btn__icon"><img src="skin/detail-arrow.svg" width="30" height="30" alt="" /></span>
-                    <span class="wca-btn__label">Bình chọn</span>
-                  </button>
+                <div class="detail-page__cta">
+                  <div class="detail-page__mask" data-line>
+                    <button class="wca-btn wca-btn--pill detail-page__vote" type="button">
+                      <span class="wca-btn__icon"><img src="skin/detail-arrow.svg" width="30" height="30" alt="" /></span>
+                      <span class="wca-btn__label">Bình chọn</span>
+                    </button>
+                  </div>
+                  <div class="detail-page__mask" data-line>
+                    <div>
+                      <button class="detail-page__share" type="button" data-share aria-label="Chia sẻ"><img src="skin/icon-share.svg" width="24" height="24" alt="" /></button>
+                    </div>
+                  </div>
+                  <span class="detail-page__tip" role="status"></span>
                 </div>
               </div>
             </div>
@@ -178,22 +186,16 @@
 
       <!-- Article. It slides over the last scene. Nav + bar hide while scrolling down and come back while scrolling up (js/detail/detail.js detailPage) -->
       <article class="detail-article" aria-labelledby="detail-article-title">
+        <!-- phones only: votes + buttons of scene 2 at the foot of the screen while scrolling up -->
         <div class="detail-bar">
-          <div class="detail-bar__info">
-            <div class="detail-bar__cell">
-              <p class="detail-bar__label">Tên đề cử</p>
-              <p class="detail-bar__name">Kỹ sư Hồ Quang Cua: <br />Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</p>
-            </div>
-            <div class="detail-bar__cell detail-bar__cell--category">
-              <p class="detail-bar__label">Đề cử hạng mục</p>
-              <p class="detail-bar__name">Nhân vật truyền cảm hứng</p>
-            </div>
-          </div>
-          <div class="detail-bar__actions">
-            <p class="detail-bar__votes"><b>23.2K</b> <span>Lượt bình chọn</span></p>
-            <button class="detail-bar__vote" type="button">Bình chọn</button>
-            <button class="detail-bar__round" type="button" data-share="facebook" aria-label="Chia sẻ lên Facebook"><img src="skin/icon-facebook.svg" width="20" height="20" alt="" /></button>
-            <button class="detail-bar__round" type="button" data-share="copy" aria-label="Sao chép liên kết"><img src="skin/icon-link.svg" width="20" height="20" alt="" /><span class="detail-bar__tip" role="status"></span></button>
+          <div class="detail-page__votes"><p>Lượt bình chọn</p><b>1.123.323</b></div>
+          <div class="detail-page__cta">
+            <button class="wca-btn wca-btn--pill detail-page__vote" type="button">
+              <span class="wca-btn__icon"><img src="skin/detail-arrow.svg" width="30" height="30" alt="" /></span>
+              <span class="wca-btn__label">Bình chọn</span>
+            </button>
+            <button class="detail-page__share" type="button" data-share aria-label="Chia sẻ"><img src="skin/icon-share.svg" width="24" height="24" alt="" /></button>
+            <span class="detail-page__tip" role="status"></span>
           </div>
         </div>
 
@@ -394,10 +396,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=a3595e17de"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=a3595e17de"></script>
-    <script src="js/swiper-bundle.min.js?v=a3595e17de"></script>
-    <script src="js/fancybox.umd.js?v=a3595e17de"></script>
-    <script type="module" src="js/init-dist.js?v=a3595e17de"></script>
+    <script src="js/loader.js?v=6188598919"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=6188598919"></script>
+    <script src="js/swiper-bundle.min.js?v=6188598919"></script>
+    <script src="js/fancybox.umd.js?v=6188598919"></script>
+    <script type="module" src="js/init-dist.js?v=6188598919"></script>
   </body>
 </html>

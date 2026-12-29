@@ -289,31 +289,30 @@ export const detailPage = () => {
   const drawPop = () => {
     const top = pop.getBoundingClientRect().top;
     if (top > innerHeight * 1.1 || top < -innerHeight * 2) return;
-    const t = clamp(1 - top / innerHeight);
+    const t = phone.matches ? clamp((innerHeight - top) / (innerHeight * 0.7)) : clamp(1 - top / innerHeight);
     const small = parseFloat(getComputedStyle(popFrame).getPropertyValue("--small"));
     popFrame.style.transform = `translate3d(0, ${(1 - t) * 35}%, 0) scale(${small + (1 - small) * t})`;
   };
   const scripted = !calm && !CSS.supports("animation-timeline: view()");
 
   // ── first picture of the article ── it fills the screen, then moves to one side; the text comes up from below afterwards.
-  // Phones: it moves to the upper part and the text slides over it
+  // Phones: it stands in the text at its own proportions, nothing moves (scss)
   const opener = article.querySelector(".detail-article__row--open");
   const openerSide = opener.querySelector(".detail-article__side");
   const openerImg = openerSide.querySelector("img");
   const drawOpener = () => {
+    if (phone.matches) return void (openerSide.style.clipPath = openerImg.style.transform = "");
     const row = opener.getBoundingClientRect();
     if (row.top > innerHeight || row.bottom < 0) return;
     const [w, h] = [openerSide.offsetWidth, openerSide.offsetHeight];
-    const mob = phone.matches;
     const t = smooth(clamp((-row.top - h * 0.12) / (h * 0.75)));
-    const share = 1 - t * (mob ? 0.45 : 1 - 0.4346);
-    const [vw, vh] = mob ? [w, h * share] : [w * share, h];
+    const vw = w * (1 - t * (1 - 0.4346));
     const ratio = openerImg.width / openerImg.height;
     // size: from "covers the screen" to "covers its part"
     const cover = (a, b) => Math.max(b, a / ratio);
-    const tall = cover(w, h) + (cover(mob ? w : w * 0.4346, mob ? h * 0.55 : h) - cover(w, h)) * t;
-    openerSide.style.clipPath = `inset(0 ${w - vw}px ${h - vh}px 0)`;
-    openerImg.style.transform = `translate3d(${(vw - tall * ratio) / 2}px, ${-(tall - vh) / 2}px, 0) scale(${tall / openerImg.offsetHeight})`;
+    const tall = cover(w, h) + (cover(w * 0.4346, h) - cover(w, h)) * t;
+    openerSide.style.clipPath = `inset(0 ${w - vw}px 0 0)`;
+    openerImg.style.transform = `translate3d(${(vw - tall * ratio) / 2}px, ${-(tall - h) / 2}px, 0) scale(${tall / openerImg.offsetHeight})`;
   };
 
   // ── drawing ──
@@ -442,25 +441,31 @@ export const detailPage = () => {
   const others = document.querySelector(".detail-others");
   if (others) reveal(others, { words: ".detail-others__title", blocks: ".detail-others__item" });
 
-  // ── sharing ──
-  article.querySelector("[data-share=facebook]").addEventListener("click", () => {
-    const url = encodeURIComponent(location.origin + location.pathname);
-    open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, "_blank", "noopener,width=640,height=560");
-  });
-  const copy = article.querySelector("[data-share=copy]");
-  const tip = copy.querySelector(".detail-bar__tip");
-  let tipTimer = 0;
-  copy.addEventListener("click", async () => {
-    let text = "Đã sao chép";
-    try {
-      await navigator.clipboard.writeText(location.origin + location.pathname);
-    } catch {
-      text = "Không sao chép được";
-    }
-    tip.textContent = text;
-    copy.classList.add("is-tip");
-    clearTimeout(tipTimer);
-    tipTimer = setTimeout(() => copy.classList.remove("is-tip"), 1800);
+  // ── sharing ── (Figma 1032:3317) phones open the share sheet of the system (Facebook, Zalo, messages…), elsewhere the link is copied
+  document.querySelectorAll("[data-share]").forEach((button) => {
+    const group = button.closest(".detail-page__cta");
+    const tip = group.querySelector(".detail-page__tip");
+    let tipTimer = 0;
+    button.addEventListener("click", async () => {
+      const url = location.origin + location.pathname;
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try {
+          return void (await navigator.share({ title: document.title, url }));
+        } catch (error) {
+          if (error.name === "AbortError") return; // closed by the visitor
+        }
+      }
+      let text = "Đã sao chép liên kết";
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        text = "Không sao chép được";
+      }
+      tip.textContent = text;
+      group.classList.add("is-tip");
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => group.classList.remove("is-tip"), 1800);
+    });
   });
 
   // ── opening ──
