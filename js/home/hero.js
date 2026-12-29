@@ -64,11 +64,10 @@ export const heroVote = () => {
   const narrow = matchMedia("(max-width: 767px), (max-width: 1199px) and (orientation: portrait)");
 
   let items = []; // zones 2 and 3
-  let ranked = []; // zone 1
   let stageCategory = "";
-  let rankCategory = "";
+  let rankCategory = ""; // on top of zone 1, the other categories follow
   let cards = []; // { el, img, hover }
-  let rows = []; // { el, name, votes, trend }
+  let sections = []; // zone 1: { el, title, list, rows: [{ el, name, votes, trend }], category, ranked }
   let active = -1;
   let painter = null;
 
@@ -76,7 +75,6 @@ export const heroVote = () => {
   let slots = [];
   let tangents = [];
   let stageH = 0;
-  let unit = 1; // 1 px of the 1920 design
   const KEYS = ["x", "y", "w", "h"];
 
   const measure = () => {
@@ -112,7 +110,6 @@ export const heroVote = () => {
     tangents[0].x = tangents[1].x; // no kink where a card passes the active place
     if (s.width !== measure.w || s.height !== measure.h) painter?.resize((measure.w = s.width), (measure.h = s.height));
     stageH = s.height;
-    unit = Math.min(innerWidth / 1920, innerHeight / 860);
   };
 
   // box at a (fractional) slot: a smooth curve through all places
@@ -161,7 +158,7 @@ export const heroVote = () => {
       seen.add(k);
       if (painter) {
         const { hover } = card;
-        const move = hover.amount || hover.x || hover.y ? lean(hover, box, unit) : (point) => point;
+        const move = hover.x || hover.y ? lean(hover, box) : (point) => point;
         painter.card(items[k].photo, box.w / box.h, (u, v) => {
           const b = bend ? boxAt(Math.max(-0.999, Math.min(slots.length - 1, d + bend * ((u - 0.5) * DRAG.side + ((2 * v - 1) ** 2 - 0.4) * DRAG.corner)))) : box;
           return move([b.x + b.w * u, b.y + b.h * v]);
@@ -285,7 +282,9 @@ export const heroVote = () => {
     title.classList.add("is-one-line");
     const fits = title.scrollWidth <= title.clientWidth + 1;
     title.classList.toggle("is-one-line", fits);
-    splitLines(title, fits ? [name] : lines);
+    // break after the role; if that takes more than two lines, wrap the whole name when it then fits in two
+    if (splitLines(title, fits ? [name] : lines) > 2 && splitLines(title, [name]) > 2) splitLines(title, lines);
+    title.classList.toggle("is-long", title.children.length > 2);
     splitLines($("desc"), [desc]);
     $("votes").textContent = votes.toLocaleString("vi-VN");
   });
@@ -304,7 +303,21 @@ export const heroVote = () => {
   };
 
   // ── zone 1: ranking ──
-  const makeRow = (i) => {
+  // Figma 924:14591: one long list, the chosen category first and the others after it
+  const openNominee = (category, i) => {
+    openRanking(false);
+    if (category === stageCategory) return goTo(i);
+    fillStage(category);
+    measure();
+    active = -2; // may be the same place, but another nominee
+    goTo(i, true);
+    runIn = still ? 0 : RUN_IN;
+    draw();
+    loadPhotos();
+    wake();
+  };
+
+  const makeRow = (section, i) => {
     const el = make("button", "hero-vote__row", { type: "button" });
     const info = make("span", "hero-vote__row-info");
     const line = make("span", "hero-vote__row-votes");
@@ -314,51 +327,60 @@ export const heroVote = () => {
     line.append(votes, trend);
     info.append(name, line);
     el.append(make("span", "hero-vote__row-no", { textContent: i + 1 }), info);
-    el.addEventListener("click", () => {
-      openRanking(false);
-      if (rankCategory === stageCategory) return goTo(i);
-      fillStage(rankCategory);
-      measure();
-      active = -2; // may be the same place, but another nominee
-      goTo(i, true);
-      runIn = still ? 0 : RUN_IN;
-      draw();
-      loadPhotos();
-      wake();
-    });
+    el.addEventListener("click", () => openNominee(section.category, i));
     return { el, name, votes, trend };
+  };
+
+  const makeSection = () => {
+    const section = { el: make("section", "hero-vote__rank-section"), title: make("h3", "hero-vote__rank-title"), list: make("ol", ""), rows: [] };
+    section.el.append(section.title, section.list);
+    return section;
   };
 
   const fillRanking = (category, animate) => {
     rankCategory = category;
-    ranked = nomineesOf(category);
-    // the rows and their numbers stay, only what stands in them changes
-    if (rows.length !== ranked.length) {
-      rows = ranked.map((_, i) => rows[i] || makeRow(i));
-      rankList.replaceChildren(
-        ...rows.map((row) => {
-          const li = make("li", "");
-          li.append(row.el);
-          return li;
-        })
-      );
+    if (!sections.length) {
+      sections = CATEGORIES.map(makeSection);
+      rankList.append(...sections.map((section) => section.el));
     }
-    const texts = [{ el: $("rank-title"), to: category }];
-    const height = rows[0].el.offsetHeight || 1;
-    const firstRow = Math.floor(rankList.scrollTop / height);
-    rows.forEach((row, i) => {
-      const delay = Math.max(0, Math.min(14, i - firstRow)) * 28; // from the top of what is in view
-      texts.push({ el: row.name, to: ranked[i].name, delay }, { el: row.votes, to: `${short(ranked[i].votes)} VOTE`, delay });
+    rankList.scrollTop = 0;
+    const first = CATEGORIES.indexOf(category);
+    const { bottom } = rankList.getBoundingClientRect();
+    const texts = [];
+    sections.forEach((section, s) => {
+      section.category = CATEGORIES[(first + s) % CATEGORIES.length];
+      section.ranked = nomineesOf(section.category);
+      // the rows and their numbers stay, only what stands in them changes
+      if (section.rows.length !== section.ranked.length) {
+        section.rows = section.ranked.map((_, i) => section.rows[i] || makeRow(section, i));
+        section.list.replaceChildren(
+          ...section.rows.map((row) => {
+            const li = make("li", "");
+            li.append(row.el);
+            return li;
+          })
+        );
+      }
+      const put = (el, to, delay = 0) => {
+        if (animate && el.getBoundingClientRect().top < bottom) texts.push({ el, to, delay }); // what is in view
+        else el.textContent = to;
+      };
+      put(section.title, section.category);
+      section.rows.forEach((row, i) => {
+        put(row.name, section.ranked[i].name, i * 28);
+        put(row.votes, `${short(section.ranked[i].votes)} VOTE`, i * 28);
+      });
     });
     const trends = () =>
       category === rankCategory &&
-      rows.forEach(({ trend }, i) => {
-        trend.setAttribute("src", `skin/hero-vote/rank-${ranked[i].trend}.svg`);
-        trend.alt = ranked[i].trend === "up" ? "tăng hạng" : "giảm hạng";
-      });
-    if (animate) return scramble(texts, { done: trends });
-    texts.forEach(({ el, to }) => (el.textContent = to));
-    trends();
+      sections.forEach(({ rows, ranked }) =>
+        rows.forEach(({ trend }, i) => {
+          trend.setAttribute("src", `skin/hero-vote/rank-${ranked[i].trend}.svg`);
+          trend.alt = ranked[i].trend === "up" ? "tăng hạng" : "giảm hạng";
+        })
+      );
+    if (animate) scramble(texts, { done: trends });
+    else trends();
   };
 
   // the wheel over zone 1 scrolls its list and never the nominees

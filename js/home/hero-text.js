@@ -16,6 +16,8 @@ const span = (className, content) => {
 // `parts` = lines that are given; a part that is too long is split where the browser wraps it.
 export const splitLines = (el, parts) => {
   const words = parts.map((part) => part.trim().split(/\s+/).map((word) => span("", word)));
+  // a dash at the end of a line may stand out of the column
+  words.forEach((list) => /^[–-]$/.test(list.at(-1).textContent) && (list.at(-1).style.marginRight = "-1em"));
   el.replaceChildren(...words.flatMap((list, i) => [...(i ? [document.createElement("br")] : []), ...list.flatMap((word) => [word, " "])]));
   const lines = [];
   let top = null;
@@ -27,6 +29,7 @@ export const splitLines = (el, parts) => {
     lines.at(-1).push(word.textContent);
   });
   el.replaceChildren(...lines.map((line) => span("line", span("line__in", `${line.join(" ")} `))));
+  return lines.length;
 };
 
 /**

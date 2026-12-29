@@ -1,4 +1,4 @@
-// ── Hero of the voting stage (home.html) ── Figma 907:8018 · category list 907:10488 · zone 1 folded 907:10793
+// ── Hero of the voting stage (home.html) ── Figma 907:8018 · category list 907:10488 · zone 1 924:14591, folded 907:10793
 // Behaviour: js/home/hero.js. --u = 1 px of the 1920 × 1025 design. The whole hero is built on it, so every desktop size
 // shows the proportions of 1920; it also shrinks on low windows, because the hero is pinned and has to fit the screen.
 // Phones and upright tablets ("narrow", same query as in hero.js) get the same three zones one above the other.
@@ -228,17 +228,16 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 
   &__rank-head {
+    position: relative;
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    height: calc(var(--u) * 72);
+    height: calc(var(--u) * 80);
     box-sizing: border-box;
     padding: calc(var(--u) * 32) calc(var(--u) * 24) calc(var(--u) * 16) calc(var(--u) * 17);
   }
 
   &__rank-label {
-    flex: 1;
-    margin-left: calc(var(--u) * 4);
     font-size: text(14);
     line-height: 1;
     letter-spacing: -0.06em;
@@ -251,25 +250,47 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     display: grid;
     flex: 0 0 auto;
     place-items: center;
-    width: calc(var(--u) * 24);
-    height: calc(var(--u) * 24);
+    width: calc(var(--u) * 32);
+    height: calc(var(--u) * 32);
 
     // larger target than the icon
     &::before {
       content: "";
       position: absolute;
-      inset: calc(var(--u) * -10);
+      inset: calc(var(--u) * -6);
     }
 
     img {
-      width: calc(var(--u) * 16);
-      height: calc(var(--u) * 16);
+      width: calc(var(--u) * 20);
+      height: calc(var(--u) * 20);
       transition: opacity 0.25s;
     }
 
     @media (hover: hover) {
       &:hover img {
         opacity: 0.5;
+      }
+    }
+  }
+
+  // the arrow closes zone 1; it rides along to the strip that is left and points the other way there
+  &__fold-btn {
+    position: absolute;
+    top: calc(var(--u) * 32);
+    left: calc(var(--rank-w) - var(--u) * 56);
+    transition: left var(--fold) var(--ease);
+
+    img {
+      transition:
+        opacity 0.25s,
+        rotate 0.4s calc(var(--fold) * 0.4);
+    }
+
+    .is-folded & {
+      left: calc((var(--strip) - var(--u) * 32) / 2);
+
+      img {
+        rotate: 180deg;
       }
     }
   }
@@ -289,16 +310,37 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 
   &__rank-body {
-    display: flex;
+    position: relative;
     flex: 1 1 0;
-    flex-direction: column;
     min-height: 0;
-    padding: calc(var(--u) * 8);
     background: #fff;
   }
 
+  &__rank-list,
+  &__options {
+    position: absolute;
+    inset: calc(var(--u) * 8);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  &__rank-section {
+    margin-right: calc(var(--u) * 8); // up to the scrollbar
+    padding-bottom: calc(var(--u) * 18);
+
+    // 10px + the 6px that a row is taller than its content
+    ol {
+      padding-top: calc(var(--u) * 18);
+    }
+
+    // far down the list: nothing to lay out until it is reached
+    &:nth-child(n + 3) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto calc(var(--u) * 1180);
+    }
+  }
+
   &__rank-title {
-    flex: 0 0 auto;
     padding: calc(var(--u) * 16);
     background: #ededed;
     color: rgba(0, 0, 0, 0.8);
@@ -309,25 +351,14 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     text-transform: uppercase;
   }
 
-  &__rank-view {
-    position: relative;
-    flex: 1 1 0;
-    min-height: 0;
-  }
-
   &__rank-list {
-    position: absolute;
-    inset: calc(var(--u) * 18) 0 calc(var(--u) * 16);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-
     &::-webkit-scrollbar {
       width: calc(var(--u) * 6);
     }
 
     &::-webkit-scrollbar-track {
       border-radius: 99px;
-      background: #ededed;
+      background: #f8f8f8;
     }
 
     &::-webkit-scrollbar-thumb {
@@ -337,7 +368,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     @supports not selector(::-webkit-scrollbar) {
       scrollbar-width: thin;
-      scrollbar-color: rgba(0, 0, 0, 0.2) #ededed;
+      scrollbar-color: rgba(0, 0, 0, 0.2) #f8f8f8;
     }
   }
 
@@ -347,7 +378,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     gap: calc(var(--u) * 10);
     width: 100%;
     height: max(calc(var(--u) * 52), 40px);
-    padding: 0 calc(var(--u) * 24) 0 calc(var(--u) * 16);
+    padding: 0 calc(var(--u) * 5) 0 calc(var(--u) * 16);
     box-sizing: border-box;
     transition: background-color 0.2s;
 
@@ -424,11 +455,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   // drop-down with the other categories, rolls down over the ranking
   &__options {
-    position: absolute;
-    inset: 0;
     padding: calc(var(--u) * 10) 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
     scrollbar-width: none;
     background: #f8f8f8;
     clip-path: inset(0 0 100%);
@@ -710,9 +737,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     height: calc(var(--u) * 20);
     background: #000;
     mask: var(--icon) center / 100% 100% no-repeat;
-    transition:
-      opacity 0.25s,
-      scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: opacity 0.25s;
 
     &--ribbon {
       --icon: url("../skin/hero-vote/view-ribbon.svg");
@@ -730,7 +755,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       @media (hover: hover) {
         &:hover {
           opacity: 1;
-          scale: 1.35;
         }
       }
     }
@@ -755,19 +779,25 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  // room for two lines, so that the description never jumps
+  // room for two lines, so that the description never jumps · width: up to column 10 of the 12-column grid
   &__title {
+    max-width: calc(var(--u) * 570);
     min-height: calc(var(--u) * 143);
     color: #222;
     font-family: var(--font-title);
     font-size: calc(var(--u) * 65);
     font-weight: 400;
     line-height: 1.1;
+    text-wrap: balance;
 
     &.is-one-line {
       font-size: calc(var(--u) * 81);
       white-space: nowrap;
     }
+  }
+
+  &__title.is-long + &__desc {
+    margin-top: calc(var(--u) * 24);
   }
 
   &__desc {
@@ -929,6 +959,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     &__title {
+      max-width: none;
       min-height: calc(var(--u) * 70.4);
       font-size: calc(var(--u) * 32);
 
@@ -980,6 +1011,9 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     &__fold-btn {
+      top: calc(var(--u) * 12);
+      right: calc(var(--u) * 16);
+      left: auto;
       rotate: -90deg;
     }
 

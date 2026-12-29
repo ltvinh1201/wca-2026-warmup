@@ -1,6 +1,5 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="Layout Sidebar Left Collapse">
-<path id="Vector" d="M2.66406 3.99935C2.66406 3.64573 2.80454 3.30659 3.05459 3.05654C3.30464 2.80649 3.64377 2.66602 3.9974 2.66602H11.9974C12.351 2.66602 12.6902 2.80649 12.9402 3.05654C13.1903 3.30659 13.3307 3.64573 13.3307 3.99935V11.9993C13.3307 12.353 13.1903 12.6921 12.9402 12.9422C12.6902 13.1922 12.351 13.3327 11.9974 13.3327H3.9974C3.64377 13.3327 3.30464 13.1922 3.05459 12.9422C2.80454 12.6921 2.66406 12.353 2.66406 11.9993V3.99935Z" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
-<path id="Vector 131" d="M6 5L6 11" stroke-width="1.33" stroke="black"/>
+<path id="Union" d="M14.014 4.46094L8.16052 10.3154L14.014 16.1689L12.5551 17.6279L5.97107 11.0449C5.56814 10.642 5.56822 9.98794 5.97107 9.58496L12.5551 3.00098L14.014 4.46094Z" fill="black" fill-opacity="0.6"/>
 </g>
 </svg>
