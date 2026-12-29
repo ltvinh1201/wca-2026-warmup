@@ -60,7 +60,7 @@ export const scramble = (list, { hold = 160, settle = 440, step = 45, done } = {
 };
 
 // ── on hover ──
-// what is hovered → its text (default: the element itself). The menu under the nav has no such effect on purpose.
+// what is hovered → its text (default: the element itself). In the menu only the social links have it, on purpose.
 const HOVER = {
   ".wca-btn": ".wca-btn__label",
   ".about-page__choice": ".about-page__choice-label",
@@ -70,6 +70,7 @@ const HOVER = {
   ".nomination-filter__link": "",
   ".nomination-feed__more-btn": "",
   ".site-header__submit": ".site-header__submit-text",
+  ".site-menu__social-link": "",
   ".site-footer a": ""
 };
 const TRIGGERS = Object.keys(HOVER).join(", ");
