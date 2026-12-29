@@ -12,7 +12,7 @@ import { LEAVE_HERO, scrollToTop, sectionTop } from "../shared/menu.js";
 import { scramble } from "../shared/scramble.js";
 import { onPageScroll, pageScrollY } from "../shared/util.js";
 import { cardPainter } from "./hero-cards.js";
-import { cardHover, lean, penLine, stepHover } from "./hero-hover.js";
+import { cardHover, lean, stepHover } from "./hero-hover.js";
 import { lineSlider, splitLines } from "./hero-text.js";
 import { CATEGORIES, nomineesOf } from "./nominees.js";
 
@@ -147,7 +147,7 @@ export const heroVote = () => {
   let touching = false;
   let hovered = null; // card under the mouse
 
-  const draw = (now = performance.now()) => {
+  const draw = () => {
     const n = items.length;
     const q = at - runIn;
     const seen = new Set();
@@ -161,13 +161,11 @@ export const heroVote = () => {
       seen.add(k);
       if (painter) {
         const { hover } = card;
-        const move = hover.amount ? lean(hover, box, unit) : (point) => point;
+        const move = hover.amount || hover.x || hover.y ? lean(hover, box, unit) : (point) => point;
         painter.card(items[k].photo, box.w / box.h, (u, v) => {
           const b = bend ? boxAt(Math.max(-0.999, Math.min(slots.length - 1, d + bend * ((u - 0.5) * DRAG.side + ((2 * v - 1) ** 2 - 0.4) * DRAG.corner)))) : box;
           return move([b.x + b.w * u, b.y + b.h * v]);
         });
-        // drawn right after its card, so the cards in front cover it too
-        painter.line(penLine(hover, box, unit, now));
       }
       const { style } = card.el;
       style.transform = `translate3d(${box.x.toFixed(2)}px, ${box.y.toFixed(2)}px, 0)`;
@@ -207,7 +205,7 @@ export const heroVote = () => {
     const calm = Math.abs(goal - at) < 0.02 && runIn < 0.02;
     let hovering = false;
     if (painter) cards.forEach((card) => (hovering = stepHover(card.hover, calm && card === hovered, sec) || hovering));
-    draw(now);
+    draw();
     const busy = at !== goal || runIn || bend || now < moving || hovering;
     raf = busy && visible && !document.hidden ? requestAnimationFrame(frame) : 0;
   };
