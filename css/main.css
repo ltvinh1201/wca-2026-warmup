@@ -5116,7 +5116,7 @@ li:nth-child(3) .hero-vote__row-no {
   height: calc(var(--u) * 37);
   padding-bottom: calc(var(--u) * 17);
   border-bottom: 1px solid var(--color-line);
-  color: #000;
+  color: rgba(0, 0, 0, 0.6);
   font-size: max(var(--u) * 14, 11px);
   line-height: 1.4;
   text-transform: uppercase;
@@ -5304,6 +5304,7 @@ li:nth-child(3) .hero-vote__row-no {
     height: calc(var(--u) * 48);
     padding: 0 calc(var(--u) * 20);
     border-bottom: 0;
+    color: #000;
   }
   .hero-vote__label, .hero-vote__more, .hero-vote__theme {
     display: none;

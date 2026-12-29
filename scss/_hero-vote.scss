@@ -631,7 +631,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     height: calc(var(--u) * 37);
     padding-bottom: calc(var(--u) * 17);
     border-bottom: 1px solid var(--color-line);
-    color: #000;
+    color: rgba(0, 0, 0, 0.6);
     font-size: text(14);
     line-height: 1.4;
     text-transform: uppercase;
@@ -868,6 +868,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       height: calc(var(--u) * 48);
       padding: 0 calc(var(--u) * 20);
       border-bottom: 0;
+      color: #000;
     }
 
     &__label,
