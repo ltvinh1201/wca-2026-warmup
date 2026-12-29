@@ -5,6 +5,7 @@
 import Lenis from "lenis";
 import { loader } from "../shared/intro-state.js";
 import { lockScroll } from "../shared/opening.js";
+import { reveal } from "../shared/reveal.js";
 import { onPageScroll } from "../shared/util.js";
 
 // ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
@@ -398,6 +399,14 @@ export const detailPage = () => {
   document.addEventListener("htmlModulesLoaded", () => ((last = ""), update()));
   new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["class"] }); // menu opened / closed
   draw();
+
+  // ── texts of the article appear when they are reached ──
+  const a = (names) => names.split(" ").map((name) => `.detail-article__${name}`).join(", ");
+  reveal(article, {
+    words: `${a("title heading quote")}, .detail-article__facts h4, .detail-article__banner p`,
+    lines: `${a("kicker lead")}, .detail-article__text p`,
+    blocks: ".detail-article__facts li, .detail-article__banner footer, .detail-article__press h3, .detail-article__press li"
+  });
 
   // ── sharing ──
   article.querySelector("[data-share=facebook]").addEventListener("click", () => {

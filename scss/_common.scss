@@ -526,3 +526,25 @@ img {
     user-select: none;
   }
 }
+
+// texts that appear when they are reached (js/shared/reveal.js)
+.reveal-wait {
+  opacity: 0;
+}
+
+.reveal-row {
+  display: block;
+  white-space: nowrap;
+}
+
+.reveal-word {
+  display: inline-block;
+}
+
+.reveal-mask {
+  clip-path: inset(-0.3em -0.2em -0.16em); // room for the accents
+
+  > span {
+    display: block;
+  }
+}
