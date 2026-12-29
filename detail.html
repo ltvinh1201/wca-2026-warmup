@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "ce97381937";
+      window.WCA_VERSION = "368d61306d";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=ce97381937" />
-    <script type="module" src="js/importHtml.js?v=ce97381937"></script>
+    <link rel="stylesheet" href="css/main.css?v=368d61306d" />
+    <script type="module" src="js/importHtml.js?v=368d61306d"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -381,6 +381,8 @@
         </div>
       </article>
 
+      <!-- last screen of the page: the other nominees and the footer fit into it together (scss/_detail-others.scss) -->
+      <div class="detail-end">
       <!-- Figma 1019:3126; cards: js/detail/others.js. data-nominee = the one of this page, left out of the list -->
       <section class="detail-others" data-category="Nhân vật truyền cảm hứng" data-nominee="Hồ Quang Cua" aria-labelledby="detail-others-title">
         <h2 class="detail-others__title" id="detail-others-title">Đề cử khác<br />cùng hạng mục</h2>
@@ -389,12 +391,13 @@
 
       <div data-html-module="assets/html-modules/footer.html"></div>
       </div>
+      </div>
     </main>
 
-    <script src="js/loader.js?v=ce97381937"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=ce97381937"></script>
-    <script src="js/swiper-bundle.min.js?v=ce97381937"></script>
-    <script src="js/fancybox.umd.js?v=ce97381937"></script>
-    <script type="module" src="js/init-dist.js?v=ce97381937"></script>
+    <script src="js/loader.js?v=368d61306d"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=368d61306d"></script>
+    <script src="js/swiper-bundle.min.js?v=368d61306d"></script>
+    <script src="js/fancybox.umd.js?v=368d61306d"></script>
+    <script type="module" src="js/init-dist.js?v=368d61306d"></script>
   </body>
 </html>
