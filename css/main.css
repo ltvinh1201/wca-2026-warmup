@@ -6068,13 +6068,16 @@ html:has(.detail-page) {
   .detail-page {
     --u: min(100vw / 402, 100vh / 700);
     --u: min(100vw / 402, 100svh / 700);
-    --steps: 5.8;
+    --steps: 5.7;
     --step: 100vh;
     --step: 100svh;
   }
 }
+.detail-page__content {
+  overflow-x: clip;
+}
 .detail-page__track {
-  height: calc(var(--step) * var(--steps, 7.1));
+  height: calc(var(--step) * var(--steps, 7));
 }
 .detail-page__stage {
   position: sticky;
@@ -7597,6 +7600,135 @@ html.lenis body {
 
 .lenis.lenis-stopped {
   overflow: clip;
+}
+
+.detail-others {
+  display: flex;
+  gap: 2.4rem;
+  padding: 6rem 7.4rem 5rem 5rem;
+  background: #fff;
+}
+.detail-others__title {
+  flex: 0 0 42.4rem;
+  margin: 0;
+  color: #191919;
+  font-family: var(--font-title);
+  font-size: 5rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-box: trim-both cap alphabetic;
+}
+.detail-others__list {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.detail-others__item {
+  position: relative;
+}
+.detail-others__item + .detail-others__item .article-card__info::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.8rem;
+  width: 0.8rem;
+  background: #e4e4e4;
+}
+.detail-others .article-card--nominee {
+  --thumb-ratio: 343 / 428;
+  --info-h: 0px;
+  --info-pad: 2rem 2.4rem 4rem;
+  --info-gap: 3.2rem;
+}
+.detail-others__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+.detail-others .wca-btn.detail-others__vote {
+  --btn-h: max(4rem, 34px);
+  margin-left: -0.4rem;
+  background: none;
+  font-size: max(1.6rem, 12px);
+}
+.detail-others .wca-btn.detail-others__vote .wca-btn__label {
+  padding-right: 2rem;
+}
+.detail-others__votes {
+  display: flex;
+  gap: 0.2rem;
+  align-items: center;
+  margin: 0;
+  color: rgba(0, 0, 0, 0.4);
+  font-family: var(--font-title);
+  font-size: max(1.6rem, 12px);
+  line-height: 1.4;
+}
+.detail-others__votes img {
+  width: max(2.4rem, 18px);
+  height: max(2.4rem, 18px);
+}
+@media (max-width: 1199px) {
+  .detail-others {
+    flex-direction: column;
+    gap: 4rem;
+    padding: 5rem;
+  }
+  .detail-others__title {
+    flex: none;
+    font-size: max(5rem, 32px);
+  }
+}
+@media (max-width: 767px) {
+  .detail-others {
+    gap: calc(var(--m) * 28);
+    padding: calc(var(--m) * 40) 0 0;
+  }
+  .detail-others__title {
+    padding: 0 calc(var(--m) * 20);
+    font-size: calc(var(--m) * 32);
+  }
+  .detail-others__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(var(--m) * 8);
+  }
+  .detail-others__item + .detail-others__item .article-card__info::before {
+    left: calc(var(--m) * -8);
+    width: calc(var(--m) * 8);
+  }
+  .detail-others__item:nth-child(odd) .article-card__info::before {
+    display: none;
+  }
+  .detail-others .article-card--nominee {
+    --info-pad: calc(var(--m) * 16) calc(var(--m) * 16) calc(var(--m) * 20);
+    --info-gap: calc(var(--m) * 16);
+  }
+  .detail-others__actions {
+    gap: calc(var(--m) * 4);
+  }
+  .detail-others .wca-btn.detail-others__vote {
+    --btn-h: calc(var(--m) * 40);
+    margin-left: calc(var(--m) * -4);
+    font-size: calc(var(--m) * 14);
+  }
+  .detail-others .wca-btn.detail-others__vote .wca-btn__label {
+    padding-right: calc(var(--m) * 6);
+  }
+  .detail-others__votes {
+    font-size: calc(var(--m) * 13);
+  }
+  .detail-others__votes img {
+    width: calc(var(--m) * 18);
+    height: calc(var(--m) * 18);
+  }
 }
 
 .site-menu {

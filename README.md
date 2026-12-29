@@ -81,6 +81,7 @@ npm run build
 - Mục "Báo chí viết về đề cử" là tin mẫu, chưa có link. Avatar trên nav cũng là mẫu.
 - Hạn bình chọn nằm ở `VOTE_DEADLINE` trong `js/shared/vote-header.js`, đang tạm để 23:59 ngày 22/1/2027.
 - Dùng cho đề cử khác: thay `hero.webp`, `hero-mob.webp` và chỉnh `--focus-x`, `--focus-y` (vị trí khuôn mặt) trong `detail.html`. Màu khối nền, trang mở đầu và các câu trích: `--accent` trên thẻ `<main>`.
+- "Đề cử khác cùng hạng mục": 4 thẻ lấy từ `js/home/nominees.js` (`js/detail/others.js`, `scss/_detail-others.scss`), hạng mục và đề cử đang xem khai báo ở `data-category`, `data-nominee`.
 - Ảnh đầu tiên của bài viết (`field-wide.webp`) mở full màn hình rồi dồn sang trái nên cần ảnh ngang, tối thiểu 2400×1600.
 - Ảnh dọc bên trái bài viết đang lặp 2 ảnh (`side-field.webp`, `side.webp`), thẻ có class `detail-article__side--again` là ảnh lặp cần thay. Font tên đề cử: Source Serif Pro Light Italic trong `assets/fonts/`.
 

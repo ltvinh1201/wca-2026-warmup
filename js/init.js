@@ -23,6 +23,7 @@ import { nominationCover } from "./home/nomination-cover.js";
 import { nominationFilter, nominationMore } from "./home/nominations.js";
 import { aboutPage } from "./about/about.js";
 import { detailPage } from "./detail/detail.js";
+import { otherNominees } from "./detail/others.js";
 
 // Common initializers executed on all pages
 const COMMON_INITIALIZERS = [voteHeader, fancyboxPopup, siteMenu, holdHover, wcaButton, hoverText, scrollEffects, cardArrow, countdown, categorySelect];
@@ -31,7 +32,7 @@ const COMMON_INITIALIZERS = [voteHeader, fancyboxPopup, siteMenu, holdHover, wca
 const PAGE_INITIALIZERS = {
   home: [pageIntro, heroVote, nominationCover, nominationFilter, nominationMore, landOnSection],
   about: [pageIntro, aboutPage],
-  detail: [detailPage]
+  detail: [otherNominees, detailPage]
 };
 
 export const initApp = () => {

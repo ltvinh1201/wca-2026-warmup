@@ -13,11 +13,11 @@ import { onPageScroll } from "../shared/util.js";
 // After that the scenes follow the scroll position; p counts screens scrolled:
 //   0   → 1.6  AUTO  everything but the photo leaves, then the coloured block pushes the photo to the left and its lines
 //                    rise out of their masks from top to bottom (phones: the block comes from below)
-//   1.6 → 2.4  AUTO  the lines leave, then (from 1.8) the coloured block spreads over the whole screen while that screen
-//                    already shrinks into the top left corner and the video opens out of the bottom right one
-//   2.4 → 3.4        the video goes on growing with the scroll until it fills the screen
-//   3.8 → 4.8  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
-//   5.1 → 6.1        nothing moves here any more, the article slides over it (phones: 3.8 → 4.8)
+//   1.64 →           the first bit of scrolling makes the lines leave, nothing else moves
+//   1.8 → 3.3        with the scroll: the coloured block spreads over the whole screen while that screen already shrinks into
+//                    the top left corner and the video grows out of the bottom right one
+//   3.7 → 4.7  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
+//   5 → 6            nothing moves here any more, the article slides over it (phones: 3.7 → 4.7)
 // AUTO: the first bit of scrolling is enough, the rest plays by itself (and back again when scrolling up).
 export const detailPage = () => {
   const track = document.querySelector(".detail-page__track");
@@ -80,15 +80,14 @@ export const detailPage = () => {
         prevent: (el) => !!el.closest?.(".site-menu, .fancybox__container, .fancybox__dialog")
       });
   // one screen of scrolling; does not change when the address bar of a phone comes and goes
-  const steps = () => (phone.matches ? 5.8 : 7.1); // height of the track in screens (scss: --steps); the article lies over the last one
+  const steps = () => (phone.matches ? 5.7 : 7); // height of the track in screens (scss: --steps); the article lies over the last one
   const screenStep = () => track.offsetHeight / steps();
   const progress = () => Math.max(0, -track.getBoundingClientRect().top / screenStep());
 
   // ── the two passages that play by themselves ──
   const AUTO = [
     { from: 0, to: 1.6, time: 2.1 },
-    { from: 1.6, to: 2.4, time: 1.4, easing: (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2) }, // answers at once
-    { from: 3.8, to: 4.8, time: 1.2, desktop: true, easing: (t) => 1 - (1 - t) ** 2.4 } // reached while scrolling: goes on at that speed instead of starting from a stop
+    { from: 3.7, to: 4.7, time: 1.2, desktop: true, easing: (t) => 1 - (1 - t) ** 2.4 } // reached while scrolling: goes on at that speed instead of starting from a stop
   ];
   let playing = false; // an automatic passage is running
   let touching = false;
@@ -271,7 +270,7 @@ export const detailPage = () => {
     if (top > -8 || travel > 12) shown = false;
     else if (travel < -28) shown = true;
     header.classList.toggle("is-on", shown || (progress() < 0.12 && stage.classList.contains("is-in")));
-    bar.classList.toggle("is-on", shown);
+    bar.classList.toggle("is-on", shown && article.getBoundingClientRect().bottom > innerHeight * 0.6); // not over the other nominees and the footer
   };
   // Parallax of the pictures in the article that are not pinned: css scroll timelines do it (scss: detailParallax); browsers without them get it here
   const frames = [...article.querySelectorAll(".detail-article__photo, .detail-article__side, .detail-article__portrait")].filter((el) => !el.closest(".detail-article__row--open") || !el.matches(".detail-article__side"));
@@ -366,7 +365,7 @@ export const detailPage = () => {
     const x = fit(pic.x, pic.w, room.w, focus.x * width);
     const y = fit(pic.y, pic.h, room.h, focus.y * height, mob ? 0.6 : 0.47);
     // scene 3: the colour goes on until it covers everything, the photo keeps giving way
-    const spread = smooth(seg(1.8, 2.4));
+    const spread = smooth(seg(1.8, 2.6));
     const [gx, gy] = mob ? [0, -spread * room.h * 0.5] : [-spread * room.w * 0.5, 0];
     bg.style.transform = push ? `translate3d(${x * push + gx}px, ${y * push + gy}px, 0) scale(${1 + (size - 1) * push})` : "";
     flood.style.visibility = spread ? "visible" : "hidden";
@@ -379,7 +378,7 @@ export const detailPage = () => {
 
     if (p > 0.02) warmUp();
 
-    const k = seg(1.8, 3.4); // share of the screen that belongs to the video
+    const k = seg(1.8, 3.3); // share of the screen that belongs to the video
     panel.style.transform = k ? `scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
     // what cannot be seen any more is not drawn either: every line of the text is a layer of its own
@@ -388,7 +387,7 @@ export const detailPage = () => {
 
     // the video keeps its size, the credits slide over it: left half on desktop.
     // Phones: the 16:9 video on top and the credits under it are one sheet that grows; the names run in once it is full
-    const c = mob ? 0 : seg(3.8, 4.8);
+    const c = mob ? 0 : seg(3.7, 4.7);
     const film = mob ? (width * 9) / 16 : height;
     const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;
@@ -433,6 +432,9 @@ export const detailPage = () => {
     lines: `${a("kicker lead")}, .detail-article__text p`,
     blocks: ".detail-article__facts li, .detail-article__banner footer, .detail-article__press h3, .detail-article__press li"
   });
+
+  const others = document.querySelector(".detail-others");
+  if (others) reveal(others, { words: ".detail-others__title", blocks: ".detail-others__item" });
 
   // ── sharing ──
   article.querySelector("[data-share=facebook]").addEventListener("click", () => {
