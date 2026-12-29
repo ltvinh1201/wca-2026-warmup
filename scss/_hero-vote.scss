@@ -1,4 +1,4 @@
-// ── Hero of the voting stage (home.html) ── Figma 907:8018 · category list 907:10488 · zone 1 924:14591, folded 907:10793
+// ── Hero of the voting stage (home.html) ── Figma 907:8018 · zone 1 924:14591, folded 907:10793
 // Behaviour: js/home/hero.js. --u = 1 px of the 1920 × 1025 design. The whole hero is built on it, so every desktop size
 // shows the proportions of 1920; it also shrinks on low windows, because the hero is pinned and has to fit the screen.
 // Phones and upright tablets ("narrow", same query as in hero.js): Figma 924:15335, ranking open 924:15612.
@@ -44,6 +44,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     display: grid;
     place-items: center;
     background: #ededed;
+    transition: background-color 0.25s;
 
     img {
       display: none;
@@ -53,6 +54,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       display: block;
       width: 48%;
       height: 48%;
+      transition: filter 0.25s;
     }
   }
 
@@ -67,6 +69,16 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     .site-header__avatar {
       background: #f8f8f8;
+    }
+  }
+
+  @media (hover: hover) {
+    .site-header__avatar:hover {
+      background: #000;
+
+      .site-header__avatar-icon {
+        filter: invert(1);
+      }
     }
   }
 }
@@ -228,6 +240,20 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     white-space: nowrap;
   }
 
+  // only a sign in front of the title, no function
+  &__list-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: calc(var(--u) * 32);
+    height: calc(var(--u) * 32);
+
+    img {
+      width: var(--icon-list);
+      height: var(--icon-list);
+    }
+  }
+
   &__icon-btn {
     position: relative;
     display: grid;
@@ -244,8 +270,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     img {
-      width: var(--icon-list);
-      height: var(--icon-list);
       transition: opacity 0.25s;
     }
 
@@ -267,13 +291,25 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
+  .hero-vote__unfold {
+    display: none;
+
+    .is-folded & {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
   // phones only
   &__rank-now {
     display: none;
   }
 
   // Folding: zone 1 stays where it is and the photo slides over it from the right, so no other edge moves.
-  // The list icon stays in the strip that is left and opens it again; the rest of the strip goes at the very end.
+  // The list icon stays in the strip that is left, a click on the strip opens zone 1 again; the rest of the strip goes at the very end.
   &__rank-label,
   &__fold-btn,
   &__rank-body,
@@ -293,8 +329,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     background: #fff;
   }
 
-  &__rank-list,
-  &__options {
+  &__rank-list {
     position: absolute;
     inset: calc(var(--u) * 8);
     overflow-y: auto;
@@ -427,58 +462,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     img[src*="down"] {
       transform: scaleY(-1);
-    }
-  }
-
-  // drop-down with the other categories, rolls down over the ranking
-  &__options {
-    padding: calc(var(--u) * 10) 0;
-    scrollbar-width: none;
-    background: #f8f8f8;
-    clip-path: inset(0 0 100%);
-    visibility: hidden;
-    transition:
-      clip-path 0.5s var(--ease),
-      visibility 0s 0.5s;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-
-    .is-choosing & {
-      clip-path: inset(0);
-      visibility: visible;
-      transition-delay: 0s;
-    }
-  }
-
-  .hero-vote__option {
-    display: block;
-    width: 100%;
-    padding: calc(var(--u) * 8) calc(var(--u) * 16);
-    color: var(--color-ink-60);
-    font-family: var(--font-title);
-    font-size: text(14);
-    line-height: 1.32;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    transition:
-      background-color 0.2s,
-      color 0.2s;
-
-    &[aria-current] {
-      color: #000;
-    }
-
-    @media (hover: hover) {
-      &:hover {
-        background: #ededed;
-        color: #000;
-      }
-    }
-
-    &:focus-visible {
-      outline-offset: -2px;
     }
   }
 
@@ -967,7 +950,12 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     &__fold-btn {
       top: calc(var(--u) * 12);
       right: calc(var(--u) * 20);
-      rotate: -90deg;
+      rotate: -90deg; // down
+      transition: rotate 0.45s var(--ease);
+
+      .is-rank-open & {
+        rotate: 90deg; // up
+      }
     }
 
     &__photo {
@@ -1020,9 +1008,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       font-size: text(17.5, 12px);
     }
 
-    .hero-vote__option {
-      padding-block: calc(var(--u) * 11);
-    }
   }
 }
 

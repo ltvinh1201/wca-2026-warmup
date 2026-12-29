@@ -1,11 +1,11 @@
 /**
- * hero.js — Home: hero of the voting stage (Figma 907:8018, category list 907:10488, ranking folded 907:10793).
+ * hero.js — Home: hero of the voting stage (Figma 907:8018, ranking folded 907:10793).
  *
  * The hero stays pinned under the nav while the page scrolls through the nominees (--step of scrolling each).
  * `at` = position in the list (0 = first nominee), follows the scroll softly. A card sits at slot = its index − at:
  * Phones ("narrow") have no scroll track: while the hero stands at the top, every swipe moves on by exactly one nominee,
  * and the page only scrolls on after the last one.
- * Zone 1 (ranking) stands on its own: scrolling the page and choosing a category there leave the other two zones alone.
+ * Zone 1 (ranking) stands on its own: scrolling the page leaves it alone, and scrolling in it leaves the other two zones alone.
  * Only a click on one of its rows brings that nominee (and its category) to zones 2 and 3.
  *   slot 0 = zone 2 (active) · 1…4 = the staircase in zone 3 · 5 = waiting off the right edge · −1 = gone to the left, under zone 1
  */
@@ -60,16 +60,14 @@ export const heroVote = () => {
   const rankList = $("rank-list");
   const text = $("text");
   const rank = $("rank");
-  const options = $("options");
   const title = $("title");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrow = matchMedia("(max-width: 767px), (max-width: 1199px) and (orientation: portrait)");
 
   let items = []; // zones 2 and 3
   let stageCategory = "";
-  let rankCategory = ""; // on top of zone 1, the other categories follow
   let cards = []; // { el, img, hover }
-  let sections = []; // zone 1: { el, title, list, rows: [{ el, name, votes, trend }], category, ranked }
+  let sections = []; // zone 1: { category, el, title, list }
   let active = -1;
   let painter = null;
 
@@ -306,7 +304,7 @@ export const heroVote = () => {
   };
 
   // ── zone 1: ranking ──
-  // Figma 924:14591: one long list, the chosen category first and the others after it
+  // Figma 924:14591: one long list with all categories
   const openNominee = (category, i) => {
     if (category === stageCategory) {
       openRanking(false);
@@ -323,22 +321,19 @@ export const heroVote = () => {
     wake();
   };
 
-  const makeRow = (section, i) => {
+  const makeRow = (category, nominee, i) => {
     const el = make("button", "hero-vote__row", { type: "button" });
     const info = make("span", "hero-vote__row-info");
-    const line = make("span", "hero-vote__row-votes");
-    const name = make("span", "hero-vote__row-name");
-    const votes = make("span", "");
-    const trend = make("img", "", { alt: "" });
-    line.append(votes, trend);
-    info.append(name, line);
+    const votes = make("span", "hero-vote__row-votes", { textContent: `${short(nominee.votes)} VOTE` });
+    votes.append(make("img", "", { src: `skin/hero-vote/rank-${nominee.trend}.svg`, alt: nominee.trend === "up" ? "tăng hạng" : "giảm hạng" }));
+    info.append(make("span", "hero-vote__row-name", { textContent: nominee.name }), votes);
     el.append(make("span", "hero-vote__row-no", { textContent: i + 1 }), info);
-    el.addEventListener("click", () => openNominee(section.category, i));
-    return { el, name, votes, trend };
+    el.addEventListener("click", () => openNominee(category, i));
+    return el;
   };
 
-  const makeSection = () => {
-    const section = { el: make("section", "hero-vote__rank-section"), title: make("h3", "hero-vote__rank-title"), list: make("ol", ""), rows: [] };
+  const makeSection = (category) => {
+    const section = { category, el: make("section", "hero-vote__rank-section"), title: make("h3", "hero-vote__rank-title"), list: make("ol", "") };
     section.el.append(section.title, section.list);
     return section;
   };
@@ -350,7 +345,7 @@ export const heroVote = () => {
     if (stage.classList.contains("is-rank-open")) {
       const { top, height } = rankList.getBoundingClientRect();
       const line = top + height * 0.3;
-      name = sections.findLast(({ el }) => el.getBoundingClientRect().top <= line)?.category || rankCategory;
+      name = sections.findLast(({ el }) => el.getBoundingClientRect().top <= line)?.category || CATEGORIES[0];
     }
     if (name === named) return;
     const first = !named;
@@ -361,50 +356,20 @@ export const heroVote = () => {
   };
   rankList.addEventListener("scroll", nameRanking, { passive: true });
 
-  const fillRanking = (category, animate) => {
-    rankCategory = category;
-    if (!sections.length) {
-      sections = CATEGORIES.map(makeSection);
-      rankList.append(...sections.map((section) => section.el));
-    }
-    rankList.scrollTop = 0;
-    const first = CATEGORIES.indexOf(category);
-    const { bottom } = rankList.getBoundingClientRect();
-    const texts = [];
-    sections.forEach((section, s) => {
-      section.category = CATEGORIES[(first + s) % CATEGORIES.length];
-      section.ranked = nomineesOf(section.category);
-      // the rows and their numbers stay, only what stands in them changes
-      if (section.rows.length !== section.ranked.length) {
-        section.rows = section.ranked.map((_, i) => section.rows[i] || makeRow(section, i));
-        section.list.replaceChildren(
-          ...section.rows.map((row) => {
-            const li = make("li", "");
-            li.append(row.el);
-            return li;
-          })
-        );
-      }
-      const put = (el, to, delay = 0) => {
-        if (animate && el.getBoundingClientRect().top < bottom) texts.push({ el, to, delay }); // what is in view
-        else el.textContent = to;
-      };
-      put(section.title, section.category);
-      section.rows.forEach((row, i) => {
-        put(row.name, section.ranked[i].name, i * 28);
-        put(row.votes, `${short(section.ranked[i].votes)} VOTE`, i * 28);
-      });
-    });
-    const trends = () =>
-      category === rankCategory &&
-      sections.forEach(({ rows, ranked }) =>
-        rows.forEach(({ trend }, i) => {
-          trend.setAttribute("src", `skin/hero-vote/rank-${ranked[i].trend}.svg`);
-          trend.alt = ranked[i].trend === "up" ? "tăng hạng" : "giảm hạng";
+  const fillRanking = () => {
+    sections = CATEGORIES.map((category) => {
+      const section = makeSection(category);
+      section.title.textContent = category;
+      section.list.append(
+        ...nomineesOf(category).map((nominee, i) => {
+          const li = make("li", "");
+          li.append(makeRow(category, nominee, i));
+          return li;
         })
       );
-    if (animate) scramble(texts, { done: trends });
-    else trends();
+      return section;
+    });
+    rankList.replaceChildren(...sections.map((section) => section.el));
     nameRanking();
   };
 
@@ -413,10 +378,9 @@ export const heroVote = () => {
     "wheel",
     (e) => {
       if (e.ctrlKey || stage.classList.contains("is-folded") || (narrow.matches && !stage.classList.contains("is-rank-open"))) return;
-      const list = stage.classList.contains("is-choosing") ? options : rankList;
-      if (list.contains(e.target) && list.scrollHeight > list.clientHeight) return; // scrolls by itself, see overscroll-behavior
+      if (rankList.contains(e.target) && rankList.scrollHeight > rankList.clientHeight) return; // scrolls by itself, see overscroll-behavior
       e.preventDefault();
-      list.scrollTop += e.deltaY * (e.deltaMode ? 40 : 1);
+      rankList.scrollTop += e.deltaY * (e.deltaMode ? 40 : 1);
     },
     { passive: false }
   );
@@ -482,69 +446,35 @@ export const heroVote = () => {
     );
   };
 
-  // ── category list ──
-  const listButton = $("list-btn");
-  const openOptions = (on) => {
-    stage.classList.toggle("is-choosing", on);
-    listButton.setAttribute("aria-expanded", on);
-    options.inert = !on;
-  };
-  const markOption = (category) =>
-    options.querySelectorAll("button").forEach((b, i) => (CATEGORIES[i] === category ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
-  options.append(
-    ...CATEGORIES.map((category) => {
-      const li = make("li", "");
-      const button = make("button", "hero-vote__option", { type: "button", textContent: category });
-      button.addEventListener("click", () => {
-        openOptions(false);
-        if (rankCategory === category) return;
-        fillRanking(category, true);
-        markOption(category);
-      });
-      li.append(button);
-      return li;
-    })
-  );
-
   // ── zone 1: folds to a strip on desktop, rolls down over the hero on phones ──
   const foldButton = $("fold-btn");
+  const unfoldButton = $("unfold");
   const syncRank = () => {
     const folded = stage.classList.contains("is-folded");
     const open = narrow.matches ? stage.classList.contains("is-rank-open") : !folded;
     foldButton.setAttribute("aria-expanded", open);
     foldButton.setAttribute("aria-label", open ? "Thu gọn bảng xếp hạng" : "Mở bảng xếp hạng");
-    listButton.setAttribute("aria-label", folded ? "Mở bảng xếp hạng" : "Chọn hạng mục");
     foldButton.inert = folded;
+    unfoldButton.inert = !folded;
     $("rank-body").inert = !open;
     $("all").inert = !open;
   };
   const openRanking = (on) => {
     if (!narrow.matches) return;
     stage.classList.toggle("is-rank-open", on);
-    if (!on) openOptions(false);
     syncRank();
     nameRanking();
   };
   const fold = (on) => {
     stage.classList.toggle("is-folded", on);
-    openOptions(false);
     syncRank();
     moving = performance.now() + 900;
     wake();
   };
   foldButton.addEventListener("click", () => (narrow.matches ? openRanking(!stage.classList.contains("is-rank-open")) : fold(true)));
-  // the list icon is what is left of a folded zone 1: there it opens it again
-  listButton.addEventListener("click", () => {
-    if (stage.classList.contains("is-folded")) return fold(false);
-    const choosing = stage.classList.contains("is-choosing");
-    openRanking(true);
-    openOptions(!choosing);
-  });
+  unfoldButton.addEventListener("click", () => fold(false));
   $("rank-now").addEventListener("click", () => openRanking(!stage.classList.contains("is-rank-open")));
 
-  document.addEventListener("click", (e) => {
-    if (stage.classList.contains("is-choosing") && !rank.contains(e.target)) openOptions(false);
-  });
   const isPinned = () => {
     const { start, step } = track();
     const y = pageScrollY();
@@ -552,10 +482,7 @@ export const heroVote = () => {
     return y >= start - 2 && y <= start + step * (items.length - 1) + 2;
   };
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      openOptions(false);
-      openRanking(false);
-    }
+    if (e.key === "Escape") openRanking(false);
     const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!way || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.closest("input, textarea, select, [contenteditable], .fancybox__container")) return;
@@ -630,9 +557,7 @@ export const heroVote = () => {
 
   // ── start ──
   fillStage(CATEGORIES[0]);
-  fillRanking(CATEGORIES[0]);
-  markOption(CATEGORIES[0]);
-  openOptions(false);
+  fillRanking();
   syncRank();
   if (!still) painter = cardPainter($("canvas"));
   stage.classList.toggle("is-soft", !!painter);
