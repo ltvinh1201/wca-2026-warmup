@@ -316,7 +316,7 @@ export const detailPage = () => {
     info.style.visibility = push ? "visible" : "hidden";
     const room = mob ? { w: width, h: height - info.offsetHeight } : { w: width - info.offsetWidth, h: height };
     const pic = { x: photo.offsetLeft, y: photo.offsetTop, w: photo.offsetWidth, h: photo.offsetHeight };
-    const size = Math.min(1, Math.max(room.w / pic.w, room.h / pic.h));
+    const size = Math.min(1, Math.max(room.w / pic.w, room.h / pic.h) * 1.004);
     const fit = (start, length, space, face, place = 0.47) => Math.min(-start * size, Math.max(space - (start + length) * size, space * place - face * size));
     const x = fit(pic.x, pic.w, room.w, focus.x * width);
     const y = fit(pic.y, pic.h, room.h, focus.y * height, mob ? 0.6 : 0.47);

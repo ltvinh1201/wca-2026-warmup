@@ -734,7 +734,7 @@ html:has(.detail-page) {
 
   &-lists {
     display: grid;
-    grid-template-columns: 460fr 380fr;
+    grid-template-columns: 1fr minmax(calc(var(--u) * 380), max-content); // names stay on one line
     gap: calc(var(--u) * 20);
     align-items: start;
     font-size: max(calc(var(--u) * 20), 13px);
@@ -770,6 +770,7 @@ html:has(.detail-page) {
 
   dd {
     margin: 0;
+    white-space: nowrap;
   }
 
   // entry, once the panel is half-way in: line by line out of masks, like the text of scene 2

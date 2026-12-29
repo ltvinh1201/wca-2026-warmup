@@ -6648,7 +6648,7 @@ html:has(.detail-page) {
 }
 .detail-page__credits-lists {
   display: grid;
-  grid-template-columns: 460fr 380fr;
+  grid-template-columns: 1fr minmax(calc(var(--u) * 380), max-content);
   gap: calc(var(--u) * 20);
   align-items: start;
   font-size: max(var(--u) * 20, 13px);
@@ -6682,6 +6682,7 @@ html:has(.detail-page) {
 }
 .detail-page__credits dd {
   margin: 0;
+  white-space: nowrap;
 }
 .detail-page__credits-title,
 .detail-page__credits dt,
