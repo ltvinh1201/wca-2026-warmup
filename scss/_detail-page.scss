@@ -1362,7 +1362,7 @@ html:has(.detail-page) {
     background: #fff;
 
     @media (max-width: 767px) {
-      margin-top: calc(var(--m) * 8);
+      margin-top: calc(var(--m) * 48); // as far as the picture above stands from the last line of text: 40 padding + 8 below its baseline
     }
   }
 

@@ -7212,7 +7212,7 @@ html:has(.detail-page) {
 }
 @media (max-width: 767px) {
   .detail-article__row--over {
-    margin-top: calc(var(--m) * 8);
+    margin-top: calc(var(--m) * 48);
   }
 }
 @supports (animation-timeline: view()) {
