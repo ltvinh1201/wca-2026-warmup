@@ -3,6 +3,8 @@
  *
  * The hero stays pinned under the nav while the page scrolls through the nominees (--step of scrolling each).
  * `at` = position in the list (0 = first nominee), follows the scroll softly. A card sits at slot = its index − at:
+ * Phones ("narrow") have no scroll track: while the hero stands at the top, every swipe moves on by exactly one nominee,
+ * and the page only scrolls on after the last one.
  * Zone 1 (ranking) stands on its own: scrolling the page and choosing a category there leave the other two zones alone.
  * Only a click on one of its rows brings that nominee (and its category) to zones 2 and 3.
  *   slot 0 = zone 2 (active) · 1…4 = the staircase in zone 3 · 5 = waiting off the right edge · −1 = gone to the left, under zone 1
@@ -36,10 +38,10 @@ const STAIRS = [
 const STAIRS_MOBILE = [
   [0.3, 0, 0.1875],
   [0.22, 0.14, 0.4],
-  [0.155, 0.205, 0.58],
-  [0.11, 0.25, 0.715],
-  [0.08, 0.4, 0.8],
-  [0.06, 0.52, 0.86]
+  [0.155, 0.205, 0.609],
+  [0.11, 0.25, 0.732],
+  [0.08, 0.4, 0.83],
+  [0.06, 0.52, 0.89]
 ];
 
 const two = (n) => String(n).padStart(2, "0");
@@ -218,7 +220,7 @@ export const heroVote = () => {
   const goTo = (i, instant) => {
     const { start, step } = track();
     // the stage is pinned, so the page may jump: the cards glide after it
-    scrollToTop(start + i * step, "instant");
+    scrollToTop(narrow.matches ? start : start + i * step, "instant");
     goal = settled = i;
     if (instant) at = i;
     wake();
@@ -228,7 +230,7 @@ export const heroVote = () => {
   let snapTimer = 0;
   let settled = 0;
   const snap = () => {
-    if (touching || frozen || document.documentElement.classList.contains("is-scroll-locked")) return;
+    if (narrow.matches || touching || frozen || document.documentElement.classList.contains("is-scroll-locked")) return;
     const { start, step } = track();
     const pos = (pageScrollY() - start) / step;
     if (pos <= 0 || pos >= items.length - 1 || Math.abs(pos - Math.round(pos)) * step < 1) {
@@ -240,7 +242,7 @@ export const heroVote = () => {
   };
   const onScroll = (e) => {
     if (e && e.target !== document && !e.target.classList?.contains("home-layout")) return; // the ranking scrolls too
-    if (frozen) return;
+    if (frozen || narrow.matches) return;
     const { start, step } = track();
     goal = Math.max(0, Math.min(items.length - 1, (pageScrollY() - start) / step));
     clearTimeout(snapTimer);
@@ -251,6 +253,7 @@ export const heroVote = () => {
 
   // Links to a section below: skip the rest of the nominees instead of running through all of them
   const leave = () => {
+    if (narrow.matches) return;
     const { start, step } = track();
     const end = start + (items.length - 1) * step;
     if (pageScrollY() >= end) return;
@@ -305,9 +308,12 @@ export const heroVote = () => {
   // ── zone 1: ranking ──
   // Figma 924:14591: one long list, the chosen category first and the others after it
   const openNominee = (category, i) => {
-    openRanking(false);
-    if (category === stageCategory) return goTo(i);
+    if (category === stageCategory) {
+      openRanking(false);
+      return goTo(i);
+    }
     fillStage(category);
+    openRanking(false);
     measure();
     active = -2; // may be the same place, but another nominee
     goTo(i, true);
@@ -336,6 +342,24 @@ export const heroVote = () => {
     section.el.append(section.title, section.list);
     return section;
   };
+
+  // phones: the bar names the category in view while the list is open, otherwise the one that zones 2 and 3 show
+  let named = "";
+  const nameRanking = () => {
+    let name = stageCategory;
+    if (stage.classList.contains("is-rank-open")) {
+      const { top, height } = rankList.getBoundingClientRect();
+      const line = top + height * 0.3;
+      name = sections.findLast(({ el }) => el.getBoundingClientRect().top <= line)?.category || rankCategory;
+    }
+    if (name === named) return;
+    const first = !named;
+    named = name;
+    const el = $("rank-now-name");
+    if (first) el.textContent = name;
+    else scramble([{ el, to: name }], { hold: 80, settle: 260, step: 35 });
+  };
+  rankList.addEventListener("scroll", nameRanking, { passive: true });
 
   const fillRanking = (category, animate) => {
     rankCategory = category;
@@ -381,13 +405,14 @@ export const heroVote = () => {
       );
     if (animate) scramble(texts, { done: trends });
     else trends();
+    nameRanking();
   };
 
   // the wheel over zone 1 scrolls its list and never the nominees
   rank.addEventListener(
     "wheel",
     (e) => {
-      if (e.ctrlKey || stage.classList.contains("is-folded")) return;
+      if (e.ctrlKey || stage.classList.contains("is-folded") || (narrow.matches && !stage.classList.contains("is-rank-open"))) return;
       const list = stage.classList.contains("is-choosing") ? options : rankList;
       if (list.contains(e.target) && list.scrollHeight > list.clientHeight) return; // scrolls by itself, see overscroll-behavior
       e.preventDefault();
@@ -480,33 +505,42 @@ export const heroVote = () => {
       return li;
     })
   );
-  listButton.addEventListener("click", () => openOptions(!stage.classList.contains("is-choosing")));
 
-  // ── zone 1: folds to a strip on desktop, is a sheet over the hero on phones ──
+  // ── zone 1: folds to a strip on desktop, rolls down over the hero on phones ──
   const foldButton = $("fold-btn");
   const syncRank = () => {
-    const open = narrow.matches ? stage.classList.contains("is-rank-open") : !stage.classList.contains("is-folded");
+    const folded = stage.classList.contains("is-folded");
+    const open = narrow.matches ? stage.classList.contains("is-rank-open") : !folded;
     foldButton.setAttribute("aria-expanded", open);
     foldButton.setAttribute("aria-label", open ? "Thu gọn bảng xếp hạng" : "Mở bảng xếp hạng");
-    rank.inert = narrow.matches && !open;
+    listButton.setAttribute("aria-label", folded ? "Mở bảng xếp hạng" : "Chọn hạng mục");
+    foldButton.inert = folded;
     $("rank-body").inert = !open;
     $("all").inert = !open;
-    listButton.inert = !open;
   };
   const openRanking = (on) => {
     if (!narrow.matches) return;
     stage.classList.toggle("is-rank-open", on);
+    if (!on) openOptions(false);
     syncRank();
+    nameRanking();
   };
-  foldButton.addEventListener("click", () => {
+  const fold = (on) => {
+    stage.classList.toggle("is-folded", on);
     openOptions(false);
-    if (narrow.matches) return openRanking(false);
-    stage.classList.toggle("is-folded");
     syncRank();
     moving = performance.now() + 900;
     wake();
+  };
+  foldButton.addEventListener("click", () => (narrow.matches ? openRanking(!stage.classList.contains("is-rank-open")) : fold(true)));
+  // the list icon is what is left of a folded zone 1: there it opens it again
+  listButton.addEventListener("click", () => {
+    if (stage.classList.contains("is-folded")) return fold(false);
+    const choosing = stage.classList.contains("is-choosing");
+    openRanking(true);
+    openOptions(!choosing);
   });
-  $("open-rank").addEventListener("click", () => openRanking(true));
+  $("rank-now").addEventListener("click", () => openRanking(!stage.classList.contains("is-rank-open")));
 
   document.addEventListener("click", (e) => {
     if (stage.classList.contains("is-choosing") && !rank.contains(e.target)) openOptions(false);
@@ -514,6 +548,7 @@ export const heroVote = () => {
   const isPinned = () => {
     const { start, step } = track();
     const y = pageScrollY();
+    if (narrow.matches) return Math.abs(y - start) < 3;
     return y >= start - 2 && y <= start + step * (items.length - 1) + 2;
   };
   document.addEventListener("keydown", (e) => {
@@ -529,27 +564,64 @@ export const heroVote = () => {
     goTo(Math.max(0, Math.min(items.length - 1, Math.round(goal) + way)));
   });
 
-  // swipe sideways on touch screens (scrolling up and down works as everywhere)
-  let swipe = null;
+  // ── touch ──
+  // sideways: one nominee per swipe, everywhere · up and down: the same on phones, normal scrolling on larger screens
+  let swipe = null; // { x, y, way: "" | "step" | "page" }
   let swiped = false;
+  const inRanking = (e) => rank.contains(e.target) && (!narrow.matches || stage.classList.contains("is-rank-open"));
+  // one step in the list; false when there is nothing more in that direction
+  const stepBy = (way) => {
+    const next = Math.round(goal) + way;
+    if (next < 0 || next >= items.length) return false;
+    goTo(next);
+    return true;
+  };
   stage.addEventListener("touchstart", (e) => {
     touching = true;
     swiped = false;
-    swipe = rank.contains(e.target) ? null : [e.touches[0].clientX, e.touches[0].clientY];
+    swipe = e.touches.length > 1 || inRanking(e) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, way: "" };
   }, { passive: true });
-  const release = (e) => {
+  stage.addEventListener("touchmove", (e) => {
+    if (!swipe) return;
+    const dx = swipe.x - e.touches[0].clientX;
+    const dy = swipe.y - e.touches[0].clientY;
+    if (!swipe.way) {
+      const sideways = Math.abs(dx) > Math.abs(dy);
+      const next = Math.round(goal) + Math.sign(sideways ? dx : dy);
+      const more = next >= 0 && next < items.length;
+      swipe.sideways = sideways;
+      swipe.way = sideways || (narrow.matches && more && isPinned()) ? "step" : "page";
+    }
+    if (swipe.way === "page") return;
+    if (e.cancelable) e.preventDefault(); // the page stands still
+    const distance = swipe.sideways ? dx : dy;
+    if (swiped || Math.abs(distance) < 28) return;
+    swiped = true;
+    stepBy(Math.sign(distance));
+  }, { passive: false });
+  const release = () => {
     touching = false;
+    swipe = null;
     clearTimeout(snapTimer);
     snapTimer = setTimeout(snap, SNAP_AFTER);
-    if (!swipe || e.type === "touchcancel") return;
-    const dx = e.changedTouches[0].clientX - swipe[0];
-    const dy = e.changedTouches[0].clientY - swipe[1];
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-    swiped = true;
-    goTo(Math.max(0, Math.min(items.length - 1, Math.round(goal) - Math.sign(dx))));
   };
   stage.addEventListener("touchend", release, { passive: true });
   stage.addEventListener("touchcancel", release, { passive: true });
+
+  // narrow windows with a mouse: one nominee per turn of the wheel
+  let wheelRest = 0;
+  let wheelBusy = false;
+  stage.addEventListener("wheel", (e) => {
+    if (!narrow.matches || e.ctrlKey || inRanking(e) || !isPinned() || !e.deltaY) return;
+    const next = Math.round(goal) + Math.sign(e.deltaY);
+    if (!wheelBusy && (next < 0 || next >= items.length)) return;
+    e.preventDefault();
+    clearTimeout(wheelRest);
+    wheelRest = setTimeout(() => (wheelBusy = false), 140);
+    if (wheelBusy) return;
+    wheelBusy = true;
+    stepBy(Math.sign(e.deltaY));
+  }, { passive: false });
   cardList.addEventListener("click", (e) => {
     if (!swiped) return;
     e.preventDefault();
@@ -586,7 +658,9 @@ export const heroVote = () => {
   narrow.addEventListener("change", () => {
     stage.classList.remove("is-folded", "is-rank-open");
     syncRank();
+    nameRanking();
     relayout();
+    if (visible) goTo(Math.round(goal), true);
   });
   document.fonts.ready.then(relayout);
   new IntersectionObserver(([entry]) => {
