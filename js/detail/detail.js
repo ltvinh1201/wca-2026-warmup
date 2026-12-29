@@ -12,10 +12,11 @@ import { onPageScroll } from "../shared/util.js";
 // After that the scenes follow the scroll position; p counts screens scrolled:
 //   0   → 1.6  AUTO  everything but the photo leaves, then the coloured block pushes the photo to the left and its lines
 //                    rise out of their masks from top to bottom (phones: the block comes from below)
-//   2.3 →            the lines leave, photo and colour stay
-//   2.7 → 4.2        the panel shrinks into the top left corner while the video grows out of the bottom right one
-//   4.6 → 5.6  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
-//   6                the article
+//   2.3 →            the lines leave
+//   2.5 → 3.4        the coloured block spreads over the whole screen
+//   3.6 → 5.1        that screen shrinks into the top left corner while the video grows out of the bottom right one
+//   5.5 → 6.5  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
+//   6.8 → 7.8        nothing moves here any more, the article slides over it (phones: 5.5 → 6.5)
 // AUTO: the first bit of scrolling is enough, the rest plays by itself (and back again when scrolling up).
 export const detailPage = () => {
   const track = document.querySelector(".detail-page__track");
@@ -27,7 +28,7 @@ export const detailPage = () => {
   const stage = $("stage");
   const panel = $("panel");
   const photo = $("photo");
-  const [logo, slogan, awards, shade, bg, info, title] = ["logo", "slogan", "awards", "shade", "bg", "info", "title"].map($);
+  const [logo, slogan, awards, shade, bg, info, title, flood] = ["logo", "slogan", "awards", "shade", "bg", "info", "title", "flood"].map($);
   const hint = $("hint--first");
   const box = $("video");
   const video = box.querySelector("video");
@@ -78,14 +79,14 @@ export const detailPage = () => {
         prevent: (el) => !!el.closest?.(".site-menu, .fancybox__container, .fancybox__dialog")
       });
   // one screen of scrolling; does not change when the address bar of a phone comes and goes
-  const steps = () => (phone.matches ? 5.6 : 7); // height of the track in screens (scss: --steps)
+  const steps = () => (phone.matches ? 7.5 : 8.8); // height of the track in screens (scss: --steps); the article lies over the last one
   const screenStep = () => track.offsetHeight / steps();
   const progress = () => Math.max(0, -track.getBoundingClientRect().top / screenStep());
 
   // ── the two passages that play by themselves ──
   const AUTO = [
     { from: 0, to: 1.6, time: 2.1 },
-    { from: 4.6, to: 5.6, time: 1.3 }
+    { from: 5.5, to: 6.5, time: 1.3 }
   ];
   let playing = false; // an automatic passage is running
   let touching = false;
@@ -176,22 +177,22 @@ export const detailPage = () => {
   video.addEventListener("play", label);
   video.addEventListener("pause", label);
   play.addEventListener("click", toggle);
-  box.addEventListener("click", toggle); // the button trails a little behind the mouse
+  box.addEventListener("click", toggle); // the button trails behind the mouse
 
-  // The button rests in the middle of the visible video and follows the mouse while it is over the video
+  // The button rests in the middle of the visible video. While the film fills the screen it runs after the mouse, a little late;
+  // the pointer itself stays visible
   const at = { x: 0, y: 0, scale: 0 }; // resting place
-  const area = { left: 0, top: 0, right: 0, bottom: 0 }; // visible part of the video, inside the stage
+  let full = false; // the film fills the whole screen: only then the button runs after the mouse
   const lag = { x: 0, y: 0 }; // current distance from the resting place
   let mouse = null;
   let gliding = 0;
   const placeButton = () =>
     (play.style.transform = `translate3d(${at.x + lag.x}px, ${at.y + lag.y}px, 0) translate(-50%, -50%) scale(${at.scale})`);
   const glide = () => {
-    const over = mouse && mouse.x > area.left && mouse.x < area.right && mouse.y > area.top && mouse.y < area.bottom;
-    box.classList.toggle("is-followed", !!over);
+    const over = full && mouse;
     const goal = over ? { x: mouse.x - at.x, y: mouse.y - at.y } : { x: 0, y: 0 };
-    lag.x += (goal.x - lag.x) * 0.16;
-    lag.y += (goal.y - lag.y) * 0.16;
+    lag.x += (goal.x - lag.x) * 0.085;
+    lag.y += (goal.y - lag.y) * 0.085;
     const still = Math.abs(goal.x - lag.x) + Math.abs(goal.y - lag.y) < 0.3;
     if (still) Object.assign(lag, goal);
     placeButton();
@@ -211,66 +212,61 @@ export const detailPage = () => {
     });
   }
 
-  // ── nav + bar of the article ──
-  // They arrive with the article, scroll away with it, and slide back in as soon as the visitor scrolls up.
+  // ── nav + bar ──
+  // The nav stands over scene 1 from the start and makes room for the other scenes; in the article it hides while scrolling
+  // down and comes back while scrolling up, on phones together with the bar. Transition: scss, .is-on
   const article = document.querySelector(".detail-article");
   const bar = article.querySelector(".detail-bar");
   let shown = false; // brought back by scrolling up
   let lastTop = 0;
-  // Phones: the finger scrolls ahead of any script, so nothing follows the page there; the bars lie over the page and
-  // only slide in (scrolling up) or out (scrolling down), as a transition (scss: .is-on).
   let travel = 0; // px in the current direction
-  const drawPhoneBars = (header, top) => {
-    const moved = lastTop - top;
+  const drawBars = () => {
+    const header = document.querySelector(".site-header");
+    if (!header) return;
+    const top = article.getBoundingClientRect().top;
+    const moved = lastTop - top; // > 0: scrolling down
     lastTop = top;
     if (moved * travel < 0) travel = 0;
     travel += moved;
     if (root.classList.contains("is-menu-open")) return;
     if (top > -8 || travel > 12) shown = false;
     else if (travel < -28) shown = true;
-    [header, bar].forEach((el) => {
-      if (el.style.transform || el.style.visibility) el.style.transform = el.style.visibility = "";
-      el.classList.toggle("is-on", shown);
-    });
+    header.classList.toggle("is-on", shown || (progress() < 0.12 && stage.classList.contains("is-in")));
+    bar.classList.toggle("is-on", shown);
   };
   // Parallax of the pictures in the article: css scroll timelines do it (scss: detailParallax); browsers without them get it here
-  const frames = [...article.querySelectorAll(".detail-article__photo, .detail-article__side")];
+  const frames = [...article.querySelectorAll(".detail-article__photo, .detail-article__side, .detail-article__portrait")].filter((el) => !el.closest(".detail-article__row--open") || !el.matches(".detail-article__side"));
   const drawPictures = () => {
     frames.forEach((el) => {
       const sticky = el.matches(".detail-article__side") && !phone.matches;
-      const box = el.getBoundingClientRect();
-      if (!sticky && (box.bottom < -100 || box.top > innerHeight + 100)) return;
+      const box = (sticky ? el.parentElement : el).getBoundingClientRect(); // pinned pictures drift while their text goes by
+      if (box.bottom < -100 || box.top > innerHeight + 100) return;
       const at01 = clamp((innerHeight - box.top) / (innerHeight + box.height));
-      el.firstElementChild.style.transform = sticky ? "" : `translate3d(0, ${(at01 * 2 - 1) * 9.6}%, 0)`;
+      el.firstElementChild.style.transform = `translate3d(0, ${(at01 * 2 - 1) * 9.6}%, 0)`;
     });
   };
   const scripted = !calm && !CSS.supports("animation-timeline: view()");
-  const drawBars = () => {
-    const header = document.querySelector(".site-header");
-    if (!header) return;
-    const top = article.getBoundingClientRect().top;
-    if (phone.matches) return drawPhoneBars(header, top);
-    const height = header.offsetHeight + bar.offsetHeight;
-    const moved = lastTop - top; // > 0: scrolling down
-    lastTop = top;
-    let y = top;
-    if (top > 0) {
-      shown = false;
-      [header, bar].forEach((el) => el.classList.remove("is-gliding"));
-    } else {
-      if (Math.abs(moved) > 1) {
-        const was = shown;
-        shown = moved < 0;
-        // away from the top of the article they glide; near it they simply move with the page
-        if (was !== shown) [header, bar].forEach((el) => el.classList.toggle("is-gliding", shown || -top > height));
-      }
-      y = shown || root.classList.contains("is-menu-open") ? 0 : -Math.min(-top, height);
-    }
-    const visible = top < innerHeight;
-    [header, bar].forEach((el) => {
-      el.style.visibility = visible ? "visible" : "hidden";
-      el.style.transform = y ? `translate3d(0, ${y}px, 0)` : "none";
-    });
+
+  // ── first picture of the article ── it fills the screen, then moves to one side; the text comes up from below afterwards.
+  // Phones: it moves to the upper part and the text slides over it
+  const opener = article.querySelector(".detail-article__row--open");
+  const openerSide = opener.querySelector(".detail-article__side");
+  const openerImg = openerSide.querySelector("img");
+  const drawOpener = () => {
+    const row = opener.getBoundingClientRect();
+    if (row.top > innerHeight || row.bottom < 0) return;
+    const [w, h] = [openerSide.offsetWidth, openerSide.offsetHeight];
+    const mob = phone.matches;
+    const t = smooth(clamp((-row.top - h * 0.12) / (h * 0.75)));
+    const share = 1 - t * (mob ? 0.45 : 1 - 0.4346);
+    const [vw, vh] = mob ? [w, h * share] : [w * share, h];
+    const ratio = openerImg.width / openerImg.height;
+    // size: from "covers the screen" to "covers its part", with a tenth to spare for the parallax
+    const cover = (a, b) => Math.max(b * 1.1, a / ratio);
+    const tall = cover(w, h) + (cover(mob ? w : w * 0.4346, mob ? h * 0.55 : h) - cover(w, h)) * t;
+    const drift = calm ? 0.5 : clamp((innerHeight - row.top) / (innerHeight + row.height));
+    openerSide.style.clipPath = `inset(0 ${w - vw}px ${h - vh}px 0)`;
+    openerImg.style.transform = `translate3d(${(vw - tall * ratio) / 2}px, ${-(tall - vh) * (0.9 - 0.8 * drift)}px, 0) scale(${tall / openerImg.offsetHeight})`;
   };
 
   // ── drawing ──
@@ -282,6 +278,7 @@ export const detailPage = () => {
   let last = "";
   const draw = () => {
     drawBars();
+    drawOpener();
     if (scripted) drawPictures();
     const height = stage.offsetHeight;
     const width = stage.offsetWidth;
@@ -302,11 +299,12 @@ export const detailPage = () => {
     const seg = (a, b) => clamp((p - a) / (b - a));
 
     const mob = phone.matches;
-    // scene 1 leaves the way it stands: logo, slogan and the big rows to the left, the scroll hint to the right
+    // scene 1 leaves the way it stands: logo, slogan and the big rows to the left
     const leave = smooth(seg(0, 0.75));
     const out = -leave * width * 0.75;
     [logo, slogan, awards].forEach((el) => (el.style.transform = `translate3d(${out}px, 0, 0)`));
-    hint.style.transform = `translate3d(${leave * width * 0.3}px, 0, 0)`;
+    const shut = smooth(seg(0, 0.4)); // the hint closes the way it opened: covered from right to left
+    hint.style.clipPath = shut ? `inset(-0.7em ${shut * 104 - 4}% -0.45em -0.3em)` : "";
     [logo, slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
     show(shade, 1 - leave);
 
@@ -320,20 +318,25 @@ export const detailPage = () => {
     const fit = (start, length, space, face, place = 0.47) => Math.min(-start * size, Math.max(space - (start + length) * size, space * place - face * size));
     const x = fit(pic.x, pic.w, room.w, focus.x * width);
     const y = fit(pic.y, pic.h, room.h, focus.y * height, mob ? 0.6 : 0.47);
-    bg.style.transform = push ? `translate3d(${x * push}px, ${y * push}px, 0) scale(${1 + (size - 1) * push})` : "";
+    // scene 3: the colour goes on until it covers everything, the photo keeps giving way
+    const spread = smooth(seg(2.5, 3.4));
+    const [gx, gy] = mob ? [0, -spread * room.h * 0.5] : [-spread * room.w * 0.5, 0];
+    bg.style.transform = push ? `translate3d(${x * push + gx}px, ${y * push + gy}px, 0) scale(${1 + (size - 1) * push})` : "";
+    flood.style.visibility = spread ? "visible" : "hidden";
+    flood.style.transform = mob ? `translate3d(0, ${room.h * (1 - spread)}px, 0)` : `translate3d(${room.w * (1 - spread)}px, 0, 0)`;
 
     if (p > 1.22) info.classList.add("is-rows");
     else if (p < 0.9) info.classList.remove("is-rows");
     if (p > 2.3) info.classList.add("is-out");
     else if (p < 2.2) info.classList.remove("is-out");
 
-    const k = seg(2.7, 4.2); // share of the screen that belongs to the video
+    const k = seg(3.6, 5.1); // share of the screen that belongs to the video
     panel.style.transform = k ? `scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
 
     // the video keeps its size, the credits push its edge aside: left half on desktop.
     // Phones: the 16:9 video on top and the credits under it are one sheet that grows; the names run in once it is full
-    const c = mob ? 0 : seg(4.6, 5.6);
+    const c = mob ? 0 : seg(5.5, 6.5);
     const film = mob ? (width * 9) / 16 : height;
     const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;
@@ -344,9 +347,11 @@ export const detailPage = () => {
     if (mob ? k > 0.97 : c > 0.4) credits.classList.add("is-in");
     else if (mob ? k < 0.94 : c < 0.05) credits.classList.remove("is-in");
 
-    Object.assign(area, { left: width * (1 - k), top: height * (1 - k), right: mob ? width : width * part, bottom: mob ? height * (1 - k) + film * k : height });
-    at.x = (area.left + area.right) / 2;
-    at.y = (area.top + area.bottom) / 2;
+    full = !mob && k === 1 && c === 0 && p < steps() - 2;
+    const left = width * (1 - k);
+    const top = height * (1 - k);
+    at.x = (left + (mob ? width : width * part)) / 2;
+    at.y = (top + (mob ? top + film * k : height)) / 2;
     // phones: no button while the video grows, it fades in once the video is almost full
     const ripe = mob ? smooth(clamp((k - 0.88) / 0.12)) : 1;
     at.scale = mob ? 1 : clamp(k * 3);
@@ -355,7 +360,7 @@ export const detailPage = () => {
     box.style.visibility = play.style.visibility = k ? "visible" : "hidden";
     if (mouse && k) follow();
     placeButton();
-    const inSight = k > 0.1 && p < steps() - 0.05;
+    const inSight = k > 0.1 && p < steps() - 1.02; // covered by the article
     if (inSight !== near) {
       near = inSight;
       syncVideo();
@@ -365,7 +370,7 @@ export const detailPage = () => {
   const update = () => (queued ||= requestAnimationFrame(() => ((queued = 0), draw())));
   onPageScroll(update);
   addEventListener("resize", update);
-  document.addEventListener("htmlModulesLoaded", update);
+  document.addEventListener("htmlModulesLoaded", () => ((last = ""), update()));
   new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["class"] }); // menu opened / closed
   draw();
 
@@ -424,7 +429,7 @@ export const detailPage = () => {
     [arrow, words3].forEach((el, i) => el.animate(frames.map((f) => ({ transform: `translate3d(${f[i]}px, 0, 0)` })), timing));
   };
 
-  if (!root.classList.contains("is-intro")) return stage.classList.add("is-in");
+  if (!root.classList.contains("is-intro")) return stage.classList.add("is-in"), drawBars();
   const veil = document.createElement("div");
   veil.className = "detail-page__veil";
   bg.append(veil);
@@ -439,6 +444,7 @@ export const detailPage = () => {
     setTimeout(() => {
       stage.classList.add("is-in");
       runSlogan();
+      drawBars();
     }, 850);
     setTimeout(() => {
       root.classList.remove("is-intro", "is-hero-open");

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "bb4927d467";
+      window.WCA_VERSION = "8556b8054b";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=bb4927d467" />
-    <script type="module" src="js/importHtml.js?v=bb4927d467"></script>
+    <link rel="stylesheet" href="css/main.css?v=8556b8054b" />
+    <script type="module" src="js/importHtml.js?v=8556b8054b"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -110,8 +110,10 @@
               <p class="detail-page__line"><span><i>A</i><b>W</b>ARDS 2026</span></p>
             </div>
 
+            <div class="detail-page__flood"></div>
+
             <!-- scene 2: the coloured block pushes the photo to the left, its lines rise out of their masks one after the other
-                 (data-lines = wrapped text, every row of it is a line · data-line = one line). In scene 3 they leave again. -->
+                 (data-lines = wrapped text, every row of it is a line · data-line = one line). In scene 3 they leave again and the colour (flood) covers the screen. -->
             <div class="detail-page__info">
               <div class="detail-page__head">
                 <div class="detail-page__category">
@@ -178,7 +180,7 @@
         </div>
       </section>
 
-      <!-- Article. Nav + bar hide while scrolling down and come back while scrolling up (js/detail/detail.js detailPage) -->
+      <!-- Article. It slides over the last scene. Nav + bar hide while scrolling down and come back while scrolling up (js/detail/detail.js detailPage) -->
       <article class="detail-article" aria-labelledby="detail-article-title">
         <div class="detail-bar">
           <div class="detail-bar__info">
@@ -199,17 +201,18 @@
           </div>
         </div>
 
-        <!-- Figma 924:17126 -->
+        <!-- Figma 998:2114 -->
         <header class="detail-article__intro">
-          <p class="detail-article__kicker">Bài viết</p>
-          <div class="detail-article__portrait"><img src="assets/images/detail/intro.webp" width="900" height="1160" loading="lazy" alt="Kỹ sư Hồ Quang Cua" /></div>
           <h2 class="detail-article__title" id="detail-article-title">Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</h2>
           <p class="detail-article__lead">Gần 40 năm kể từ khi bắt đầu sưu tầm những giống lúa đầu tiên đến ngày Gạo Ông Cua ST25 được thế giới vinh danh, kỹ sư Hồ Quang Cua chưa bao giờ thôi nghĩ về việc làm thế nào để người Việt được ăn những bữa cơm ngon hơn, người nông dân bán được lúa với giá tốt hơn. Ở tuổi ngoài 70, khi đã có những danh hiệu lớn, ông vẫn tìm thấy niềm vui của mình trên những cánh đồng.</p>
+          <p class="detail-article__kicker">Bài viết</p>
+          <div class="detail-article__portrait"><img src="assets/images/detail/intro.webp" width="900" height="1160" loading="lazy" alt="Kỹ sư Hồ Quang Cua" /></div>
         </header>
 
-        <!-- Rows: the picture stays on the left while its text scrolls by. TODO: the design repeats one picture (side-field), replace the repeated ones -->
-        <div class="detail-article__row">
-          <div class="detail-article__side"><img src="assets/images/detail/side-field.webp" width="1400" height="1653" loading="lazy" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
+        <!-- The first picture fills the screen, then moves to one side (js/detail/detail.js drawOpener); landscape picture needed.
+             Rows: the picture stays on the left while its text scrolls by. TODO: the design repeats one picture (side-field), replace the repeated ones -->
+        <div class="detail-article__row detail-article__row--open">
+          <div class="detail-article__side"><img src="assets/images/detail/field-wide.webp" width="2400" height="1600" loading="lazy" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
           <div class="detail-article__body">
           <section class="detail-article__box" aria-labelledby="detail-box-title">
             <h3 class="detail-article__heading" id="detail-box-title">Kỹ sư Hồ Quang Cua</h3>
@@ -381,10 +384,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=bb4927d467"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=bb4927d467"></script>
-    <script src="js/swiper-bundle.min.js?v=bb4927d467"></script>
-    <script src="js/fancybox.umd.js?v=bb4927d467"></script>
-    <script type="module" src="js/init-dist.js?v=bb4927d467"></script>
+    <script src="js/loader.js?v=8556b8054b"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=8556b8054b"></script>
+    <script src="js/swiper-bundle.min.js?v=8556b8054b"></script>
+    <script src="js/fancybox.umd.js?v=8556b8054b"></script>
+    <script type="module" src="js/init-dist.js?v=8556b8054b"></script>
   </body>
 </html>

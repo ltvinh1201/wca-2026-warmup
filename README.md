@@ -19,7 +19,7 @@ Link xem: https://zungcan84.github.io/wca-2026-warmup/
 |---|---|---|---|---|---|---|
 | Home | `home.html` | `scss/_hero-vote.scss` (hero), `scss/_home.scss` | `js/home/` | `assets/images/hero/`, `skin/`, `assets/images/`, CDN | [hero](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=907-8018), [zone 1](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-14591), [thu gọn zone 1](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=907-10793), [mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-15335), [mobile mở BXH](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-15612), [banner đề cử mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=303-5963), [khu đề cử](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=397-8152) | Hero giai đoạn 2, đang làm. Các phần dưới hero còn là bản giai đoạn 1 |
 | Chủ đề WCA 26 | `about.html` | `scss/_about.scss` | `js/about/` | `skin/about/` | [trang](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=361-1683) | Bản giai đoạn 1 |
-| Chi tiết đề cử | `detail.html` | `scss/_detail-page.scss` | `js/detail/` | `assets/images/detail/`, `assets/videos/` | [scene 1](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=482-5100), [scene 2](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-16713), [scene 3](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-16955), [đội ngũ](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-17084), [bài viết](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-17109) | Giai đoạn 2, đang làm |
+| Chi tiết đề cử | `detail.html` | `scss/_detail-page.scss` | `js/detail/` | `assets/images/detail/`, `assets/videos/` | [scene 1](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=482-5100), [scene 2](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-16713), [scene 3](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-16955), [đội ngũ](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=924-17084), [bài viết](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=998-2121) | Giai đoạn 2, đang làm |
 
 Trạng thái dùng 3 mức: **đang làm**, **đã duyệt**, **đã bàn giao**.
 
@@ -80,6 +80,7 @@ npm run build
 - Mục "Báo chí viết về đề cử" là tin mẫu, chưa có link. Avatar trên nav cũng là mẫu.
 - Hạn bình chọn nằm ở `VOTE_DEADLINE` trong `js/shared/vote-header.js`, đang tạm để 23:59 ngày 22/1/2027.
 - Dùng cho đề cử khác: thay `hero.webp`, `hero-mob.webp` và chỉnh `--focus-x`, `--focus-y` (vị trí khuôn mặt) trong `detail.html`. Màu khối nền, trang mở đầu và các câu trích: `--accent` trên thẻ `<main>`.
+- Ảnh đầu tiên của bài viết (`field-wide.webp`) mở full màn hình rồi dồn sang trái nên cần ảnh ngang, tối thiểu 2400×1600.
 - Ảnh dọc bên trái bài viết đang lặp 2 ảnh (`side-field.webp`, `side.webp`), thẻ có class `detail-article__side--again` là ảnh lặp cần thay. Font tên đề cử: Source Serif Pro Light Italic trong `assets/fonts/`.
 
 ## Mốc bàn giao
