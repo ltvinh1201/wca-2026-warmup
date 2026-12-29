@@ -1,3 +1,5 @@
+@use "mixins" as *;
+
 // ── Nominee detail popup (Fancybox inline content) ──
 // Fancybox moves this node into its dialog and sets display:flex when it is still hidden.
 // Figma desk 346:7676 (1244 × 713): photo | text (scrolls) | 60px rail — mob 340:6147: full-width sheet under the nav.
@@ -153,10 +155,8 @@
     cursor: pointer;
     transition: background-color 0.2s;
 
-    @media (hover: hover) {
-      &:hover {
-        background: #e2e2e2;
-      }
+    @include hover {
+      background: #e2e2e2;
     }
 
     &:focus-visible {

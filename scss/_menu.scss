@@ -237,6 +237,16 @@
     }
   }
 
+  // the same while a finger holds it (js/shared/hold.js)
+  &__nav:has(&__link.is-held) &__link:not(.is-held) {
+    opacity: 0.4;
+  }
+
+  &__sub-link.is-held,
+  &__social-link.is-held {
+    color: #000;
+  }
+
   @media (max-width: 767px) {
     --item: calc(var(--m) * 40);
     --x: calc(var(--m) * 20);

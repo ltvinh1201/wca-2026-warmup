@@ -2704,6 +2704,9 @@ img {
     transform: scale(1.08);
   }
 }
+.article-card.is-held .article-card__thumb {
+  transform: scale(1.08);
+}
 .article-card__info {
   position: relative;
   display: flex;
@@ -2881,6 +2884,14 @@ img {
   }
   100% {
     transform: translate(0, 0);
+  }
+}
+@media (hover: none) {
+  a,
+  button {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 }
 :root {
@@ -3190,13 +3201,13 @@ img {
   z-index: 2;
   pointer-events: none;
 }
-.site-header__pill:has(.site-header__submit:hover, .site-header__submit:focus-visible) .site-header__count-num {
+.site-header__pill:has(.site-header__submit:hover, .site-header__submit.is-held, .site-header__submit:focus-visible) .site-header__count-num {
   color: #fff;
 }
-.site-header__pill:has(.site-header__submit:hover, .site-header__submit:focus-visible) .site-header__count-label {
+.site-header__pill:has(.site-header__submit:hover, .site-header__submit.is-held, .site-header__submit:focus-visible) .site-header__count-label {
   color: rgba(255, 255, 255, 0.7);
 }
-.site-header__pill:has(.site-header__submit:hover, .site-header__submit:focus-visible) .site-header__count-dot {
+.site-header__pill:has(.site-header__submit:hover, .site-header__submit.is-held, .site-header__submit:focus-visible) .site-header__count-dot {
   background: #fff;
 }
 .site-header__count-num {
@@ -3254,7 +3265,7 @@ img {
   background: var(--color-wca-red);
   transition: left 0.6s var(--ease, cubic-bezier(0.65, 0, 0.35, 1));
 }
-.site-header__submit:hover::before, .site-header__submit:focus-visible::before {
+.site-header__submit:hover::before, .site-header__submit.is-held::before, .site-header__submit:focus-visible::before {
   left: calc(-1 * var(--count-w, 0px));
 }
 .site-header__menu-btn {
@@ -3757,6 +3768,9 @@ img {
     background: #e4e4e4;
   }
 }
+.nomination-filter__item:not(.is-active) .nomination-filter__link.is-held {
+  background: #e4e4e4;
+}
 .nomination-filter__item.is-active {
   padding: calc(var(--f) * 1) 0;
 }
@@ -3906,6 +3920,10 @@ img {
     background: var(--color-wca-black);
     color: #fff;
   }
+}
+.nomination-feed__more-btn.is-held {
+  background: var(--color-wca-black);
+  color: #fff;
 }
 .nomination-feed__more-btn:active {
   background: var(--color-wca-black);
@@ -4666,6 +4684,12 @@ img {
     filter: invert(1);
   }
 }
+[data-page=home][data-stage=vote] .site-header__avatar.is-held {
+  background: #000;
+}
+[data-page=home][data-stage=vote] .site-header__avatar.is-held .site-header__avatar-icon {
+  filter: invert(1);
+}
 
 .hero-vote {
   --u: min(100vw / 1920, 100vh / 860);
@@ -4789,9 +4813,9 @@ img {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  height: calc(var(--u) * 80);
+  height: calc(var(--u) * 74);
   box-sizing: border-box;
-  padding: calc(var(--u) * 32) calc(var(--u) * 24) calc(var(--u) * 16) calc(var(--u) * 17);
+  padding: calc(var(--u) * 26) calc(var(--u) * 24) calc(var(--u) * 16) calc(var(--u) * 17);
 }
 .hero-vote__rank-label {
   font-size: max(var(--u) * 14, 11px);
@@ -4832,9 +4856,12 @@ img {
     opacity: 0.5;
   }
 }
+.hero-vote__icon-btn.is-held img {
+  opacity: 0.5;
+}
 .hero-vote__fold-btn {
   position: absolute;
-  top: calc(var(--u) * 32);
+  top: calc(var(--u) * 26);
   right: calc(var(--u) * 24);
 }
 .hero-vote__fold-btn img {
@@ -4926,6 +4953,9 @@ img {
     background: #ededed;
   }
 }
+.hero-vote .hero-vote__row.is-held {
+  background: #ededed;
+}
 .hero-vote .hero-vote__row:focus-visible {
   outline-offset: -2px;
 }
@@ -5000,6 +5030,12 @@ li:nth-child(3) .hero-vote__row-no {
   .hero-vote__all:hover .hero-vote__corner {
     translate: calc(var(--x) * var(--u) * -10) calc(var(--y) * var(--u) * -10);
   }
+}
+.hero-vote__all.is-held {
+  background: #ededed;
+}
+.hero-vote__all.is-held .hero-vote__corner {
+  translate: calc(var(--x) * var(--u) * -10) calc(var(--y) * var(--u) * -10);
 }
 .hero-vote__all:focus-visible {
   outline-offset: -3px !important;
@@ -5189,6 +5225,9 @@ li:nth-child(3) .hero-vote__row-no {
     opacity: 1;
   }
 }
+.hero-vote .hero-vote__view[aria-pressed=false].is-held {
+  opacity: 1;
+}
 .hero-vote .hero-vote__view:disabled {
   cursor: default;
 }
@@ -5293,6 +5332,9 @@ li:nth-child(3) .hero-vote__row-no {
   .hero-vote__more:hover img {
     translate: 0 calc(var(--u) * 4);
   }
+}
+.hero-vote__more.is-held img {
+  translate: 0 calc(var(--u) * 4);
 }
 @media (max-width: 767px), (max-width: 1199px) and (orientation: portrait) {
   .hero-vote__main, .hero-vote__info {
@@ -6289,6 +6331,9 @@ html:has(.detail-page) {
     transform: scale(1.25);
   }
 }
+.detail-page__vote.is-held .wca-btn__icon img {
+  transform: scale(1.25);
+}
 @media (max-width: 767px) {
   .detail-page__vote {
     margin-top: calc(var(--u) * 22);
@@ -6414,6 +6459,9 @@ html:has(.detail-page) {
   .detail-page__play:hover svg {
     transform: scale(1.15);
   }
+}
+.detail-page__play.is-held svg {
+  transform: scale(1.15);
 }
 .detail-page__play:focus-visible {
   outline: 0.3rem solid #f95377;
@@ -6897,6 +6945,9 @@ html:has(.detail-page) {
     background: var(--color-wca-red);
   }
 }
+.detail-bar__vote.is-held, .detail-bar__round.is-held {
+  background: var(--color-wca-red);
+}
 .detail-bar__vote:focus-visible, .detail-bar__round:focus-visible {
   outline: 0.2rem solid #000;
   outline-offset: 0.3rem;
@@ -6920,6 +6971,12 @@ html:has(.detail-page) {
   .detail-bar__round:hover img {
     filter: invert(1);
   }
+}
+.detail-bar__round.is-held {
+  background: #fff;
+}
+.detail-bar__round.is-held img {
+  filter: invert(1);
 }
 .detail-bar__round {
   display: grid;
@@ -7222,6 +7279,9 @@ html:has(.detail-page) {
     text-decoration: underline;
   }
 }
+.detail-article__press a.is-held {
+  text-decoration: underline;
+}
 @media (max-width: 1199px) {
   .detail-article__body {
     padding-right: 4rem;
@@ -7504,6 +7564,12 @@ html.lenis body {
     color: #000;
   }
 }
+.site-menu__nav:has(.site-menu__link.is-held) .site-menu__link:not(.is-held) {
+  opacity: 0.4;
+}
+.site-menu__sub-link.is-held, .site-menu__social-link.is-held {
+  color: #000;
+}
 @media (max-width: 767px) {
   .site-menu {
     --item: calc(var(--m) * 40);
@@ -7707,6 +7773,9 @@ html.lenis body {
   .detail-popup__rail-btn:hover {
     background: #e2e2e2;
   }
+}
+.detail-popup__rail-btn.is-held {
+  background: #e2e2e2;
 }
 .detail-popup__rail-btn:focus-visible {
   outline: 2px solid var(--color-wca-black);

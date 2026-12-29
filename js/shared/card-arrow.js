@@ -28,4 +28,7 @@ export const cardArrow = () => {
 
   document.addEventListener("pointerover", handler);
   document.addEventListener("pointerout", handler);
+  // touch: js/shared/hold.js
+  document.addEventListener("holdstart", handler);
+  document.addEventListener("holdend", handler);
 };

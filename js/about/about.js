@@ -238,45 +238,6 @@ const createStrings = (canvas) => {
   };
 };
 
-// Touch: the button looks hovered while the finger is on it, however long, and opens its target on release.
-// Browsers drop the click after a long press, so it is sent from here. Scrolling or sliding off the button cancels it.
-const holdButtons = (buttons) =>
-  buttons.forEach((btn) => {
-    let start = null;
-    const cancel = () => {
-      start = null;
-      btn.classList.remove("is-held");
-    };
-    btn.draggable = false;
-    btn.addEventListener(
-      "touchstart",
-      (e) => {
-        if (e.touches.length > 1) return cancel();
-        start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        btn.classList.add("is-held");
-      },
-      { passive: true }
-    );
-    btn.addEventListener(
-      "touchmove",
-      (e) => {
-        const { clientX: x, clientY: y } = e.touches[0];
-        if (start && Math.hypot(x - start.x, y - start.y) > 14) cancel();
-      },
-      { passive: true }
-    );
-    btn.addEventListener("touchcancel", cancel);
-    btn.addEventListener("touchend", (e) => {
-      if (!start) return;
-      e.preventDefault(); // no second click from the browser
-      start = null;
-      btn.click();
-      setTimeout(cancel, 350); // stays on while the popup or the next page comes in
-    });
-    btn.addEventListener("contextmenu", (e) => start && e.preventDefault());
-    addEventListener("pageshow", cancel); // coming back with the browser's back button
-  });
-
 export const aboutPage = () => {
   const page = document.querySelector(".about-page");
   if (!page || page.dataset.ready === "true") return;
@@ -318,8 +279,6 @@ export const aboutPage = () => {
   const greet = () => harps.forEach((h) => h.strum(7, 90));
   if (document.documentElement.classList.contains("is-intro")) document.addEventListener(HERO_DONE, greet, { once: true });
   else if (!calm) setTimeout(greet, 900);
-
-  holdButtons(page.querySelectorAll(".about-page__choice"));
 
   // ── live artwork + W (same engine and motion as the home hero) ──
   aboutKv(page, harps);

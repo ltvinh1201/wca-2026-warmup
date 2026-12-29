@@ -122,14 +122,15 @@ let bound = false;
 export const hoverText = () => {
   if (bound || still()) return;
   bound = true;
-  document.addEventListener("pointerover", (e) => {
-    if (e.pointerType === "touch") return;
+  const enter = (e) => {
     const trigger = e.target.closest?.(TRIGGERS);
     if (!trigger || trigger.contains(e.relatedTarget)) return;
     const selector = HOVER[Object.keys(HOVER).find((key) => trigger.matches(key))];
     const el = selector ? trigger.querySelector(selector) : trigger;
     if (el) play(el);
-  });
+  };
+  document.addEventListener("pointerover", (e) => e.pointerType !== "touch" && enter(e));
+  document.addEventListener("holdstart", enter); // touch: js/shared/hold.js
   // scripts read the text of what is clicked (js/shared/menu.js)
   document.addEventListener("click", () => [...restore.values()].forEach((end) => end()), true);
 };

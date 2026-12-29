@@ -1,0 +1,12 @@
+// Hover on desktop = holding the finger on it on touch screens (js/shared/hold.js sets .is-held)
+@mixin hover {
+  @media (hover: hover) {
+    &:hover {
+      @content;
+    }
+  }
+
+  &.is-held {
+    @content;
+  }
+}

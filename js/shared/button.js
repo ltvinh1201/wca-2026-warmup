@@ -39,6 +39,14 @@ export const wcaButton = () => {
     fly(btn);
   });
 
+  // touch: js/shared/hold.js
+  ["holdstart", "holdend"].forEach((type) =>
+    document.addEventListener(type, (e) => {
+      const btn = e.target.closest(FLY_BTN);
+      if (btn) fly(btn);
+    })
+  );
+
   document.addEventListener("focusin", (e) => {
     const btn = e.target.closest(FLY_BTN);
     if (btn && btn.matches(":focus-visible")) fly(btn);

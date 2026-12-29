@@ -85,10 +85,14 @@ export const heroVote = () => {
     const right = narrow.matches ? box.x + box.w : $("info").getBoundingClientRect().left - s.left;
     box.w = right - box.x;
     if (narrow.matches) {
-      const k = Math.min(1, box.h / (0.8 * s.width));
-      slots = STAIRS_MOBILE.map(([w, x, cy]) => {
+      // the first card always ends where the progress bar ends, the others at the edge of the screen; when the photo gets
+      // lower on short screens, they move closer together
+      const k = (hero.querySelector(".hero-vote__bar").getBoundingClientRect().right - s.left - right) / (0.3 * s.width);
+      slots = STAIRS_MOBILE.map(([w, x, cy], i) => {
         const size = w * k * s.width;
-        return { x: right + x * s.width, y: box.y + box.h - cy * k * s.width - size * 0.625, w: size, h: size * 1.25 };
+        const height = size * 1.25;
+        const up = (cy - w * 0.625) / (0.8 - w * 1.25); // 0 = at the bottom of the photo, 1 = at its top
+        return { x: right + (i ? (x + w) * s.width - size : 0), y: box.y + (box.h - height) * (1 - up), w: size, h: height };
       });
     } else {
       // scaled with the frame; what is left of the width is shared out, so the first card keeps to the left edge and the fourth to the right
@@ -403,20 +407,24 @@ export const heroVote = () => {
         goTo(i);
       });
       const card = { el, img, hover: cardHover() };
-      const follow = (e) => {
-        if (e.pointerType !== "mouse") return;
+      const leanTo = (x, y) => {
         const box = el.getBoundingClientRect();
-        card.hover.toX = Math.max(-1, Math.min(1, ((e.clientX - box.left) / box.width) * 2 - 1));
-        card.hover.toY = Math.max(-1, Math.min(1, ((e.clientY - box.top) / box.height) * 2 - 1));
+        card.hover.toX = Math.max(-1, Math.min(1, ((x - box.left) / box.width) * 2 - 1));
+        card.hover.toY = Math.max(-1, Math.min(1, ((y - box.top) / box.height) * 2 - 1));
         hovered = card;
         wake();
       };
-      el.addEventListener("pointerenter", follow);
-      el.addEventListener("pointermove", follow);
-      el.addEventListener("pointerleave", () => {
+      const leave = () => {
         if (hovered === card) hovered = null;
         wake();
-      });
+      };
+      const follow = (e) => e.pointerType === "mouse" && leanTo(e.clientX, e.clientY);
+      el.addEventListener("pointerenter", follow);
+      el.addEventListener("pointermove", follow);
+      el.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && leave());
+      // touch: js/shared/hold.js
+      el.addEventListener("holdstart", (e) => leanTo(e.detail.x, e.detail.y));
+      el.addEventListener("holdend", leave);
       return card;
     });
     hovered = null;

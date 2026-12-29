@@ -1,3 +1,5 @@
+@use "mixins" as *;
+
 // ── Hero of the voting stage (home.html) ── Figma 907:8018 · zone 1 924:14591, folded 907:10793
 // Behaviour: js/home/hero.js. --u = 1 px of the 1920 × 1025 design. The whole hero is built on it, so every desktop size
 // shows the proportions of 1920; it also shrinks on low windows, because the hero is pinned and has to fit the screen.
@@ -72,8 +74,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  @media (hover: hover) {
-    .site-header__avatar:hover {
+  .site-header__avatar {
+    @include hover {
       background: #000;
 
       .site-header__avatar-icon {
@@ -227,9 +229,9 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    height: calc(var(--u) * 80);
+    height: calc(var(--u) * 74);
     box-sizing: border-box;
-    padding: calc(var(--u) * 32) calc(var(--u) * 24) calc(var(--u) * 16) calc(var(--u) * 17);
+    padding: calc(var(--u) * 26) calc(var(--u) * 24) calc(var(--u) * 16) calc(var(--u) * 17); // the text stands as high as the label row of zone 3
   }
 
   &__rank-label {
@@ -273,8 +275,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       transition: opacity 0.25s;
     }
 
-    @media (hover: hover) {
-      &:hover img {
+    @include hover {
+      img {
         opacity: 0.5;
       }
     }
@@ -282,7 +284,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   &__fold-btn {
     position: absolute;
-    top: calc(var(--u) * 32);
+    top: calc(var(--u) * 26);
     right: calc(var(--u) * 24);
 
     img {
@@ -394,10 +396,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     box-sizing: border-box;
     transition: background-color 0.2s;
 
-    @media (hover: hover) {
-      &:hover {
-        background: #ededed;
-      }
+    @include hover {
+      background: #ededed;
     }
 
     &:focus-visible {
@@ -481,13 +481,11 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       background-color 0.35s,
       opacity 0.2s;
 
-    @media (hover: hover) {
-      &:hover {
-        background: #ededed;
+    @include hover {
+      background: #ededed;
 
-        .hero-vote__corner {
-          translate: calc(var(--x) * var(--u) * -10) calc(var(--y) * var(--u) * -10);
-        }
+      .hero-vote__corner {
+        translate: calc(var(--x) * var(--u) * -10) calc(var(--y) * var(--u) * -10);
       }
     }
 
@@ -714,10 +712,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     &[aria-pressed="false"] {
       opacity: 0.3;
 
-      @media (hover: hover) {
-        &:hover {
-          opacity: 1;
-        }
+      @include hover {
+        opacity: 1;
       }
     }
 
@@ -848,8 +844,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       transition: translate 0.35s var(--ease);
     }
 
-    @media (hover: hover) {
-      &:hover img {
+    @include hover {
+      img {
         translate: 0 calc(var(--u) * 4);
       }
     }

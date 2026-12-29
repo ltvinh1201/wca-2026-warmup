@@ -1,3 +1,5 @@
+@use "mixins" as *;
+
 // ── Opening sequence (js/shared/opening.js pageIntro) ──
 // is-intro: hero is playing, nav parked above the screen and about hidden · is-nav-in: nav slides down
 .is-intro {
@@ -192,7 +194,7 @@
     pointer-events: none;
   }
 
-  &__pill:has(.site-header__submit:hover, .site-header__submit:focus-visible) {
+  &__pill:has(.site-header__submit:hover, .site-header__submit.is-held, .site-header__submit:focus-visible) {
     .site-header__count-num {
       color: #fff;
     }
@@ -267,6 +269,7 @@
     }
 
     &:hover::before,
+    &.is-held::before,
     &:focus-visible::before {
       left: calc(-1 * var(--count-w, 0px));
     }
@@ -888,8 +891,8 @@
     transition: background-color 0.2s;
   }
 
-  @media (hover: hover) {
-    &__item:not(.is-active) &__link:hover {
+  &__item:not(.is-active) &__link {
+    @include hover {
       background: #e4e4e4;
     }
   }
@@ -1067,11 +1070,9 @@
       color 0.3s ease;
     -webkit-tap-highlight-color: transparent;
 
-    @media (hover: hover) {
-      &:hover {
-        background: var(--color-wca-black);
-        color: #fff;
-      }
+    @include hover {
+      background: var(--color-wca-black);
+      color: #fff;
     }
 
     &:active {

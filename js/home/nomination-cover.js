@@ -384,18 +384,23 @@ const startCover = (banner) => {
   const SCROLL_AMP = 0.34;
   const SCROLL_DEP = { star: 1, tube: 0.85, face: 0.7, pie: 0.55 };
   let SCR = 0;
-  const onPointerMove = e => {
-    if (e.pointerType !== 'mouse') return;
+  const lookAt = (x, y) => {
     const r = banner.getBoundingClientRect();
-    M.tx = ((e.clientX - r.left) / r.width) * 2 - 1;
-    M.ty = ((e.clientY - r.top) / r.height) * 2 - 1;
+    M.tx = ((x - r.left) / r.width) * 2 - 1;
+    M.ty = ((y - r.top) / r.height) * 2 - 1;
   };
+  const onPointerMove = e => {
+    if (e.pointerType === 'mouse') lookAt(e.clientX, e.clientY);
+  };
+  const onHold = e => lookAt(e.detail.x, e.detail.y); // touch: js/shared/hold.js
   const onPointerLeave = () => {
     M.tx = 0;
     M.ty = 0;
   };
   banner.addEventListener('pointermove', onPointerMove);
   banner.addEventListener('pointerleave', onPointerLeave);
+  banner.addEventListener('holdstart', onHold);
+  banner.addEventListener('holdend', onPointerLeave);
 
   const kick = e => {
     if (K && performance.now() - K.t0 < 1500) return;
@@ -447,6 +452,8 @@ const startCover = (banner) => {
   };
   cta.addEventListener('pointerenter', onCtaEnter);
   cta.addEventListener('pointerleave', onCtaLeave);
+  cta.addEventListener('holdstart', onCtaEnter);
+  cta.addEventListener('holdend', onCtaLeave);
   cta.addEventListener('focus', onCtaFocus);
   cta.addEventListener('blur', onCtaBlur);
 
@@ -1082,9 +1089,13 @@ const startCover = (banner) => {
       if (viewObserver) viewObserver.disconnect();
       banner.removeEventListener('pointermove', onPointerMove);
       banner.removeEventListener('pointerleave', onPointerLeave);
+      banner.removeEventListener('holdstart', onHold);
+      banner.removeEventListener('holdend', onPointerLeave);
       cta.removeEventListener('click', kick);
       cta.removeEventListener('pointerenter', onCtaEnter);
       cta.removeEventListener('pointerleave', onCtaLeave);
+      cta.removeEventListener('holdstart', onCtaEnter);
+      cta.removeEventListener('holdend', onCtaLeave);
       cta.removeEventListener('focus', onCtaFocus);
       cta.removeEventListener('blur', onCtaBlur);
       if (gl) {

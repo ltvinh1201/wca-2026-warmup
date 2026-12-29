@@ -1,3 +1,5 @@
+@use "mixins" as *;
+
 // ── Nominee detail page (detail.html) ── motion: js/detail/detail.js detailPage
 // --u = 1 px of the 1920 × 1010 design; it shrinks on low windows so that a scene always fits on one screen
 // vw must not change when the scrollbar comes back after the opening, otherwise all text jumps by 1%
@@ -373,8 +375,8 @@ html:has(.detail-page) {
       padding: 0 calc(var(--u) * 23.6);
     }
 
-    @media (hover: hover) {
-      &:hover .wca-btn__icon img {
+    @include hover {
+      .wca-btn__icon img {
         transform: scale(1.25);
       }
     }
@@ -511,8 +513,8 @@ html:has(.detail-page) {
       transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.6, 1);
     }
 
-    @media (hover: hover) {
-      &:hover svg {
+    @include hover {
+      svg {
         transform: scale(1.15);
       }
     }
@@ -1105,10 +1107,8 @@ html:has(.detail-page) {
     transition: background-color 0.25s;
     -webkit-tap-highlight-color: transparent;
 
-    @media (hover: hover) {
-      &:hover {
-        background: var(--color-wca-red);
-      }
+    @include hover {
+      background: var(--color-wca-red);
     }
 
     &:focus-visible {
@@ -1131,13 +1131,11 @@ html:has(.detail-page) {
     box-shadow: inset 0 0 0 1px #000;
 
     // secondary to the vote button: it only turns into an outline
-    @media (hover: hover) {
-      &:hover {
-        background: #fff;
+    @include hover {
+      background: #fff;
 
-        img {
-          filter: invert(1);
-        }
+      img {
+        filter: invert(1);
       }
     }
     display: grid;
@@ -1494,10 +1492,8 @@ html:has(.detail-page) {
       line-height: 1.3;
       text-decoration: none;
 
-      @media (hover: hover) {
-        &:hover {
-          text-decoration: underline;
-        }
+      @include hover {
+        text-decoration: underline;
       }
     }
   }

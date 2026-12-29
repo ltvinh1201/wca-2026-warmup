@@ -36,6 +36,7 @@ Trạng thái dùng 3 mức: **đang làm**, **đã duyệt**, **đã bàn giao*
 | Popup gửi đề cử | `assets/html-modules/submit-popup.html` | `scss/_submit-popup.scss` | `js/shared/submit-popup.js` | |
 | Engine vẽ key visual (About) | | | `js/shared/kv-engine.js` | |
 | Chữ nhảy ký tự (khi hover, khi đổi nội dung) | | | `js/shared/scramble.js` | |
+| Giữ tay trên mobile = hover trên desktop | | `scss/_mixins.scss` (`hover`) | `js/shared/hold.js` | |
 | Nút, card, màu, chữ | | `scss/_common.scss`, `_theme.scss`, `_fonts.scss` | `js/shared/button.js`, `card-arrow.js` | |
 
 `js/init.js` ghi rõ trang nào gọi hàm nào (theo `<body data-page="...">`).
