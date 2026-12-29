@@ -305,7 +305,7 @@ export const heroVote = () => {
 
     cards = items.map((item, i) => {
       const el = make("a", "hero-vote__card", { href: item.link, draggable: false, hidden: true });
-      const img = make("img", "", { alt: "", draggable: false, decoding: "async" });
+      const img = make("img", "", { alt: "", draggable: false, decoding: "async", crossOrigin: "anonymous" }); // WebGL needs CORS for a photo CDN
       img.setAttribute("src", item.photo);
       el.append(img);
       el.addEventListener("click", (e) => {
@@ -343,7 +343,12 @@ export const heroVote = () => {
   const loadPhotos = () => {
     const mine = cards;
     return mine.map(({ img }) =>
-      img.decode().catch(() => {}).then(() => {
+      img.decode().catch(() => {
+        // host without CORS headers: load it as a plain picture
+        img.removeAttribute("crossorigin");
+        img.src = img.getAttribute("src");
+        return img.decode().catch(() => {});
+      }).then(() => {
         if (!painter || mine !== cards) return;
         try {
           painter.add(img);

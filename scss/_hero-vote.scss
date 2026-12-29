@@ -401,7 +401,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     [aria-current] & {
       font-family: var(--font-title);
-      letter-spacing: -0.03em;
+      letter-spacing: 0;
     }
 
     @media (hover: hover) {
