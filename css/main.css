@@ -6202,7 +6202,7 @@ html:has(.detail-page) {
   position: absolute;
   bottom: calc(var(--u) * 50);
   left: calc(var(--u) * 50);
-  font-size: calc(var(--u) * 18);
+  font-size: calc(var(--u) * 16);
   text-box: trim-both cap alphabetic;
   will-change: transform;
 }
