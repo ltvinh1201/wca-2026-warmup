@@ -246,12 +246,12 @@ export const detailPage = () => {
     header.classList.toggle("is-on", shown || (progress() < 0.12 && stage.classList.contains("is-in")));
     bar.classList.toggle("is-on", shown);
   };
-  // Parallax of the pictures in the article: css scroll timelines do it (scss: detailParallax); browsers without them get it here
+  // Parallax of the pictures in the article that are not pinned: css scroll timelines do it (scss: detailParallax); browsers without them get it here
   const frames = [...article.querySelectorAll(".detail-article__photo, .detail-article__side, .detail-article__portrait")].filter((el) => !el.closest(".detail-article__row--open") || !el.matches(".detail-article__side"));
   const drawPictures = () => {
     frames.forEach((el) => {
-      const sticky = el.matches(".detail-article__side") && !phone.matches;
-      const box = (sticky ? el.parentElement : el).getBoundingClientRect(); // pinned pictures drift while their text goes by
+      if (el.matches(".detail-article__side") && !phone.matches) return void (el.firstElementChild.style.transform = ""); // pinned: stands still
+      const box = el.getBoundingClientRect();
       if (box.bottom < -100 || box.top > innerHeight + 100) return;
       const at01 = clamp((innerHeight - box.top) / (innerHeight + box.height));
       el.firstElementChild.style.transform = `translate3d(0, ${(at01 * 2 - 1) * 9.6}%, 0)`;
@@ -283,12 +283,11 @@ export const detailPage = () => {
     const share = 1 - t * (mob ? 0.45 : 1 - 0.4346);
     const [vw, vh] = mob ? [w, h * share] : [w * share, h];
     const ratio = openerImg.width / openerImg.height;
-    // size: from "covers the screen" to "covers its part", with a tenth to spare for the parallax
-    const cover = (a, b) => Math.max(b * 1.1, a / ratio);
+    // size: from "covers the screen" to "covers its part"
+    const cover = (a, b) => Math.max(b, a / ratio);
     const tall = cover(w, h) + (cover(mob ? w : w * 0.4346, mob ? h * 0.55 : h) - cover(w, h)) * t;
-    const drift = calm ? 0.5 : clamp((innerHeight - row.top) / (innerHeight + row.height));
     openerSide.style.clipPath = `inset(0 ${w - vw}px ${h - vh}px 0)`;
-    openerImg.style.transform = `translate3d(${(vw - tall * ratio) / 2}px, ${-(tall - vh) * (0.9 - 0.8 * drift)}px, 0) scale(${tall / openerImg.offsetHeight})`;
+    openerImg.style.transform = `translate3d(${(vw - tall * ratio) / 2}px, ${-(tall - vh) / 2}px, 0) scale(${tall / openerImg.offsetHeight})`;
   };
 
   // ── drawing ──

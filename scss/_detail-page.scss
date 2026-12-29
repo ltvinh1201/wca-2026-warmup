@@ -1240,13 +1240,13 @@ html:has(.detail-page) {
     height: 100dvh;
     overflow: hidden;
 
-    // pinned, but the picture inside drifts while the text goes by
+    // pinned pictures stand still, no parallax
     img {
       position: absolute;
-      top: -12%;
+      top: 0;
       left: 0;
       width: 100%;
-      height: 124%;
+      height: 100%;
       object-fit: cover;
       object-position: 50% 30%;
     }
@@ -1444,25 +1444,24 @@ html:has(.detail-page) {
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
       &__photo,
-      &__portrait,
-      &__row:not(&__row--open) {
+      &__portrait {
         view-timeline-name: --picture;
-      }
 
-      &__photo img,
-      &__portrait img,
-      &__row:not(&__row--open) > &__side img {
-        animation: detailParallax linear both;
-        animation-timeline: --picture;
-      }
-
-      @media (max-width: 767px) {
-        &__row:not(&__row--open) {
-          view-timeline-name: none;
+        img {
+          animation: detailParallax linear both;
+          animation-timeline: --picture;
         }
+      }
 
+      // phones: these pictures are not pinned
+      @media (max-width: 767px) {
         &__row:not(&__row--open) > &__side {
           view-timeline-name: --picture;
+
+          img {
+            animation: detailParallax linear both;
+            animation-timeline: --picture;
+          }
         }
       }
     }
@@ -1488,10 +1487,10 @@ html:has(.detail-page) {
 
     img {
       position: absolute;
-      top: -6%;
+      top: 0;
       left: 0;
       width: 100%;
-      height: 112%;
+      height: 100%;
       object-fit: cover;
       object-position: 56% 50%;
     }
@@ -1521,11 +1520,6 @@ html:has(.detail-page) {
         animation: detailPop linear both;
         animation-timeline: --pop;
         animation-range: entry 0% entry 100%;
-
-        img {
-          animation: detailPopDrift linear both;
-          animation-timeline: --pop;
-        }
       }
     }
   }
@@ -1821,16 +1815,6 @@ html:has(.detail-page) {
 
   to {
     transform: none;
-  }
-}
-
-@keyframes detailPopDrift {
-  from {
-    transform: translate3d(0, -5%, 0);
-  }
-
-  to {
-    transform: translate3d(0, 5%, 0);
   }
 }
 
