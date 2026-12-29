@@ -6293,7 +6293,7 @@ html:has(.detail-page) {
 .detail-page__info.is-out .detail-page__word > span, .detail-page__info.is-out .detail-page__mask > * {
   opacity: 0;
   transform: translateY(-150%);
-  transition: transform 0.5s cubic-bezier(0.6, 0, 0.8, 0.3) calc(var(--row, 0) * 0.03s), opacity 0.15s calc(0.35s + var(--row, 0) * 0.03s);
+  transition: transform 0.95s cubic-bezier(0.5, 0, 0.3, 1) calc(var(--row, 0) * 0.1s), opacity 0.3s calc(0.45s + var(--row, 0) * 0.1s);
 }
 .detail-page__category {
   position: relative;
@@ -6318,7 +6318,7 @@ html:has(.detail-page) {
 .is-out .detail-page__category::after {
   transform: scaleX(0);
   transform-origin: 100% 0;
-  transition: transform 0.5s cubic-bezier(0.6, 0, 0.4, 1);
+  transition: transform 1.1s cubic-bezier(0.45, 0.05, 0.2, 1);
 }
 .detail-page__category .detail-page__mask {
   display: flex;

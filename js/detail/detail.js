@@ -323,6 +323,7 @@ export const detailPage = () => {
   };
   const focus = Object.fromEntries(["x", "y"].map((axis) => [axis, parseFloat(getComputedStyle(bg).getPropertyValue(`--focus-${axis}`)) / 100 || 0.4]));
   let last = "";
+  let goneTimer = 0;
   const draw = () => {
     drawBars();
     drawOpener();
@@ -382,7 +383,12 @@ export const detailPage = () => {
     panel.style.transform = k ? `scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
     // what cannot be seen any more is not drawn either: every line of the text is a layer of its own
-    info.classList.toggle("is-gone", p > 1.95);
+    const out = info.classList.contains("is-out");
+    if (!out) {
+      clearTimeout(goneTimer);
+      goneTimer = 0;
+      info.classList.remove("is-gone");
+    } else goneTimer ||= setTimeout(() => info.classList.add("is-gone"), 2000); // once the last line has left
     photo.style.visibility = spread < 1 ? "" : "hidden";
 
     // the video keeps its size, the credits slide over it: left half on desktop.
