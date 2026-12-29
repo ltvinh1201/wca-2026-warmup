@@ -13,10 +13,10 @@ import { onPageScroll } from "../shared/util.js";
 //   0   → 1.6  AUTO  everything but the photo leaves, then the coloured block pushes the photo to the left and its lines
 //                    rise out of their masks from top to bottom (phones: the block comes from below)
 //   2.3 →            the lines leave
-//   2.5 → 3.4        the coloured block spreads over the whole screen
-//   3.6 → 5.1        that screen shrinks into the top left corner while the video grows out of the bottom right one
-//   5.5 → 6.5  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
-//   6.8 → 7.8        nothing moves here any more, the article slides over it (phones: 5.5 → 6.5)
+//   2.6 → 4.1        the coloured block spreads over the whole screen while that screen already shrinks into the top left corner
+//                    and the video grows out of the bottom right one
+//   4.5 → 5.5  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
+//   5.8 → 6.8        nothing moves here any more, the article slides over it (phones: 4.5 → 5.5)
 // AUTO: the first bit of scrolling is enough, the rest plays by itself (and back again when scrolling up).
 export const detailPage = () => {
   const track = document.querySelector(".detail-page__track");
@@ -28,7 +28,7 @@ export const detailPage = () => {
   const stage = $("stage");
   const panel = $("panel");
   const photo = $("photo");
-  const [logo, slogan, awards, shade, bg, info, title, flood] = ["logo", "slogan", "awards", "shade", "bg", "info", "title", "flood"].map($);
+  const [slogan, awards, shade, bg, info, title, flood] = ["slogan", "awards", "shade", "bg", "info", "title", "flood"].map($);
   const hint = $("hint--first");
   const box = $("video");
   const video = box.querySelector("video");
@@ -79,14 +79,14 @@ export const detailPage = () => {
         prevent: (el) => !!el.closest?.(".site-menu, .fancybox__container, .fancybox__dialog")
       });
   // one screen of scrolling; does not change when the address bar of a phone comes and goes
-  const steps = () => (phone.matches ? 7.5 : 8.8); // height of the track in screens (scss: --steps); the article lies over the last one
+  const steps = () => (phone.matches ? 6.5 : 7.8); // height of the track in screens (scss: --steps); the article lies over the last one
   const screenStep = () => track.offsetHeight / steps();
   const progress = () => Math.max(0, -track.getBoundingClientRect().top / screenStep());
 
   // ── the two passages that play by themselves ──
   const AUTO = [
     { from: 0, to: 1.6, time: 2.1 },
-    { from: 5.5, to: 6.5, time: 1.3 }
+    { from: 4.5, to: 5.5, time: 1.3 }
   ];
   let playing = false; // an automatic passage is running
   let touching = false;
@@ -299,13 +299,13 @@ export const detailPage = () => {
     const seg = (a, b) => clamp((p - a) / (b - a));
 
     const mob = phone.matches;
-    // scene 1 leaves the way it stands: logo, slogan and the big rows to the left
+    // scene 1 leaves the way it stands: slogan and the big rows to the left
     const leave = smooth(seg(0, 0.75));
     const out = -leave * width * 0.75;
-    [logo, slogan, awards].forEach((el) => (el.style.transform = `translate3d(${out}px, 0, 0)`));
+    [slogan, awards].forEach((el) => (el.style.transform = `translate3d(${out}px, 0, 0)`));
     const shut = smooth(seg(0, 0.4)); // the hint closes the way it opened: covered from right to left
     hint.style.clipPath = shut ? `inset(-0.7em ${shut * 104 - 4}% -0.45em -0.3em)` : "";
-    [logo, slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
+    [slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
     show(shade, 1 - leave);
 
     // scene 2: the block pushes, the photo gives way until it fills what is left; the face stays in the middle of its part
@@ -319,7 +319,7 @@ export const detailPage = () => {
     const x = fit(pic.x, pic.w, room.w, focus.x * width);
     const y = fit(pic.y, pic.h, room.h, focus.y * height, mob ? 0.6 : 0.47);
     // scene 3: the colour goes on until it covers everything, the photo keeps giving way
-    const spread = smooth(seg(2.5, 3.4));
+    const spread = smooth(seg(2.6, 3.7));
     const [gx, gy] = mob ? [0, -spread * room.h * 0.5] : [-spread * room.w * 0.5, 0];
     bg.style.transform = push ? `translate3d(${x * push + gx}px, ${y * push + gy}px, 0) scale(${1 + (size - 1) * push})` : "";
     flood.style.visibility = spread ? "visible" : "hidden";
@@ -330,13 +330,13 @@ export const detailPage = () => {
     if (p > 2.3) info.classList.add("is-out");
     else if (p < 2.2) info.classList.remove("is-out");
 
-    const k = seg(3.6, 5.1); // share of the screen that belongs to the video
+    const k = seg(2.6, 4.1); // share of the screen that belongs to the video
     panel.style.transform = k ? `scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
 
     // the video keeps its size, the credits push its edge aside: left half on desktop.
     // Phones: the 16:9 video on top and the credits under it are one sheet that grows; the names run in once it is full
-    const c = mob ? 0 : seg(5.5, 6.5);
+    const c = mob ? 0 : seg(4.5, 5.5);
     const film = mob ? (width * 9) / 16 : height;
     const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;

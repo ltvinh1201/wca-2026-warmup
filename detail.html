@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "8556b8054b";
+      window.WCA_VERSION = "bc8a93fa77";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=8556b8054b" />
-    <script type="module" src="js/importHtml.js?v=8556b8054b"></script>
+    <link rel="stylesheet" href="css/main.css?v=bc8a93fa77" />
+    <script type="module" src="js/importHtml.js?v=bc8a93fa77"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -141,10 +141,6 @@
                 </div>
               </div>
             </div>
-
-            <a class="detail-page__logo" href="home.html" title="WeChoice Awards 2026"
-              ><img src="skin/logo-wca26-white.svg" width="476" height="78" alt="WeChoice Awards 2026"
-            /></a>
           </div>
 
           <!-- scenes 3–4: opens out of the bottom right corner -->
@@ -289,7 +285,7 @@
           </div>
           </div>
         </div>
-        <blockquote class="detail-article__banner">
+        <blockquote class="detail-article__banner detail-article__banner--dark">
           <p>Nghe ông kể, mọi việc dường như hết sức bình thường. Nhưng khi nghĩ về một đứa trẻ sinh ra giữa những năm tháng chiến tranh, mất cha khi mới mười hai tuổi, tự tìm cách kiếm tiền đi học, rồi lớn lên và dành hàng chục năm theo đuổi một công việc mà chưa biết kết quả cuối cùng sẽ ra sao, tôi thấy đó là một câu chuyện không hề giản đơn.</p>
           <footer><span>Wechoice<br />awards 2026</span><span>Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</span></footer>
         </blockquote>
@@ -384,10 +380,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=8556b8054b"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=8556b8054b"></script>
-    <script src="js/swiper-bundle.min.js?v=8556b8054b"></script>
-    <script src="js/fancybox.umd.js?v=8556b8054b"></script>
-    <script type="module" src="js/init-dist.js?v=8556b8054b"></script>
+    <script src="js/loader.js?v=bc8a93fa77"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=bc8a93fa77"></script>
+    <script src="js/swiper-bundle.min.js?v=bc8a93fa77"></script>
+    <script src="js/fancybox.umd.js?v=bc8a93fa77"></script>
+    <script type="module" src="js/init-dist.js?v=bc8a93fa77"></script>
   </body>
 </html>
