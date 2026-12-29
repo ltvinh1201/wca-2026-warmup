@@ -152,13 +152,9 @@
       }
     }
 
+    // left out on phones on request
     &__votes {
-      font-size: calc(var(--m) * 13);
-
-      img {
-        width: calc(var(--m) * 18);
-        height: calc(var(--m) * 18);
-      }
+      display: none;
     }
   }
 }

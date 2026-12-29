@@ -7615,11 +7615,7 @@ html.lenis body {
     padding-right: calc(var(--m) * 6);
   }
   .detail-others__votes {
-    font-size: calc(var(--m) * 13);
-  }
-  .detail-others__votes img {
-    width: calc(var(--m) * 18);
-    height: calc(var(--m) * 18);
+    display: none;
   }
 }
 
