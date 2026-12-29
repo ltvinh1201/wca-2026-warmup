@@ -16,7 +16,7 @@ import { countdown } from "./shared/countdown.js";
 import { categorySelect } from "./shared/submit-popup.js";
 import { pageIntro, landOnSection } from "./shared/opening.js";
 // one page only
-import { heroKv } from "./home/hero.js";
+import { heroVote } from "./home/hero.js";
 import { nominationCover } from "./home/nomination-cover.js";
 import { nominationFilter, nominationMore } from "./home/nominations.js";
 import { aboutPage } from "./about/about.js";
@@ -27,7 +27,7 @@ const COMMON_INITIALIZERS = [voteHeader, fancyboxPopup, siteMenu, wcaButton, scr
 
 // Page-specific initializers
 const PAGE_INITIALIZERS = {
-  home: [pageIntro, heroKv, nominationCover, nominationFilter, nominationMore, landOnSection],
+  home: [pageIntro, heroVote, nominationCover, nominationFilter, nominationMore, landOnSection],
   about: [pageIntro, aboutPage],
   detail: [detailPage]
 };

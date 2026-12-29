@@ -3,7 +3,9 @@
  */
 
 // ── CTA button (.wca-btn): arrow flies out and back in on hover / keyboard focus ──
-const FLY_BTN = ".wca-btn, .about-page__choice";
+// .hero-vote__all: same flight for its four corners, each in its own direction (scss/_hero-vote.scss)
+const FLY_BTN = ".wca-btn, .about-page__choice, .hero-vote__all";
+const FLY_ICON = ".wca-btn__icon img, .about-page__choice-icon img, .hero-vote__corner";
 let isWcaBtnBound = false;
 
 /**
@@ -17,11 +19,10 @@ export const wcaButton = () => {
 
   const fly = (btn) => {
     if (btn.disabled) return;
-    const arrow = btn.querySelector(".wca-btn__icon img, .about-page__choice-icon img");
-    if (!arrow) return;
-    arrow.classList.remove("fly");
-    void arrow.offsetWidth;
-    arrow.classList.add("fly");
+    const icons = btn.querySelectorAll(FLY_ICON);
+    icons.forEach((icon) => icon.classList.remove("fly"));
+    void btn.offsetWidth;
+    icons.forEach((icon) => icon.classList.add("fly"));
   };
 
   document.addEventListener("pointerover", (e) => {

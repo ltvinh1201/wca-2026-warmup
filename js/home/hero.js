@@ -1,164 +1,526 @@
 /**
- * hero.js — Home: animated hero.
+ * hero.js — Home: hero of the voting stage (Figma 907:8018, category list 907:10488, ranking folded 907:10793).
+ *
+ * The hero stays pinned under the nav while the page scrolls through the nominees (--step of scrolling each).
+ * `at` = position in the list (0 = first nominee), follows the scroll softly. A card sits at slot = its index − at:
+ *   slot 0 = zone 2 (active) · 1…4 = the staircase in zone 3 · 5 = waiting off the right edge · −1 = gone to the left, under zone 1
  */
+import { heroDone, loader } from "../shared/intro-state.js";
+import { LEAVE_HERO, scrollToTop, sectionTop } from "../shared/menu.js";
+import { onPageScroll, pageScrollY } from "../shared/util.js";
+import { cardPainter } from "./hero-cards.js";
+import { CATEGORIES, nomineesOf } from "./nominees.js";
 
-import { heroDone, introStep, loader } from "../shared/intro-state.js";
-import { HERO_KV, LIT_RANK } from "../shared/kv-engine.js";
-import { nextFrame, onPageScroll, pageScrollY } from "../shared/util.js";
+const FOLLOW = 6.5; // how quickly the cards catch up with the scroll (1/s)
+const TOP_SPEED = 16; // cards per second at most, for jumps across the list
+const BEND = { amount: 0.13, spring: 130, damping: 13 }; // softness: bend per card/s, and the spring that lets it settle
+const DRAG = { side: 0.2, corner: 0.17 }; // how far (in slots) the right side / the top and bottom corners trail behind
+const RUN_IN = 4.6; // slots the cards travel when a list opens
+const SNAP_AFTER = 160; // ms without scrolling
 
-/**
- * Hero KV: WebGL2 artwork canvas for `.hero-news` (markup lives in the page, JS only enhances it).
- * Data attributes on `.hero-news`: data-kv-src (default "https://event.mediacdn.vn/wca/2026/warmup/skin/hero-kv/kv.json").
- * Idempotent: safe to call more than once.
- */
+// Figma, 960 × 943 zone: width, centre x, centre y measured from the bottom. The last two wait outside the frame.
+const STAIRS = [
+  [480, 240, 116.5],
+  [360, 487, 259.65],
+  [260, 682, 402.8],
+  [200, 860, 576.2],
+  [150, 1045, 730],
+  [110, 1190, 850]
+];
+// Phones: shares of the screen width, x from the right edge of the active photo
+const STAIRS_MOBILE = [
+  [0.3, 0, 0.1875],
+  [0.22, 0.14, 0.4],
+  [0.155, 0.205, 0.58],
+  [0.11, 0.25, 0.715],
+  [0.08, 0.4, 0.8],
+  [0.06, 0.52, 0.86]
+];
 
-export const heroKv = () => {
-  const hero = document.querySelector(".hero-news");
-  const cv = hero?.querySelector(".hero-news__canvas");
-  if (!cv || hero.dataset.ready === "true") return;
+const two = (n) => String(n).padStart(2, "0");
+const short = (n) => (n < 1000 ? String(n) : `${+(n / 1000).toFixed(1)}k`);
+const make = (tag, className, props = {}) => Object.assign(document.createElement(tag), { className, ...props });
+
+export const heroVote = () => {
+  const hero = document.querySelector(".hero-vote");
+  if (!hero || hero.dataset.ready) return;
   hero.dataset.ready = "true";
 
-  const { Engine, KW, KH, about, mul, makeMotion, GROUPS, G_OF } = HERO_KV;
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const $ = (name) => hero.querySelector(`.hero-vote__${name}`);
+  const stage = $("stage");
+  const photo = $("photo");
+  const cardList = $("cards");
+  const rankList = $("rank-list");
+  const text = $("text");
+  const title = $("title");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const narrow = matchMedia("(max-width: 767px), (max-width: 1199px) and (orientation: portrait)");
 
-  const P = { T: 12, flow: 'swing', fly: 1,
-    bgFlow: 1, bgWave: 1, hill: 1, hillFlow: 1, egg: 1, sun: 1, str: 1, wFan: 1, wSweep: 1, wFlow: 1, wDoor: 1, cone: 1, coneSpin: 1, chain: 1, chainFlip: true, chainFlow: 1,
-    ball: 1, ballFlow: 1, star: 1, starTurn: 1, fire: 1, fireFlow: 2, stem: 1, stemFlow: 1, pill: 1, pillFlow: 1,
-    grain: .75, cell: 1.1, gfps: 12, con: 1, sat: 1, bri: 0, dep: 1, coverLogo: 0, hide: {}, pal: null };
+  let items = [];
+  let cards = []; // { el, img }
+  let rows = [];
+  let active = -1;
+  let painter = null;
 
-  // ---------- bố cục: 8 ô của artwork (cột + hàng×4) xếp lại theo tỉ lệ khung
-  const CW = KW / 4, CH = KH / 2, CENTER = 8; // ô 8 = nền phụ nằm sau chữ W khi xếp 3×3 (dùng lại hình của ô 1)
-  const LAYOUTS = {
-    wide:   { c: 4, r: 2, g: [0,1,2,3, 4,5,6,7],            w: 1,    frac: .92, logo: .456 }, // logo: bề rộng cụm logo / khung chữ W
-    square: { c: 3, r: 3, g: [0,1,2, 4,CENTER,3, 5,6,7],    w: 1.36, frac: .8,  logo: .47 },
-    tall:   { c: 2, r: 4, g: [0,1, 4,5, 2,3, 6,7],          w: 1.24, frac: .78, logo: .5 },
-  };
-  const WB = [1564, 655, 3316, 2270], WC = [KW/2, 1462]; // khung bao và tâm chữ W
-  const pickLayout = a => Object.entries(LAYOUTS).map(([k, l]) => [Math.abs(Math.log(a / (l.c*CW / (l.r*CH)))), k]).sort((a, b) => a[0]-b[0])[0][1];
-  const target = (w, h) => { const name = pickLayout(w/h), l = LAYOUTS[name], k = Math.max(w / (l.c*CW), h / (l.r*CH));
-    const s = Math.min(l.w, l.frac*w / ((WB[2]-WB[0])*k), .9*h / ((WB[3]-WB[1])*k)), pos = Array(9).fill([0, 0]);
-    l.g.forEach((p, i) => pos[p] = [i % l.c - l.c/2 + .5, Math.floor(i / l.c) - l.r/2 + .5]);
-    return { name, k, s, logo: l.logo, pos }; };
+  // ── geometry ──
+  let slots = [];
+  let tangents = [];
+  let stageH = 0;
+  const KEYS = ["x", "y", "w", "h"];
 
-  let E, mot, cur, from, goal, t0 = 0, dpr = 1, cap = 3, t = 0, last = 0, playing = !still.matches, need = true, bakeT = 0, visible = true, rafId = 0, clipTop = 0;
-  // ---------- màn mở đầu (giây): đen tuyền → từng ô sáng lần lượt theo vòng kim đồng hồ quanh chữ W → chữ W → logo
-  const IN = { soft: .3, start: .3, step: .22, tile: 2.1, w: 2.3, wd: 1.5, w2: .6, logo: 3.1, ld: .9, get end() { return Math.max(this.start + 7*this.step + this.tile, this.w + this.w2 + this.wd) + .05; } };
-  let it = still.matches ? IN.end : 0;
-  const smooth = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3-2*x); };
-  const seg = (a, d) => smooth((it-a)/d);
-  const order = pos => { const g = i => Math.atan2(pos[i][1], pos[i][0]), a = [0,1,2,3,4,5,6,7].map(i => [(g(i) - g(0) + Math.PI*2 + .01) % (Math.PI*2), i]).sort((p, q) => p[0]-q[0]), o = Array(9).fill(8); a.forEach((p, n) => o[p[1]] = n); return o; };
-  const WL = '3371a', WR = '3371b', LEFT = ['3373','3376','3377','3378'], mix = (a, b, f) => a + (b-a)*f, ease = x => 1 - Math.pow(1-x, 4);
-
-  // ---------- parallax: mỗi lớp một độ sâu; hình gần lệch nhiều và ngược hướng con trỏ, gradient nền lệch nhẹ cùng hướng
-  const PAR = { amt: 1, amp: 75, bg: .07, w: 1.15, w2: 3, gap: 0, logo: 1.6 }; // w2: hai cánh chữ W trôi ngược nhau bao nhiêu · gap: khoảng tách cố định giữa hai cánh
-  G_OF[WL] = G_OF[WR] = 'w';
-  const DEPTH = { str: .25, sun: .2, ball: .5, fire: .6, cone: .75, chain: .75, pill: .9, star: 1 };
-  const TIP = ['4473','3469','3473','3470'], rnd = id => (parseInt(id) * .6180339) % 1; // sao đầu pháo hoa đi cùng pháo hoa
-  const depth = id => id === '3471' ? 0 : TIP.includes(id.slice(0, 4)) ? DEPTH.fire : id === '3353' || id === '3356' ? .4 : (DEPTH[G_OF[id]] || 0) * (G_OF[id] === 'star' || G_OF[id] === 'pill' ? .8 + .4*rnd(id) : 1);
-  const par = { x: 0, y: 0, tx: 0, ty: 0, s: 0, ts: 0, b0: null, free: matchMedia('(hover: none)').matches };
-  // parallax khi cuộn, càng xa càng chậm (tỉ lệ so với tốc độ cuộn của trang):
-  //   UI trước (hình rời: sao, nón, chuỗi, bóng, viên) ≥ 1× · logo W 0.82× · nền 0.65×
-  // LAG = phần chậm lại so với trang; RISE = hình rời gần nhất trôi nhanh hơn trang bao nhiêu.
-  const SCROLL = { bgLag: .35, logoLag: .18, rise: .12 };
-  // Mobile: parallax chỉ có ở nền và logo W; hình rời giữ nguyên chuyển động riêng và đi cùng nền.
-  const phone = matchMedia('(max-width: 767px)');
-  const FRONT = new Set(['star', 'cone', 'chain', 'ball', 'pill']);
-  const scrollAim = () => { par.ts = still.matches ? 0 : Math.max(0, Math.min(1, pageScrollY() / (hero.offsetHeight || 1))); need = true; };
-  onPageScroll(scrollAim);
-  const parStep = sec => { if (still.matches || !PAR.amt || !playing) return;
-    if (par.free) { par.tx = .55*Math.sin(performance.now()/3400); par.ty = .55*Math.sin(performance.now()/4700 + 1); } // máy cảm ứng chưa có tín hiệu: tự trôi chậm
-    const f = 1 - Math.exp(-sec*3.2); par.x += (par.tx-par.x)*f; par.y += (par.ty-par.y)*f; };
-  const clamp1 = v => Math.max(-1, Math.min(1, v)), aim = (x, y) => { par.free = false; par.tx = clamp1(x); par.ty = clamp1(y); };
-  addEventListener('pointermove', e => aim(e.clientX/innerWidth*2 - 1, e.clientY/innerHeight*2 - 1), { passive: true });
-  document.addEventListener('pointerleave', () => { par.tx = par.ty = 0; });
-  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType !== 'mouse') par.free = !par.b0; });
-  addEventListener('deviceorientation', e => { if (e.gamma == null || e.beta == null) return; // nghiêng máy: tư thế cầm quen dần thành mốc giữa
-    const b = par.b0 ??= [e.gamma, e.beta]; b[0] += (e.gamma-b[0])*.004; b[1] += (e.beta-b[1])*.004; const land = innerWidth > innerHeight; aim((land ? e.beta-b[1] : e.gamma-b[0])/18, (land ? -(e.gamma-b[0]) : e.beta-b[1])/18); });
-  const withPar = (M, S) => { const X = par.x*PAR.amt, Y = par.y*PAR.amt; // S: quãng trôi khi cuộn, đơn vị artwork
-    if (Math.abs(X) + Math.abs(Y) + Math.abs(S) < 1e-4) return M;
-    return id => { const m = M(id), d = depth(id); if (G_OF[id] === 'bg') { const k = PAR.bg*(.5 + rnd(id)); return { ...m, gp: [X*k, Y*k] }; } if (!d) return m;
-      const A = [...(m && m.A || [1,0,0, 0,1,0])]; A[2] -= X*PAR.amp*d; if (G_OF[id] !== 'stem') A[5] -= Y*PAR.amp*d; if (FRONT.has(G_OF[id]) && !TIP.includes(id.slice(0, 4))) A[5] -= S*(SCROLL.bgLag + SCROLL.rise*d); return { ...m, A }; }; };
-
-  // chữ W vốn là hai cánh quạt giống nhau ghép lại: tách thành hai lớp để sáng và trôi riêng
-  const splitW = eng => { for (const k of ['ops', 'opsFly']) eng[k] = eng[k].flatMap(o => o.k !== 'comp' || o.n.id !== '3371' ? [o] : [[WL, 1], [WR, 0]].map(([id, l]) => ({ ...o, n: { ...o.n, id }, list: o.list.filter(q => LEFT.includes(q.L.id) == l) }))); };
-  const layout = (now = performance.now(), first, keepTs) => {
-    const w = hero.clientWidth, h = hero.clientHeight, g = target(w, h);
-    // tối đa ~5,2 triệu điểm ảnh để máy yếu không bị nóng
-    dpr = Math.min(devicePixelRatio || 1, cap, Math.sqrt(5.2e6 / (w*h)));
-    const W = Math.round(w*dpr), H = Math.round(h*dpr), ts = g.k*dpr*Math.max(1, g.s)*1.05;
-    if (goal && goal.name !== g.name && playing) { from = cur; t0 = now; } else if (!goal || goal.name !== g.name) from = null;
-    goal = g; clearTimeout(bakeT);
-    if (first) E.resize(W, H, [0, 0, KW, KH], ts);
-    else { E.resize(W, H, [0, 0, KW, KH], E.ts); if (!keepTs) bakeT = setTimeout(() => { E.resize(W, H, [0, 0, KW, KH], ts); need = true; }, 180); }
-    need = true;
-  };
-  const draw = now => {
-    const W = cv.width, H = cv.height; let f = 1;
-    if (from) { f = Math.min(1, (now-t0) / 900); if (f >= 1) from = null; }
-    if (from) { const e = ease(f); cur = { name: goal.name, k: mix(from.k, goal.k, e), s: mix(from.s, goal.s, e), logo: mix(from.logo, goal.logo, e), pos: goal.pos.map((q, i) => [mix(from.pos[i][0], q[0], e), mix(from.pos[i][1], q[1], e)]) }; } else cur = goal;
-    const lag = Math.min(par.s*SCROLL.bgLag, par.ts)*H; // nền tụt lại phía sau; không vượt quãng đã cuộn nên mép trên không hở
-    // vài trình duyệt trong app cho thấy cả vùng phía trên nav: cắt bỏ dải trống ở đỉnh canvas để lộ nền trắng thay vì đen
-    const gap = Math.ceil(lag/dpr); if (gap !== clipTop) { clipTop = gap; cv.style.clipPath = gap ? `inset(${gap}px 0 0)` : ''; }
-    const k = cur.k*dpr, tiles = [], ord = order(goal.pos), lin = x => Math.min(1, Math.max(0, x)), on = it < IN.end,
-      pack = p => p < 1 ? [p, Math.min(1, p*5), 1] : null, // [sáng lúc mở trang, gradient tối, độ sáng chung]
-      litW = n => pack(on ? seg(IN.w + n*IN.w2, IN.wd) : 1), // n: 0 cánh trái sáng trước, 1 cánh phải sáng sau
-      tileLit = i => { const a = on ? lin((it-IN.start-ord[i]*IN.step)/IN.tile) : 1; if (a >= 1) return null;
-        return id => pack(smooth((a - (1-IN.soft)*(LIT_RANK[id] ?? .5))/IN.soft)); };
-    for (const i of [8,0,1,2,3,4,5,6,7]) {
-      if (i === CENTER && !from && cur.name !== 'square') continue;
-      const p = i === CENTER ? 1 : i, wx = p%4*CW, wy = (p>>2)*CH, X = W/2 + (cur.pos[i][0]-.5)*CW*k, Y = H/2 + (cur.pos[i][1]-.5)*CH*k + lag;
-      const x0 = Math.max(0, Math.round(X)), x1 = Math.min(W, Math.round(X+CW*k)); let y0 = Math.max(0, Math.round(Y)), y1 = Math.min(H, Math.round(Y+CH*k)); if (x1 <= x0 || y1 <= y0) continue;
-      const view = [wx - X/k, wy - Y/k, W/k, H/k];
-      tiles.push({ view, panel: p, box: [x0, y0, x1-x0, y1-y0], world: [view[0]+x0/k, view[1]+y0/k, view[0]+x1/k, view[1]+y1/k], lit: tileLit(i) });
+  const measure = () => {
+    const s = stage.getBoundingClientRect();
+    const p = photo.getBoundingClientRect();
+    const box = { x: p.left - s.left, y: p.top - s.top, w: p.width, h: p.height };
+    const right = box.x + box.w;
+    if (narrow.matches) {
+      const k = Math.min(1, box.h / (0.8 * s.width));
+      slots = STAIRS_MOBILE.map(([w, x, cy]) => {
+        const size = w * k * s.width;
+        return { x: right + x * s.width, y: box.y + box.h - cy * k * s.width - size * 0.625, w: size, h: size * 1.25 };
+      });
+    } else {
+      // scaled with the frame; what is left of the width is shared out, so the first card keeps to the left edge and the fourth to the right
+      const zone = s.width - right;
+      const k = Math.min(s.height / 943, (zone / 960) * 1.2);
+      slots = STAIRS.map(([w, cx, cy], i) => ({
+        x: Math.max(right + (cx - w / 2) * k + ((zone - 960 * k) * i) / 3, i > 3 ? s.width + 4 : 0), // the waiting ones stay outside
+        y: s.height - cy * k - w * 0.625 * k,
+        w: w * k,
+        h: w * 1.25 * k
+      }));
     }
-    const ks = k*cur.s, px = -par.x*PAR.amt*PAR.amp, py = -par.y*PAR.amt*PAR.amp, lift = -par.s*SCROLL.logoLag*H/ks, wx = px*PAR.w*k/ks, wy = py*PAR.w*k/ks;
-    E.renderTiles({ grade: [P.con, P.sat, P.bri, P.dep], grain: P.grain, cell: cv.clientWidth < 700 ? 1 : Math.max(1, P.cell*dpr*.65), seed: P.gfps ? Math.floor(t*Math.round(P.T*P.gfps) + 1e-6) : 0, sgn: -1, bg: [0, 0, 0], hide: id => P.hide[G_OF[id]], still: id => G_OF[id] === 'bg', motion: withPar(mot(t), phone.matches ? 0 : par.s*H/k), fly: P.fly > 0, inst: id => mot.offsets(t, id) },
-      tiles, [[WL, 0, -.6], [WR, 1, 1]].map(([id, n, d]) => ({ ids: new Set([id]), lit: litW(n), view: [WC[0] - W/2/ks - wx - px*PAR.w2*d - (n - .5)*PAR.gap, WC[1] - H/2/ks - wy - py*PAR.w2*d + lift, W/ks, H/ks] })));
+    slots.unshift(box);
+    tangents = slots.map((slot, i) => {
+      const next = slots[i + 1] || slot;
+      const before = slots[i - 1] || slot;
+      return Object.fromEntries(KEYS.map((key) => [key, i ? (next[key] - before[key]) / 2 : 0]));
+    });
+    tangents[0].x = tangents[1].x; // no kink where a card passes the active place
+    if (s.width !== measure.w || s.height !== measure.h) painter?.resize((measure.w = s.width), (measure.h = s.height));
+    stageH = s.height;
   };
-  // đo tốc độ thật, chậm thì hạ độ nét một nấc rồi đo lại: có nhanh lên thì giữ, không thì trả lại độ nét và thôi hẳn
-  let n = 0, sum = 0, old = null, locked = false;
-  const pace = ms => { if (from || it < IN.end || ms > 250 || locked) return; n++; sum += ms; if (n < 60) return; const avg = sum/n, low = Math.min(devicePixelRatio || 1, 1.5); n = sum = 0;
-    if (old && avg > old[0]*.85) { cap = old[1]; locked = true; layout(undefined, false, true); return; }
-    old = null; if (avg > 21 && dpr > low + .01) { old = [avg, dpr]; cap = Math.max(low, dpr*.7); layout(undefined, false, true); } };
-  const frame = now => {
-    rafId = requestAnimationFrame(frame); const ms = now - last; last = now;
-    if (playing) { t = (t + Math.min(100, ms)/1000/P.T) % 1; pace(ms); }
-    parStep(Math.min(60, ms)/1000);
-    { const ds = par.ts - par.s; if (Math.abs(ds) > 1e-3) { par.s += ds*(1 - Math.exp(-Math.min(60, ms)/1000*14)); need = true; } }
-    if (it < IN.end) { it += introStep(it, Math.min(34, ms)/1000); need = true; if (it >= IN.end) heroDone(); } // máy khựng thì chậm lại chứ không nhảy cóc
-    if (playing || from || need) { need = false; draw(now); }
-  };
-  // hero ra khỏi viewport (hoặc tab bị ẩn) → huỷ vòng rAF; quay lại thì chạy tiếp từ đúng nhịp cũ
-  const sync = () => {
-    if (visible && !document.hidden) { if (!rafId) { need = true; rafId = requestAnimationFrame(x => { last = x; frame(x); }); } }
-    else if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-  };
-  const setPlay = v => { playing = v; n = sum = 0; need = true; };
 
-  (async () => {
-    try {
-      const res = await fetch(hero.dataset.kvSrc || "https://event.mediacdn.vn/wca/2026/warmup/skin/hero-kv/kv.json");
-      if (!res.ok) throw Error(`hero-kv: ${res.status}`);
-      const { data, params = {} } = await res.json(), { web = {}, ...tuned } = params; loader.step('data');
-      Object.assign(P, tuned);
-      for (const [o, k] of [[IN, 'in'], [PAR, 'par']]) for (const key in web[k] || {}) if (key in o && key !== 'end') o[key] = web[k][key]; // thông số đã chốt từ bảng chỉnh
-      if (P.pal) data.R = P.pal;
-      // logo texture is unused (hidden), so a blank canvas stands in for the logo image
-      const program = await Engine.prepare(cv); await nextFrame();
-      E = new Engine(cv, data, document.createElement("canvas"), false, { program }); await nextFrame();
-      splitW(E); GROUPS.bg[1].forEach(i => E.leaves[i].bleed = 2.5);
-      for (const o of E.ops) if (o.k === 'comp' && (o.n.id === WL || o.n.id === WR)) o.list.forEach(q => q.L.bleed = 2); // vá khe hở giữa các mảnh chữ W
-      for (const o of E.ops) if (o.k === 'comp' && G_OF[o.n.id] === 'hill') o.list.forEach(q => { if (q.L.bb[3] > o.n.bb[3] - 8) q.L.bleed = 4; }); // chân đồi phủ kín mép ô
-      mot = makeMotion(E, P);
-      { const w = hero.clientWidth, h = hero.clientHeight, g = target(w, h); await E.warm(g.k*Math.min(devicePixelRatio || 1, cap, Math.sqrt(5.2e6 / (w*h)))*Math.max(1, g.s)*1.05); }
-      layout(0, true); draw(0); setPlay(playing); hero.classList.add('is-on'); if (it >= IN.end) heroDone();
-      await new Promise(x => setTimeout(x, 120)); loader.step('art'); await loader.full; // khung đầu tiên đen tuyền, khớp với vạch đen của preloader
-      it = Math.max(it, .3); sync();
-      new ResizeObserver(() => layout()).observe(hero);
-      new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(hero);
-      document.addEventListener("visibilitychange", sync);
-      still.onchange = () => setPlay(!still.matches);
-      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); hero.classList.remove('is-on'); hero.classList.add('is-nogl'); });
-    } catch (e) { console.error(e); hero.classList.add('is-nogl'); loader.step('data'); loader.step('art'); await loader.full; setTimeout(heroDone, 1900); }
-  })();
+  // box at a (fractional) slot: a smooth curve through all places
+  const boxAt = (d) => {
+    if (d < 0) {
+      const next = boxAt(d + 1); // pushed out by the card that takes over
+      return { x: next.x - slots[0].w, y: slots[0].y, w: slots[0].w, h: slots[0].h };
+    }
+    const i = Math.min(slots.length - 2, Math.floor(d));
+    const t = Math.min(1, d - i);
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const box = {};
+    for (const key of KEYS) {
+      box[key] =
+        slots[i][key] * (2 * t3 - 3 * t2 + 1) + tangents[i][key] * (t3 - 2 * t2 + t) + slots[i + 1][key] * (3 * t2 - 2 * t3) + tangents[i + 1][key] * (t3 - t2);
+    }
+    return box;
+  };
+
+  // ── motion ──
+  let at = 0;
+  let goal = 0;
+  let runIn = 0;
+  let bend = 0;
+  let bendSpeed = 0;
+  let raf = 0;
+  let last = 0;
+  let visible = true;
+  let moving = 0; // until then the layout itself is in transition (zone 1 folding)
+  let frozen = false; // on the way to a section below: the cards stay as they are
+  let touching = false;
+
+  const draw = () => {
+    const n = items.length;
+    const q = at - runIn;
+    const seen = new Set();
+    painter?.clear();
+    for (let k = Math.floor(q) + 6; k >= Math.floor(q); k--) {
+      // the list goes round, so the staircase is never empty at its end
+      if (k < 0 || (k >= n && n < 7)) continue;
+      const d = k - q;
+      if (d <= -1 || d > 5) continue;
+      const i = k % n;
+      const card = cards[i];
+      const box = boxAt(d);
+      seen.add(i);
+      if (painter) {
+        painter.card(items[i].photo, box.w / box.h, (u, v) =>
+          bend ? boxAt(Math.max(-0.999, Math.min(slots.length - 1, d + bend * ((u - 0.5) * DRAG.side + ((2 * v - 1) ** 2 - 0.4) * DRAG.corner)))) : box
+        );
+      }
+      const { style } = card.el;
+      style.transform = `translate3d(${box.x.toFixed(2)}px, ${box.y.toFixed(2)}px, 0)`;
+      style.width = `${box.w.toFixed(2)}px`;
+      style.height = `${box.h.toFixed(2)}px`;
+      style.zIndex = 10 - Math.ceil(d);
+    }
+    cards.forEach((card, i) => {
+      if (card.el.hidden === seen.has(i)) card.el.hidden = !seen.has(i);
+    });
+    hero.style.setProperty("--done", ((Math.min(Math.max(at, 0), n - 1) + 1) / n).toFixed(4));
+    show(Math.min(n - 1, Math.max(0, Math.round(at))));
+  };
+
+  const frame = (now) => {
+    const sec = Math.min(0.05, (now - last) / 1000) || 0.016;
+    last = now;
+    const from = at - runIn;
+    if (still) at = goal;
+    else {
+      const most = TOP_SPEED * sec;
+      at += Math.max(-most, Math.min(most, (goal - at) * (1 - Math.exp(-FOLLOW * sec))));
+      runIn *= Math.exp(-3.4 * sec);
+      if (Math.abs(goal - at) < 0.0005) at = goal;
+      if (runIn < 0.0005) runIn = 0;
+      const speed = (at - runIn - from) / sec;
+      const pull = Math.max(-1.1, Math.min(1.1, speed * BEND.amount));
+      // small steps keep the spring stable on slow machines
+      for (let i = 0; i < 4; i++) {
+        bendSpeed += ((pull - bend) * BEND.spring - bendSpeed * BEND.damping) * (sec / 4);
+        bend += bendSpeed * (sec / 4);
+      }
+      if (!speed && Math.abs(bend) < 0.002 && Math.abs(bendSpeed) < 0.02) bend = bendSpeed = 0;
+    }
+    if (now < moving) measure();
+    draw();
+    const busy = at !== goal || runIn || bend || now < moving;
+    raf = busy && visible && !document.hidden ? requestAnimationFrame(frame) : 0;
+  };
+  const wake = () => {
+    if (raf || !visible || !items.length) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  };
+
+  // ── scroll ⇄ position ──
+  // where the hero starts to be pinned, and the scroll distance per nominee
+  const track = () => ({ start: sectionTop(hero), step: (hero.offsetHeight - stageH) / Math.max(1, items.length - 1) });
+  const goTo = (i, instant) => {
+    const { start, step } = track();
+    // the stage is pinned, so the page may jump: the cards glide after it
+    scrollToTop(start + i * step, "instant");
+    goal = settled = i;
+    if (instant) at = i;
+    wake();
+  };
+
+  // Once the scrolling rests between two nominees, move on in the direction of the scroll: one notch of a wheel = one card
+  let snapTimer = 0;
+  let settled = 0;
+  const snap = () => {
+    if (touching || frozen || document.documentElement.classList.contains("is-scroll-locked")) return;
+    const { start, step } = track();
+    const pos = (pageScrollY() - start) / step;
+    if (pos <= 0 || pos >= items.length - 1 || Math.abs(pos - Math.round(pos)) * step < 1) {
+      settled = Math.max(0, Math.min(items.length - 1, Math.round(pos)));
+      return;
+    }
+    const way = pos - settled;
+    goTo(Math.abs(way) < 0.1 ? settled : way > 0 ? Math.ceil(pos - 0.1) : Math.floor(pos + 0.1));
+  };
+  const onScroll = (e) => {
+    if (e && e.target !== document && !e.target.classList?.contains("home-layout")) return; // the ranking scrolls too
+    if (frozen) return;
+    const { start, step } = track();
+    goal = Math.max(0, Math.min(items.length - 1, (pageScrollY() - start) / step));
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(snap, SNAP_AFTER);
+    wake();
+  };
+  onPageScroll(onScroll);
+
+  // Links to a section below: skip the rest of the nominees instead of running through all of them
+  const leave = () => {
+    const { start, step } = track();
+    const end = start + (items.length - 1) * step;
+    if (pageScrollY() >= end) return;
+    frozen = true;
+    clearTimeout(snapTimer);
+    scrollToTop(end, "instant");
+    setTimeout(() => {
+      // the visitor may have stopped the scrolling half-way
+      if (!frozen || !visible) return;
+      frozen = false;
+      onScroll();
+    }, 2500);
+  };
+  document.addEventListener(LEAVE_HERO, leave);
+  hero.addEventListener("click", (e) => {
+    const link = e.target.closest("a[data-leave]");
+    const target = link && document.querySelector(link.getAttribute("href"));
+    if (!target) return;
+    e.preventDefault();
+    leave();
+    scrollToTop(sectionTop(target), still ? "instant" : "smooth");
+  });
+
+  // ── texts, ranking ──
+  const fitTitle = () => {
+    const { name, lines } = items[active];
+    title.textContent = name;
+    title.classList.add("is-one-line");
+    if (title.scrollWidth <= title.clientWidth + 1) return;
+    title.classList.remove("is-one-line");
+    title.replaceChildren(...lines.flatMap((line, i) => (i ? [document.createElement("br"), line] : [line])));
+  };
+
+  const show = (i) => {
+    if (i === active) return;
+    const item = items[i];
+    const first = active < 0;
+    active = i;
+    fitTitle();
+    $("desc").textContent = item.desc;
+    $("votes").textContent = item.votes.toLocaleString("vi-VN");
+    $("top").textContent = `Top ${i + 1}`;
+    $("now").textContent = two(i + 1);
+    if (!still && !first) {
+      text.classList.remove("is-new");
+      void text.offsetWidth;
+      text.classList.add("is-new");
+    }
+    rows.forEach((row, r) => (r === i ? row.setAttribute("aria-current", "true") : row.removeAttribute("aria-current")));
+    cards.forEach(({ el }, c) => {
+      el.setAttribute("aria-label", c === i ? `Xem chi tiết: ${items[c].name}` : `Chọn ${items[c].name}`);
+    });
+    // keep the active row inside the visible part of the list
+    const row = rows[i].parentElement;
+    const top = row.offsetTop;
+    const low = top + row.offsetHeight - rankList.clientHeight;
+    if (top < rankList.scrollTop || low > rankList.scrollTop) {
+      rankList.scrollTo({ top: Math.max(0, top - (rankList.clientHeight - row.offsetHeight) / 2), behavior: still ? "instant" : "smooth" });
+    }
+  };
+
+  const fill = (category) => {
+    items = nomineesOf(category);
+    active = -1;
+    hero.style.setProperty("--n", items.length);
+    $("category").textContent = category;
+    $("rank-title").textContent = category;
+    $("total").textContent = `/${two(items.length)}`;
+
+    cards = items.map((item, i) => {
+      const el = make("a", "hero-vote__card", { href: item.link, draggable: false, hidden: true });
+      const img = make("img", "", { alt: "", draggable: false, decoding: "async" });
+      img.setAttribute("src", item.photo);
+      el.append(img);
+      el.addEventListener("click", (e) => {
+        if (i === active) return; // the active card opens the nominee
+        e.preventDefault();
+        goTo(i);
+      });
+      return { el, img };
+    });
+    cardList.replaceChildren(...cards.map((card) => card.el));
+
+    rows = items.map((item, i) => {
+      const row = make("button", "hero-vote__row", { type: "button" });
+      const info = make("span", "hero-vote__row-info");
+      const votes = make("span", "hero-vote__row-votes", { textContent: `${short(item.votes)} VOTE` });
+      votes.append(make("img", "", { src: `skin/hero-vote/rank-${item.trend}.svg`, alt: item.trend === "up" ? "tăng hạng" : "giảm hạng" }));
+      info.append(make("span", "hero-vote__row-name", { textContent: item.name }), votes);
+      row.append(make("span", "hero-vote__row-no", { textContent: i + 1 }), info);
+      row.addEventListener("click", () => {
+        openRanking(false);
+        goTo(i);
+      });
+      return row;
+    });
+    rankList.replaceChildren(
+      ...rows.map((row) => {
+        const li = make("li", "");
+        li.append(row);
+        return li;
+      })
+    );
+    rankList.scrollTop = 0;
+  };
+
+  const loadPhotos = () => {
+    const mine = cards;
+    return mine.map(({ img }) =>
+      img.decode().catch(() => {}).then(() => {
+        if (!painter || mine !== cards) return;
+        try {
+          painter.add(img);
+          if (!raf) draw();
+        } catch (error) {
+          console.warn("[hero] photo without CORS headers: cards are shown without bending", error);
+          painter.clear();
+          painter = null;
+          stage.classList.remove("is-soft");
+        }
+      })
+    );
+  };
+
+  // ── category list ──
+  const options = $("options");
+  const listButton = $("list-btn");
+  const openOptions = (on) => {
+    stage.classList.toggle("is-choosing", on);
+    listButton.setAttribute("aria-expanded", on);
+    options.inert = !on;
+  };
+  const markOption = (category) =>
+    options.querySelectorAll("button").forEach((b) => (b.textContent === category ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+  options.append(
+    ...CATEGORIES.map((category) => {
+      const li = make("li", "");
+      const button = make("button", "hero-vote__option", { type: "button", textContent: category });
+      button.addEventListener("click", () => {
+        openOptions(false);
+        if ($("category").textContent === category) return;
+        fill(category);
+        markOption(category);
+        measure();
+        goTo(0, true);
+        runIn = still ? 0 : RUN_IN;
+        draw();
+        loadPhotos();
+        wake();
+      });
+      li.append(button);
+      return li;
+    })
+  );
+  listButton.addEventListener("click", () => openOptions(!stage.classList.contains("is-choosing")));
+
+  // ── zone 1: folds to a strip on desktop, is a sheet over the hero on phones ──
+  const foldButton = $("fold-btn");
+  const rank = $("rank");
+  const syncRank = () => {
+    const open = narrow.matches ? stage.classList.contains("is-rank-open") : !stage.classList.contains("is-folded");
+    foldButton.setAttribute("aria-expanded", open);
+    foldButton.setAttribute("aria-label", open ? "Thu gọn bảng xếp hạng" : "Mở bảng xếp hạng");
+    rank.inert = narrow.matches && !open;
+    $("rank-body").inert = !open;
+    $("all").inert = !open;
+    listButton.inert = !open;
+  };
+  const openRanking = (on) => {
+    if (!narrow.matches) return;
+    stage.classList.toggle("is-rank-open", on);
+    syncRank();
+  };
+  foldButton.addEventListener("click", () => {
+    openOptions(false);
+    if (narrow.matches) return openRanking(false);
+    stage.classList.toggle("is-folded");
+    syncRank();
+    moving = performance.now() + 900;
+    wake();
+  });
+  $("open-rank").addEventListener("click", () => openRanking(true));
+
+  document.addEventListener("click", (e) => {
+    if (stage.classList.contains("is-choosing") && !rank.contains(e.target)) openOptions(false);
+  });
+  const isPinned = () => {
+    const { start, step } = track();
+    const y = pageScrollY();
+    return y >= start - 2 && y <= start + step * (items.length - 1) + 2;
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      openOptions(false);
+      openRanking(false);
+    }
+    const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!way || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest("input, textarea, select, [contenteditable], .fancybox__container")) return;
+    if (document.querySelector(".is-menu-open, .fancybox__container") || !isPinned()) return;
+    e.preventDefault();
+    goTo(Math.max(0, Math.min(items.length - 1, Math.round(goal) + way)));
+  });
+
+  // swipe sideways on touch screens (scrolling up and down works as everywhere)
+  let swipe = null;
+  let swiped = false;
+  stage.addEventListener("touchstart", (e) => {
+    touching = true;
+    swiped = false;
+    swipe = rank.contains(e.target) ? null : [e.touches[0].clientX, e.touches[0].clientY];
+  }, { passive: true });
+  const release = (e) => {
+    touching = false;
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(snap, SNAP_AFTER);
+    if (!swipe || e.type === "touchcancel") return;
+    const dx = e.changedTouches[0].clientX - swipe[0];
+    const dy = e.changedTouches[0].clientY - swipe[1];
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    swiped = true;
+    goTo(Math.max(0, Math.min(items.length - 1, Math.round(goal) - Math.sign(dx))));
+  };
+  stage.addEventListener("touchend", release, { passive: true });
+  stage.addEventListener("touchcancel", release, { passive: true });
+  cardList.addEventListener("click", (e) => {
+    if (!swiped) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
+  // ── start ──
+  fill(CATEGORIES[0]);
+  markOption(CATEGORIES[0]);
+  openOptions(false);
+  syncRank();
+  if (!still) painter = cardPainter($("canvas"));
+  stage.classList.toggle("is-soft", !!painter);
+  $("canvas").addEventListener("webglcontextlost", () => {
+    painter = null;
+    stage.classList.remove("is-soft");
+    wake();
+  });
+  measure();
+
+  const relayout = () => {
+    measure();
+    if (active >= 0) fitTitle();
+    draw();
+    wake();
+  };
+  const watch = new ResizeObserver(relayout);
+  watch.observe(stage);
+  watch.observe(photo);
+  narrow.addEventListener("change", () => {
+    stage.classList.remove("is-folded", "is-rank-open");
+    syncRank();
+    relayout();
+  });
+  document.fonts.ready.then(relayout);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (!visible && frozen) {
+      frozen = false;
+      onScroll();
+      at = goal;
+    }
+    wake();
+  }).observe(stage);
+  document.addEventListener("visibilitychange", wake);
+
+  const opening = document.documentElement.classList.contains("is-intro");
+  runIn = opening && !still ? RUN_IN : 0;
+  onScroll();
+  draw();
+  loader.step("data");
+  Promise.all(loadPhotos().slice(0, 5)).then(async () => {
+    loader.step("art");
+    if (opening) {
+      // the cards wait on the right until the frame has opened far enough to see them run in
+      cancelAnimationFrame(raf);
+      raf = -1;
+      await loader.full;
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      raf = 0;
+      wake();
+      setTimeout(heroDone, 1300);
+    } else heroDone();
+  });
 };

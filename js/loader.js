@@ -36,10 +36,10 @@
   // The line sits in the middle of the screen (as in the design) but always inside the first screen that opens from it:
   // --open-y = its place in the window, --open-in = in that section
   const place = () => {
-    const stage = document.querySelector(".hero-news, .about-page, .detail-page__stage");
+    const stage = document.querySelector(".hero-vote__stage, .about-page, .detail-page__stage");
     if (!stage || !innerHeight) return;
     const box = stage.getBoundingClientRect();
-    const height = stage.matches(".hero-news") ? box.height : innerHeight - box.top;
+    const height = stage.matches(".hero-vote__stage") ? box.height : innerHeight - box.top;
     const y = Math.round(Math.min(Math.max(el.clientHeight / 2, box.top + height * 0.25), box.top + height * 0.7));
     root.style.setProperty("--open-y", `${y}px`);
     root.style.setProperty("--open-in", `${y - box.top}px`);

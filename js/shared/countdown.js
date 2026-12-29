@@ -4,9 +4,10 @@
 
 // ── Header countdown ──
 // Counts down to data-deadline on .site-header__timer and stays at 00 once it has passed.
-export const countdown = () => {
-  const timer = document.querySelector(".site-header__timer[data-deadline]");
-  if (!timer || timer.dataset.ready === "true") return;
+export const countdown = () => document.querySelectorAll(".site-header__timer[data-deadline]").forEach(startTimer);
+
+const startTimer = (timer) => {
+  if (timer.dataset.ready === "true") return;
   const deadline = Date.parse(timer.dataset.deadline);
   if (Number.isNaN(deadline)) return;
   timer.dataset.ready = "true";

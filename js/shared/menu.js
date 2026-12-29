@@ -14,6 +14,8 @@ export const scrollToTop = (top, behavior) =>
 export const sectionTop = (section) =>
   section.getBoundingClientRect().top + pageScrollY() - (document.querySelector(".site-header")?.offsetHeight || 0);
 
+export const LEAVE_HERO = "wca:leave-hero"; // the pinned hero of the home page (js/home/hero.js) lets go at once
+
 export const CATEGORY_KEY = "wca-category"; // category picked in the menu of another page
 export const pickCategory = (name) =>
   [...document.querySelectorAll(".nomination-filter__link")].find((link) => link.title === name)?.click();
@@ -68,6 +70,7 @@ export const siteMenu = () => {
     open(false);
     if (category) pickCategory(category);
     const section = id && document.getElementById(id);
+    if (section) document.dispatchEvent(new CustomEvent(LEAVE_HERO));
     scrollToTop(section ? sectionTop(section) : 0, "smooth");
   });
 };

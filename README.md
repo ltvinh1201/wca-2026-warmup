@@ -17,7 +17,7 @@ Link xem: https://zungcan84.github.io/wca-2026-warmup/
 
 | Trang | HTML | SCSS | JS | Ảnh | Figma | Trạng thái |
 |---|---|---|---|---|---|---|
-| Home | `home.html` | `scss/_home.scss` | `js/home/` | `skin/`, `assets/images/`, CDN | [banner đề cử mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=303-5963), [khu đề cử](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=397-8152) | Còn là bản giai đoạn 1, chờ hero mới |
+| Home | `home.html` | `scss/_hero-vote.scss` (hero), `scss/_home.scss` | `js/home/` | `assets/images/hero/`, `skin/`, `assets/images/`, CDN | [hero](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=907-8018), [list hạng mục](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=907-10488), [thu gọn zone 1](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=907-10793), [banner đề cử mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=303-5963), [khu đề cử](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=397-8152) | Hero giai đoạn 2, đang làm. Các phần dưới hero còn là bản giai đoạn 1 |
 | Chủ đề WCA 26 | `about.html` | `scss/_about.scss` | `js/about/` | `skin/about/` | [trang](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=361-1683) | Bản giai đoạn 1 |
 | Chi tiết đề cử | `detail.html` | `scss/_detail-page.scss` | `js/detail/` | `assets/images/detail/`, `assets/videos/` | [scene 1](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=482-5100), [scene 5](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=482-5263), [đội ngũ](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=482-5327), [bài viết](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=589-662) | Giai đoạn 2, đang làm |
 
@@ -34,7 +34,7 @@ Trạng thái dùng 3 mức: **đang làm**, **đã duyệt**, **đã bàn giao*
 | Mở màn sau preloader | | `scss/_home.scss` | `js/shared/opening.js` | |
 | Popup chi tiết đề cử | `assets/html-modules/nominee-detail-popup.html` | `scss/_detail-popup.scss` | `js/shared/popup.js` | [desktop](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=340-6147), [mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=346-7676) |
 | Popup gửi đề cử | `assets/html-modules/submit-popup.html` | `scss/_submit-popup.scss` | `js/shared/submit-popup.js` | |
-| Engine vẽ key visual (hero home và About) | | | `js/shared/kv-engine.js` | |
+| Engine vẽ key visual (About) | | | `js/shared/kv-engine.js` | |
 | Nút, card, màu, chữ | | `scss/_common.scss`, `_theme.scss`, `_fonts.scss` | `js/shared/button.js`, `card-arrow.js` | |
 
 `js/init.js` ghi rõ trang nào gọi hàm nào (theo `<body data-page="...">`).
@@ -67,8 +67,11 @@ npm run build
 - Một số link còn trống (`javascript:;`).
 
 **Home**
-- Danh sách đề cử và bộ lọc hạng mục chạy trên thẻ mẫu.
-- Ảnh hero và banner đề cử tải từ `event.mediacdn.vn/wca/2026/warmup/`. Hero mới cần đưa ảnh lên CDN hoặc để trong repo.
+- Hero: dữ liệu nằm ở `js/home/nominees.js`. Tên và mô tả 21 đề cử là bản chốt. Thứ hạng, số vote, mũi tên tăng/giảm, ảnh (5 ảnh lặp lại, không đúng người) và link là mẫu. 13 hạng mục còn lại đang hiện "Đề cử 1, 2, 3…".
+- Ảnh đề cử thật: dọc 4:5, tối thiểu 1240 × 1550. Để ảnh ở tên miền khác thì server ảnh phải bật CORS, nếu không card vẫn chạy nhưng không uốn cong.
+- Hero: "Kiểu trình bày" dạng danh sách chưa có design nên nút đang khoá.
+- Danh sách đề cử và bộ lọc hạng mục bên dưới chạy trên thẻ mẫu.
+- Ảnh banner đề cử tải từ `event.mediacdn.vn/wca/2026/warmup/`.
 
 **Chi tiết đề cử**
 - Video là bản tạm (`assets/videos/detail-demo.mp4`), bản thật khổ 16:9.

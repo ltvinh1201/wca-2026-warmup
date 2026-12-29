@@ -9,7 +9,7 @@ import { revealAbout } from "./scroll-effects.js";
 // ── Opening sequence ──
 // Preloader full (js/loader.js) → the hero frame opens from its line (.is-hero-open in _home.scss); half-way through,
 // nav and about follow. Scrolling stays locked until the hero animation has finished. Same on desktop and mobile.
-// html.is-intro (set inline in home.html and about.html) hides everything; heroKv / aboutKv fires HERO_DONE.
+// html.is-intro (set inline in home.html and about.html) hides everything; heroVote / aboutKv fires HERO_DONE.
 const NAV_SLIDE = 700; // ms, a little under the .site-header transition so about follows without a gap
 const HERO_HALF_OPEN = 550; // ms into the 1.1s heroOpen keyframes: the frame is at 50% height
 const INTRO_LIMIT = 5500; // ms after the opening has started: scrollable by then, whatever happens

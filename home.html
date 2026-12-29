@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "4582c759b7";
+      window.WCA_VERSION = "6a3a58a059";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -61,11 +61,11 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=4582c759b7" />
-    <script type="module" src="js/importHtml.js?v=4582c759b7"></script>
+    <link rel="stylesheet" href="css/main.css?v=6a3a58a059" />
+    <script type="module" src="js/importHtml.js?v=6a3a58a059"></script>
   </head>
 
-  <body data-page="home">
+  <body data-page="home" data-stage="vote">
     <!-- PAGE TYPE: HOME PAGE -->
 
     <!-- Preloader: Figma 397:8403 (js/loader.js, scss/_loader.scss) -->
@@ -82,14 +82,94 @@
     <main class="home-layout wca2026-main">
       <div data-html-module="assets/html-modules/header.html"></div>
       <!-- INSERT HTML HERE -->
-      <!-- Hero -->
-      <section
-        class="hero-news"
-        aria-label="WeChoice Awards 2026"
-        data-kv-src="https://event.mediacdn.vn/wca/2026/warmup/skin/hero-kv/kv.json"
-      >
+      <!-- Hero of the voting stage: Figma 907:8018 (js/home/hero.js, data in js/home/nominees.js, scss/_hero-vote.scss) -->
+      <section class="hero-vote" aria-label="Bình chọn WeChoice Awards 2026">
         <h1 class="sr-only">WeChoice Awards 2026 - Làm điều trái tim hát</h1>
-        <canvas class="hero-news__canvas" aria-hidden="true"></canvas>
+        <div class="hero-vote__stage">
+          <!-- zone 1: ranking -->
+          <aside class="hero-vote__rank" id="hero-rank" aria-label="Bảng xếp hạng">
+            <div class="hero-vote__rank-inner">
+              <div class="hero-vote__rank-head">
+                <button class="hero-vote__icon-btn hero-vote__fold-btn" type="button" aria-expanded="true" aria-controls="hero-rank">
+                  <img src="skin/hero-vote/collapse.svg" width="16" height="16" alt="" />
+                </button>
+                <p class="hero-vote__rank-label">Bảng xếp hạng</p>
+                <button class="hero-vote__icon-btn hero-vote__list-btn" type="button" aria-label="Chọn hạng mục" aria-expanded="false" aria-controls="hero-options">
+                  <img src="skin/hero-vote/list.svg" width="16" height="16" alt="" />
+                </button>
+              </div>
+              <div class="hero-vote__rank-body">
+                <p class="hero-vote__rank-title"></p>
+                <div class="hero-vote__rank-view">
+                  <ol class="hero-vote__rank-list"></ol>
+                  <ul class="hero-vote__options" id="hero-options"></ul>
+                </div>
+              </div>
+              <a class="hero-vote__all" href="#de-cu" data-leave>
+                <i class="hero-vote__corner" aria-hidden="true"></i>
+                <i class="hero-vote__corner" aria-hidden="true"></i>
+                <i class="hero-vote__corner" aria-hidden="true"></i>
+                <i class="hero-vote__corner" aria-hidden="true"></i>
+                <span>Xem tất cả đề cử</span>
+              </a>
+            </div>
+          </aside>
+
+          <!-- zone 2: active nominee; the photo itself is drawn by the cards below -->
+          <div class="hero-vote__main">
+            <div class="hero-vote__photo"></div>
+            <div class="hero-vote__caption">
+              <div class="hero-vote__theme" aria-hidden="true">
+                <p><span>WeChoice</span><span>Awards 2026</span></p>
+                <p><span>Làm điều</span><span>trái tim hát</span></p>
+              </div>
+              <div class="hero-vote__progress">
+                <div class="hero-vote__bar"></div>
+                <p class="hero-vote__count"><span class="hero-vote__now">01</span><span class="hero-vote__total">/21</span></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- zone 3: name, description, next nominees -->
+          <div class="hero-vote__info">
+            <div class="hero-vote__head">
+              <p class="hero-vote__label">
+                <b class="hero-vote__top">Top 1</b><span aria-hidden="true">//</span><span class="hero-vote__label-category">Hạng mục: <span class="hero-vote__category"></span></span>
+              </p>
+              <!-- view 2 (list) waits for its design -->
+              <div class="hero-vote__views" role="group" aria-label="Kiểu trình bày">
+                <span>Kiểu trình bày</span>
+                <span class="hero-vote__views-icons">
+                  <img src="skin/hero-vote/view-modes.svg" width="52" height="20" alt="" />
+                  <button type="button" aria-label="Dạng ribbon" aria-pressed="true"></button>
+                  <button type="button" aria-label="Dạng danh sách (sắp có)" aria-pressed="false" disabled></button>
+                </span>
+              </div>
+              <button class="hero-vote__icon-btn hero-vote__open-rank" type="button" aria-label="Mở bảng xếp hạng" aria-controls="hero-rank">
+                <img src="skin/hero-vote/list.svg" width="16" height="16" alt="" />
+              </button>
+            </div>
+            <div class="hero-vote__text">
+              <h2 class="hero-vote__title"></h2>
+              <p class="hero-vote__desc"></p>
+              <div class="hero-vote__cta">
+                <a class="wca-btn wca-btn--pill" href="javascript:;" title="Bình chọn">
+                  <span class="wca-btn__icon"><img src="skin/cta-arrow-white.svg" width="24" height="24" alt="" /></span>
+                  <span class="wca-btn__label">Bình chọn</span>
+                </a>
+                <p class="hero-vote__vote-count">
+                  <img src="skin/hero-vote/heart.svg" width="24" height="24" alt="Lượt bình chọn" /><span class="hero-vote__votes"></span>
+                </p>
+              </div>
+            </div>
+            <a class="hero-vote__more" href="#gioi-thieu" data-leave>
+              <span>Xem thêm</span><img src="skin/hero-vote/arrow-right.svg" width="14" height="12" alt="" />
+            </a>
+          </div>
+
+          <canvas class="hero-vote__canvas" aria-hidden="true"></canvas>
+          <div class="hero-vote__cards"></div>
+        </div>
       </section>
 
       <!-- About -->
@@ -509,10 +589,10 @@
       <div data-html-module="assets/html-modules/nominee-detail-popup.html"></div>
     </main>
 
-    <script src="js/loader.js?v=4582c759b7"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=4582c759b7"></script>
-    <script src="js/swiper-bundle.min.js?v=4582c759b7"></script>
-    <script src="js/fancybox.umd.js?v=4582c759b7"></script>
-    <script type="module" src="js/init-dist.js?v=4582c759b7"></script>
+    <script src="js/loader.js?v=6a3a58a059"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=6a3a58a059"></script>
+    <script src="js/swiper-bundle.min.js?v=6a3a58a059"></script>
+    <script src="js/fancybox.umd.js?v=6a3a58a059"></script>
+    <script type="module" src="js/init-dist.js?v=6a3a58a059"></script>
   </body>
 </html>

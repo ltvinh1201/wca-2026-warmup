@@ -20,13 +20,13 @@
 }
 
 // The hero opens from the line that the preloader has drawn (js/loader.js: --open-in = its place in the hero)
-.is-intro .hero-news {
+.is-intro .hero-vote__stage {
   --in: var(--open-in, 50%);
 
   clip-path: inset(calc(var(--in) - var(--string) / 2) 0px calc(100% - var(--in) - var(--string) / 2) 0px);
 }
 
-.is-intro.is-hero-open .hero-news {
+.is-intro.is-hero-open .hero-vote__stage {
   animation: heroOpen 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
@@ -57,7 +57,7 @@
   display: flex;
   align-items: stretch;
   width: 100%;
-  height: 10rem;
+  height: var(--nav-h);
   border-bottom: 0.1rem solid rgba(0, 0, 0, 0.1);
   // 99.6%, not solid: a fully opaque bar over the WebGL banner makes Chrome mis-clip the canvas (black band at its bottom)
   background: rgba(255, 255, 255, 0.996);
@@ -360,7 +360,7 @@
   // multiple of --m (1 Figma px), so the proportions stay identical at any phone width.
   @media (max-width: 767px) {
     flex-wrap: wrap;
-    height: calc(var(--m) * 101);
+    height: var(--nav-h);
     border-bottom: 0;
 
     &__start {
@@ -472,32 +472,6 @@
     }
   }
 }
-// ── Hero ──
-.hero-news {
-  position: relative;
-  aspect-ratio: 1920 / 940;
-  overflow: hidden;
-  background: #fff; // the canvas paints its own black; white shows where the backdrop lags behind the scroll
-
-  // WebGL2 fails / context lost → static poster
-  &.is-nogl {
-    background: url("https://event.mediacdn.vn/wca/2026/warmup/skin/hero-kv/poster.jpg") center / cover no-repeat;
-  }
-
-  &__canvas {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  // Figma mobile: 402 × 443
-  @media (max-width: 767px) {
-    aspect-ratio: 402 / 443;
-  }
-}
-
 // ── About ──
 .about {
   position: relative;
@@ -851,11 +825,11 @@
 
 .nomination-filter {
   position: sticky;
-  top: 10rem; // keeps content clear of the fixed .site-header (10rem)
+  top: var(--nav-h); // keeps content clear of the fixed .site-header
   flex: 0 0 47.4rem;
   width: 47.4rem;
-  max-height: calc(100vh - 10rem);
-  max-height: calc(100dvh - 10rem);
+  max-height: calc(100vh - var(--nav-h));
+  max-height: calc(100dvh - var(--nav-h));
   box-sizing: border-box;
   padding: calc(var(--f) * 6) 0 calc(var(--f) * 2.4);
   overflow-y: auto;
@@ -890,8 +864,8 @@
 
   // Figma 397:8152. --f is the design px × 10, shrunk on low screens so that all categories fit under the nav at once
   // (84.5 = height of the whole list incl. the open description, in --f)
-  --f: min(1rem, (100vh - 10rem) / 84.5);
-  --f: min(1rem, (100dvh - 10rem) / 84.5);
+  --f: min(1rem, (100vh - var(--nav-h)) / 84.5);
+  --f: min(1rem, (100dvh - var(--nav-h)) / 84.5);
 
   &__heading {
     padding: 0 5.0182rem calc(var(--f) * 3.2);
@@ -948,8 +922,8 @@
   // Tablet: same 25 / 75 split, rem stays 10px so the panel gets tighter padding
   @media (max-width: 1199px) {
     // narrow column: names and descriptions wrap, so the list is taller in relation to its text
-    --f: min(1rem, (100vh - 10rem) / 80);
-    --f: min(1rem, (100dvh - 10rem) / 80);
+    --f: min(1rem, (100vh - var(--nav-h)) / 80);
+    --f: min(1rem, (100dvh - var(--nav-h)) / 80);
 
     flex-basis: 25%;
     width: 25%;
@@ -994,10 +968,10 @@
       display: inline;
     }
 
-    // clearance below the fixed header (101px)
+    // clearance below the fixed header 
     &__list {
       position: sticky;
-      top: calc(var(--m) * 101);
+      top: var(--nav-h);
       z-index: 5;
       display: flex;
       margin-top: 0;

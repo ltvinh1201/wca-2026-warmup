@@ -5,6 +5,15 @@
   --m: calc(min(100vw, 540px) / 402);
 }
 
+// height of the fixed nav; pages of the voting stage have their own (_hero-vote.scss, _detail-page.scss)
+body {
+  --nav-h: 10rem;
+
+  @media (max-width: 767px) {
+    --nav-h: calc(var(--m) * 101);
+  }
+}
+
 html {
   font-size: calc(100vw / 192);
   -webkit-text-size-adjust: 100%;
@@ -66,11 +75,7 @@ img {
 }
 
 .home-layout {
-  padding-top: 10rem;
-
-  @media (max-width: 767px) {
-    padding-top: calc(var(--m) * 101);
-  }
+  padding-top: var(--nav-h);
 }
 
 // ── iPhone: the page scrolls inside its own frame ──
@@ -96,9 +101,9 @@ img {
     overscroll-behavior-y: contain;
   }
 
-  .hero-news,
+  .hero-vote,
   .about-page {
-    margin-top: calc(var(--m) * 101);
+    margin-top: var(--nav-h);
   }
 
   &.is-scroll-locked .home-layout {

@@ -942,7 +942,7 @@ html:has(.detail-page) {
 
 // phones: nav "device=mob, round=bình chọn" (Figma 503:3954) without its countdown row (left out on request)
 @media (max-width: 767px) {
-  [data-stage="vote"] .site-header {
+  [data-page="detail"][data-stage="vote"] .site-header {
     height: var(--nav-h);
     visibility: hidden;
     transform: translate3d(0, -101%, 0);
@@ -962,7 +962,7 @@ html:has(.detail-page) {
     }
   }
 
-  [data-stage="vote"] .site-menu {
+  [data-page="detail"][data-stage="vote"] .site-menu {
     height: calc(100vh - var(--nav-h) + 2px);
     height: calc(100dvh - var(--nav-h) + 2px);
   }

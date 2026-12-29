@@ -17,8 +17,8 @@
   top: 100%;
   left: 0;
   width: 100%;
-  height: calc(100vh - 9.8rem); // 0.2 over the edge: the header's border shifts it by a hairline
-  height: calc(100dvh - 9.8rem);
+  height: calc(100vh - var(--nav-h) + 0.2rem); // 0.2 over the edge: the header's border shifts it by a hairline
+  height: calc(100dvh - var(--nav-h) + 0.2rem);
   visibility: hidden;
   transition: visibility 0s var(--drop);
 
@@ -246,8 +246,8 @@
     --small: calc(var(--m) * 14);
 
     top: calc(100% - 1px); // the bar above ends on a fraction of a pixel
-    height: calc(100vh - var(--m) * 101 + 2px);
-    height: calc(100dvh - var(--m) * 101 + 2px);
+    height: calc(100vh - var(--nav-h) + 2px);
+    height: calc(100dvh - var(--nav-h) + 2px);
 
     // white below the screen edge too, so nothing of the page shows behind translucent browser bars
     &::after {
