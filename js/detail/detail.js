@@ -86,7 +86,7 @@ export const detailPage = () => {
   // ── the two passages that play by themselves ──
   const AUTO = [
     { from: 0, to: 1.6, time: 2.1 },
-    { from: 4.5, to: 5.5, time: 1.3 }
+    { from: 4.5, to: 5.5, time: 1.2, moving: true } // reached while scrolling: goes on at that speed instead of starting from a stop
   ];
   let playing = false; // an automatic passage is running
   let touching = false;
@@ -105,7 +105,7 @@ export const detailPage = () => {
     const safety = setTimeout(done, duration * 1000 + 400);
     lenis.scrollTo(end * screenStep(), {
       duration,
-      easing: ease,
+      easing: passage.moving ? (t) => 1 - (1 - t) ** 2.4 : ease,
       lock: true,
       force: true,
       onComplete: () => {
@@ -165,6 +165,18 @@ export const detailPage = () => {
   // ── video ──
   let wanted = true; // false once the visitor has paused it
   let near = false;
+  // The file is loaded and its decoder started while scene 2 stands still, otherwise the page stutters when the video opens
+  let warm = false;
+  const warmUp = () => {
+    if (warm) return;
+    warm = true;
+    video.preload = "auto";
+    video.play().then(() => near || video.pause()).catch(() => {});
+    article.querySelectorAll(".detail-article__intro img, .detail-article__row--open img, .detail-article__pop img").forEach((img) => {
+      img.loading = "eager";
+      img.decode().catch(() => {});
+    });
+  };
   const syncVideo = () => (near && wanted ? video.play().catch(() => {}) : video.pause());
   const label = () => {
     play.classList.toggle("is-playing", !video.paused);
@@ -245,6 +257,16 @@ export const detailPage = () => {
       el.firstElementChild.style.transform = `translate3d(0, ${(at01 * 2 - 1) * 9.6}%, 0)`;
     });
   };
+  // Picture that grows out of the page (scss: __pop) for browsers without scroll timelines
+  const pop = article.querySelector(".detail-article__pop");
+  const popFrame = pop.querySelector(".detail-article__pop-frame");
+  const drawPop = () => {
+    const top = pop.getBoundingClientRect().top;
+    if (top > innerHeight * 1.1 || top < -innerHeight * 2) return;
+    const t = clamp(1 - top / innerHeight);
+    const small = parseFloat(getComputedStyle(popFrame).getPropertyValue("--small"));
+    popFrame.style.transform = `translate3d(0, ${(1 - t) * 35}%, 0) scale(${small + (1 - small) * t})`;
+  };
   const scripted = !calm && !CSS.supports("animation-timeline: view()");
 
   // ── first picture of the article ── it fills the screen, then moves to one side; the text comes up from below afterwards.
@@ -279,7 +301,7 @@ export const detailPage = () => {
   const draw = () => {
     drawBars();
     drawOpener();
-    if (scripted) drawPictures();
+    if (scripted) drawPictures(), drawPop();
     const height = stage.offsetHeight;
     const width = stage.offsetWidth;
     const p = progress();
@@ -330,17 +352,22 @@ export const detailPage = () => {
     if (p > 2.3) info.classList.add("is-out");
     else if (p < 2.2) info.classList.remove("is-out");
 
+    if (p > 0.02) warmUp();
+
     const k = seg(2.6, 4.1); // share of the screen that belongs to the video
     panel.style.transform = k ? `scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
+    // what cannot be seen any more is not drawn either: every line of the text is a layer of its own
+    info.classList.toggle("is-gone", p > 2.85);
+    photo.style.visibility = spread < 1 ? "" : "hidden";
 
-    // the video keeps its size, the credits push its edge aside: left half on desktop.
+    // the video keeps its size, the credits slide over it: left half on desktop.
     // Phones: the 16:9 video on top and the credits under it are one sheet that grows; the names run in once it is full
     const c = mob ? 0 : seg(4.5, 5.5);
     const film = mob ? (width * 9) / 16 : height;
     const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;
-    box.style.clipPath = mob ? `inset(0 0 ${height - film}px 0)` : c ? `inset(0 ${(1 - part) * 100}% 0 0)` : "";
+    box.style.clipPath = mob ? `inset(0 0 ${height - film}px 0)` : ""; // desktop: the credits lie over the other half
     video.style.transform = c ? `translate3d(${-c * 24.6}%, 0, 0)` : "";
     credits.style.transform = mob ? `scale(${k})` : `translate3d(${(1 - c) * 100}%, 0, 0)`;
     credits.style.visibility = (mob ? k : c) ? "visible" : "hidden";

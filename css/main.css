@@ -6264,6 +6264,9 @@ html:has(.detail-page) {
   transform: none;
   transition: transform 0.95s var(--rise) calc(var(--row, 0) * 0.1s), opacity 0.3s calc(var(--row, 0) * 0.1s);
 }
+.detail-page__info.is-gone > * {
+  visibility: hidden;
+}
 .detail-page__info.is-out .detail-page__word > span, .detail-page__info.is-out .detail-page__mask > * {
   opacity: 0;
   transform: translateY(-150%);
@@ -6543,16 +6546,16 @@ html:has(.detail-page) {
   clip-path: none;
 }
 .detail-page__stage .detail-page__awards .detail-page__line > span {
-  clip-path: inset(-0.1em -0.1em -0.1em -0.1em);
-  transition: clip-path var(--run) cubic-bezier(0.45, 0.05, 0.2, 1) var(--delay), transform var(--run) cubic-bezier(0.25, 0.5, 0.2, 1) var(--delay);
+  will-change: transform;
+  transition: transform var(--run) cubic-bezier(0.16, 0.7, 0.2, 1) var(--delay);
 }
 .detail-page__stage .detail-page__awards .detail-page__line:first-child {
-  --delay: 1.05s;
-  --run: 0.7s;
+  --delay: 0.45s;
+  --run: 1.15s;
 }
 .detail-page__stage .detail-page__awards .detail-page__line:last-child {
-  --delay: 1.12s;
-  --run: 1.15s;
+  --delay: 0.6s;
+  --run: 1.25s;
 }
 .detail-page__stage .detail-page__hint > span {
   display: block;
@@ -6566,8 +6569,7 @@ html:has(.detail-page) {
   visibility: hidden;
 }
 .detail-page__stage:not(.is-in) .detail-page__awards .detail-page__line > span {
-  clip-path: inset(-0.1em 100% -0.1em -0.1em);
-  transform: translateX(-0.5em);
+  transform: translateX(100vw);
 }
 .detail-page__stage:not(.is-in) .detail-page__shade {
   opacity: 0;
@@ -7025,13 +7027,15 @@ html:has(.detail-page) {
   align-items: flex-start;
   box-sizing: border-box;
   min-height: max(100vh, min(119.1rem, 118vh));
-  padding: min(18rem, 18vh) 5rem 8rem;
+  padding: 18rem 5rem 8rem;
   background: var(--accent, #bbd085);
   color: rgba(0, 0, 0, 0.6);
   letter-spacing: -0.03em;
 }
 .detail-article__kicker {
-  margin-top: auto !important;
+  position: absolute;
+  top: 8rem;
+  left: 5rem;
   font-size: max(1.8rem, 12px);
   line-height: 1.4;
   text-transform: uppercase;
@@ -7269,6 +7273,59 @@ html:has(.detail-page) {
     }
   }
 }
+.detail-article__pop {
+  position: relative;
+  height: 230vh;
+  background: #fff;
+}
+.detail-article__pop-frame {
+  --small: 0.443;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+.detail-article__pop-frame img {
+  position: absolute;
+  top: -6%;
+  left: 0;
+  width: 100%;
+  height: 112%;
+  object-fit: cover;
+  object-position: 56% 50%;
+}
+@media (max-width: 767px) {
+  .detail-article__pop-frame {
+    --small: 0.55;
+    height: 100vh;
+    height: 100svh;
+  }
+}
+.detail-article__row--over {
+  position: relative;
+  z-index: 1;
+  margin-top: -100vh;
+  background: #fff;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .detail-article__pop {
+      view-timeline-name: --pop;
+    }
+    .detail-article__pop-frame {
+      animation: detailPop linear both;
+      animation-timeline: --pop;
+      animation-range: entry 0% entry 100%;
+    }
+    .detail-article__pop-frame img {
+      animation: detailPopDrift linear both;
+      animation-timeline: --pop;
+    }
+  }
+}
 .detail-article__banner {
   display: flex;
   flex-direction: column;
@@ -7353,10 +7410,12 @@ html:has(.detail-page) {
   }
   .detail-article__lead {
     max-width: none;
-    margin: calc(var(--m) * 20) 0 calc(var(--m) * 56) !important;
+    margin: calc(var(--m) * 20) 0 calc(var(--m) * 36) !important;
     font-size: calc(var(--m) * 17);
   }
   .detail-article__kicker {
+    top: calc(var(--m) * 40);
+    left: calc(var(--m) * 20);
     font-size: calc(var(--m) * 13);
   }
   .detail-article__portrait {
@@ -7364,7 +7423,7 @@ html:has(.detail-page) {
     right: auto;
     bottom: auto;
     width: 52%;
-    margin: calc(var(--m) * -18) 0 0 auto;
+    margin: 0 0 0 auto;
   }
   .detail-article__row {
     display: block;
@@ -7499,6 +7558,22 @@ html:has(.detail-page) {
   }
 }
 
+@keyframes detailPop {
+  from {
+    transform: translate3d(0, 35%, 0) scale(var(--small));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes detailPopDrift {
+  from {
+    transform: translate3d(0, -5%, 0);
+  }
+  to {
+    transform: translate3d(0, 5%, 0);
+  }
+}
 @keyframes detailParallax {
   from {
     transform: translate3d(0, -9.6%, 0);

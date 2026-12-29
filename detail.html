@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "bc8a93fa77";
+      window.WCA_VERSION = "29a0f9dcf5";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=bc8a93fa77" />
-    <script type="module" src="js/importHtml.js?v=bc8a93fa77"></script>
+    <link rel="stylesheet" href="css/main.css?v=29a0f9dcf5" />
+    <script type="module" src="js/importHtml.js?v=29a0f9dcf5"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -146,7 +146,7 @@
           <!-- scenes 3–4: opens out of the bottom right corner -->
           <div class="detail-page__video">
             <!-- TODO: placeholder clip made from the still, replace with the real film -->
-            <video src="assets/videos/detail-demo.mp4" poster="assets/images/detail/video-poster.webp" muted loop playsinline preload="metadata"></video>
+            <video src="assets/videos/detail-demo.mp4" poster="assets/images/detail/video-poster.webp" muted loop playsinline preload="metadata" disablepictureinpicture></video>
           </div>
           <!-- scene 5: the video moves aside, the credits come in -->
           <aside class="detail-page__credits" aria-label="Đội ngũ thực hiện">
@@ -199,16 +199,16 @@
 
         <!-- Figma 998:2114 -->
         <header class="detail-article__intro">
+          <p class="detail-article__kicker">Bài viết</p>
           <h2 class="detail-article__title" id="detail-article-title">Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</h2>
           <p class="detail-article__lead">Gần 40 năm kể từ khi bắt đầu sưu tầm những giống lúa đầu tiên đến ngày Gạo Ông Cua ST25 được thế giới vinh danh, kỹ sư Hồ Quang Cua chưa bao giờ thôi nghĩ về việc làm thế nào để người Việt được ăn những bữa cơm ngon hơn, người nông dân bán được lúa với giá tốt hơn. Ở tuổi ngoài 70, khi đã có những danh hiệu lớn, ông vẫn tìm thấy niềm vui của mình trên những cánh đồng.</p>
-          <p class="detail-article__kicker">Bài viết</p>
-          <div class="detail-article__portrait"><img src="assets/images/detail/intro.webp" width="900" height="1160" loading="lazy" alt="Kỹ sư Hồ Quang Cua" /></div>
+          <div class="detail-article__portrait"><img src="assets/images/detail/intro.webp" width="900" height="1160" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua" /></div>
         </header>
 
         <!-- The first picture fills the screen, then moves to one side (js/detail/detail.js drawOpener); landscape picture needed.
              Rows: the picture stays on the left while its text scrolls by. TODO: the design repeats one picture (side-field), replace the repeated ones -->
         <div class="detail-article__row detail-article__row--open">
-          <div class="detail-article__side"><img src="assets/images/detail/field-wide.webp" width="2400" height="1600" loading="lazy" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
+          <div class="detail-article__side"><img src="assets/images/detail/field-wide.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
           <div class="detail-article__body">
           <section class="detail-article__box" aria-labelledby="detail-box-title">
             <h3 class="detail-article__heading" id="detail-box-title">Kỹ sư Hồ Quang Cua</h3>
@@ -239,9 +239,12 @@
           </div>
           </div>
         </div>
-        <span class="detail-article__photo detail-article__photo--wide"><img src="assets/images/detail/wide-gate.webp" width="1920" height="1280" loading="lazy" alt="Kỹ sư Hồ Quang Cua trước cổng vườn" /></span>
-        <div class="detail-article__row">
-          <div class="detail-article__side"><img src="assets/images/detail/side.webp" width="1400" height="1732" loading="lazy" alt="Kỹ sư Hồ Quang Cua bên ruộng lúa" /></div>
+        <!-- Grows from a small picture to the full screen, stays there, and the next row slides over it -->
+        <div class="detail-article__pop">
+          <div class="detail-article__pop-frame"><img src="assets/images/detail/wide-gate.webp" width="1920" height="1280" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua trước cổng vườn" /></div>
+        </div>
+        <div class="detail-article__row detail-article__row--over">
+          <div class="detail-article__side"><img src="assets/images/detail/side.webp" width="1400" height="1732" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên ruộng lúa" /></div>
           <div class="detail-article__body">
           <h3 class="detail-article__heading">Sinh ra từ ruộng, trở về bên ruộng</h3>
           <div class="detail-article__text">
@@ -258,9 +261,9 @@
           </div>
           </div>
         </div>
-        <span class="detail-article__photo detail-article__photo--wide"><img src="assets/images/detail/a2.webp" width="1500" height="1000" loading="lazy" alt="Kỹ sư Hồ Quang Cua trò chuyện cùng mọi người" /></span>
+        <span class="detail-article__photo detail-article__photo--wide"><img src="assets/images/detail/a2.webp" width="1500" height="1000" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua trò chuyện cùng mọi người" /></span>
         <div class="detail-article__row">
-          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side-field.webp" width="1400" height="1653" loading="lazy" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
+          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side-field.webp" width="1400" height="1653" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
           <div class="detail-article__body">
           <h3 class="detail-article__heading">Từ ăn no tới ăn ngon</h3>
           <div class="detail-article__text">
@@ -274,7 +277,7 @@
             <p>Nhóm nghiên cứu cũng dần hình thành. Các cộng sự được phân công đi học thêm, có người học lên tiến sĩ, còn ông ở lại làm việc với những hạt giống.</p>
             <p>“Vì nó là gene, nó là hạt sống mà. Nếu mà mình bỏ nó khô, nó chết, nó mất thì mai mốt đâu có đâu mà làm.”</p>
           </div>
-          <span class="detail-article__photo detail-article__photo--tall"><img src="assets/images/detail/a1.webp" width="1500" height="1000" loading="lazy" alt="Kỹ sư Hồ Quang Cua đọc tài liệu cùng cộng sự" /></span>
+          <span class="detail-article__photo detail-article__photo--tall"><img src="assets/images/detail/a1.webp" width="1500" height="1000" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua đọc tài liệu cùng cộng sự" /></span>
           <div class="detail-article__text">
             <p>Năm 2001, giống lúa thơm ST3 được công nhận. Ông ví đó như một trạm dừng chân trên một hành trình dài. Khi ấy, ông bắt đầu đặt ra một mục tiêu khác: liệu Việt Nam có thể làm ra một loại gạo sánh được với những giống gạo ngon nhất của Thái Lan?</p>
             <p>“Tại sao Thái Lan làm được, mình không được?”</p>
@@ -289,9 +292,9 @@
           <p>Nghe ông kể, mọi việc dường như hết sức bình thường. Nhưng khi nghĩ về một đứa trẻ sinh ra giữa những năm tháng chiến tranh, mất cha khi mới mười hai tuổi, tự tìm cách kiếm tiền đi học, rồi lớn lên và dành hàng chục năm theo đuổi một công việc mà chưa biết kết quả cuối cùng sẽ ra sao, tôi thấy đó là một câu chuyện không hề giản đơn.</p>
           <footer><span>Wechoice<br />awards 2026</span><span>Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</span></footer>
         </blockquote>
-        <span class="detail-article__photo detail-article__photo--wide"><img src="assets/images/detail/a3.webp" width="1500" height="1000" loading="lazy" alt="Kỹ sư Hồ Quang Cua giữa cánh đồng lúa" /></span>
+        <span class="detail-article__photo detail-article__photo--wide"><img src="assets/images/detail/a3.webp" width="1500" height="1000" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua giữa cánh đồng lúa" /></span>
         <div class="detail-article__row">
-          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side.webp" width="1400" height="1732" loading="lazy" alt="Kỹ sư Hồ Quang Cua bên ruộng lúa" /></div>
+          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side.webp" width="1400" height="1732" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên ruộng lúa" /></div>
           <div class="detail-article__body">
           <h3 class="detail-article__heading">Nghĩ gì khi nghĩ về hạt gạo</h3>
           <div class="detail-article__text">
@@ -315,7 +318,7 @@
           <footer><span>Wechoice<br />awards 2026</span><span>Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</span></footer>
         </blockquote>
         <div class="detail-article__row">
-          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side-field.webp" width="1400" height="1653" loading="lazy" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
+          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side-field.webp" width="1400" height="1653" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
           <div class="detail-article__body">
           <h3 class="detail-article__heading">Một đời yêu gạo</h3>
           <div class="detail-article__text">
@@ -339,9 +342,9 @@
           </div>
           </div>
         </div>
-        <span class="detail-article__photo detail-article__photo--wide"><img src="assets/images/detail/a4.webp" width="1500" height="1000" loading="lazy" alt="Kỹ sư Hồ Quang Cua trên ruộng lúa" /></span>
+        <span class="detail-article__photo detail-article__photo--wide"><img src="assets/images/detail/a4.webp" width="1500" height="1000" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua trên ruộng lúa" /></span>
         <div class="detail-article__row">
-          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side.webp" width="1400" height="1732" loading="lazy" alt="Kỹ sư Hồ Quang Cua bên ruộng lúa" /></div>
+          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side.webp" width="1400" height="1732" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên ruộng lúa" /></div>
           <div class="detail-article__body">
           <h3 class="detail-article__heading">Khi thế giới nghĩ về hạt gạo Việt Nam</h3>
           <div class="detail-article__text">
@@ -380,10 +383,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=bc8a93fa77"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=bc8a93fa77"></script>
-    <script src="js/swiper-bundle.min.js?v=bc8a93fa77"></script>
-    <script src="js/fancybox.umd.js?v=bc8a93fa77"></script>
-    <script type="module" src="js/init-dist.js?v=bc8a93fa77"></script>
+    <script src="js/loader.js?v=29a0f9dcf5"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=29a0f9dcf5"></script>
+    <script src="js/swiper-bundle.min.js?v=29a0f9dcf5"></script>
+    <script src="js/fancybox.umd.js?v=29a0f9dcf5"></script>
+    <script type="module" src="js/init-dist.js?v=29a0f9dcf5"></script>
   </body>
 </html>
