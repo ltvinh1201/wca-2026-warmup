@@ -248,7 +248,7 @@
       backdrop-filter 0s 0.4s,
       -webkit-backdrop-filter 0s 0.4s;
     -webkit-tap-highlight-color: transparent;
-    // holding the button shows its hover state (lib.js holdButtons), not the link preview / text selection
+    // holding the button shows its hover state (js/about/about.js holdButtons), not the link preview / text selection
     -webkit-touch-callout: none;
     -webkit-user-drag: none;
     -webkit-user-select: none;
@@ -369,7 +369,7 @@
     }
   }
 
-  // 40 px of room around the 500 × 450.5 box (W_ROOM in lib.js) for the wings to move in
+  // 40 px of room around the 500 × 450.5 box (W_ROOM in js/about/about.js) for the wings to move in
   &__logo-canvas {
     position: absolute;
     top: calc(-40 / 450.5 * 100%);
@@ -573,7 +573,7 @@
   }
 }
 
-// ── Opening, same as the hero on the home page (_home.scss, lib.js pageIntro) ──
+// ── Opening, same as the hero on the home page (_home.scss, js/shared/opening.js pageIntro) ──
 // The first screen opens from the line of the preloader to full height. Half-way, nav and text come in.
 // The section is taller than the screen, so the clip ends at its first --stage.
 .is-intro .about-page {

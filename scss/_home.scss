@@ -1,4 +1,4 @@
-// ── Opening sequence (lib.js pageIntro) ──
+// ── Opening sequence (js/shared/opening.js pageIntro) ──
 // is-intro: hero is playing, nav parked above the screen and about hidden · is-nav-in: nav slides down
 .is-intro {
   .site-header {
@@ -657,7 +657,7 @@
 // ── Nomination ──
 .nomination {
 
-  // WebGL2 hero banner (markup in home.html, behaviour in lib.js → nominationCover)
+  // WebGL2 hero banner (markup in home.html, behaviour in js/home/nomination-cover.js → nominationCover)
   &__cover {
     position: relative;
     width: 100%;
@@ -676,7 +676,7 @@
     }
   }
 
-  // furthest layer, slowest: --art-y from lib.js updateCoverParallax; 1.12 = overscan that keeps the edges covered
+  // furthest layer, slowest: --art-y from js/shared/scroll-effects.js updateCoverParallax; 1.12 = overscan that keeps the edges covered
   &__cover-canvas {
     position: absolute;
     inset: 0;
@@ -693,7 +693,7 @@
     left: 50%;
     width: 56cqw;
     height: 36cqw;
-    // --copy-y: scroll parallax of the front layer (lib.js updateCoverParallax)
+    // --copy-y: scroll parallax of the front layer (js/shared/scroll-effects.js updateCoverParallax)
     transform: translate3d(-50%, calc(-50% + var(--copy-y, 0px)), 0);
     will-change: transform;
     background: radial-gradient(closest-side,
@@ -1252,7 +1252,7 @@
   }
 
   // parallax frame (same technique as .recap): the img is 32% taller than the frame and
-  // lib.js scrollEffects shifts it via --py so it drifts against the scroll direction
+  // js/shared/scroll-effects.js scrollEffects shifts it via --py so it drifts against the scroll direction
   &__thumb {
     position: relative;
     aspect-ratio: 640 / 252.635;
@@ -1527,7 +1527,7 @@
     will-change: transform;
   }
 
-  // shifted by --py (lib.js scrollEffects) → drifts against the scroll direction
+  // shifted by --py (js/shared/scroll-effects.js scrollEffects) → drifts against the scroll direction
   &__kv {
     top: -57.23%;
     left: calc(50% + 13.64%);

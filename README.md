@@ -1,0 +1,83 @@
+# WeChoice Awards 2026
+
+Link xem: https://zungcan84.github.io/wca-2026-warmup/
+
+## Lấy code ở đâu
+
+| Cần gì | Lấy ở |
+|---|---|
+| Giai đoạn 1 (nhận đề cử), bản chốt | nhánh [`giai-doan-1`](https://github.com/zungcan84/wca-2026-warmup/tree/giai-doan-1) |
+| Giai đoạn 2 (bình chọn), bản mới nhất, đang làm | nhánh `main` |
+
+- Sửa lỗi giai đoạn 1 thì sửa trên `giai-doan-1`. Lỗi đó còn ở giai đoạn 2 thì sửa thêm trên `main`.
+- Link xem luôn chạy theo `main`.
+- Mỗi lần bàn giao giai đoạn 2 sẽ có một dòng trong bảng **Mốc bàn giao** ở cuối file. Dev lấy đúng commit trong bảng, không lấy giữa chừng.
+
+## Các trang
+
+| Trang | HTML | SCSS | JS | Ảnh | Figma | Trạng thái |
+|---|---|---|---|---|---|---|
+| Home | `home.html` | `scss/_home.scss` | `js/home/` | `skin/`, `assets/images/`, CDN | [banner đề cử mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=303-5963), [khu đề cử](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=397-8152) | Còn là bản giai đoạn 1, chờ hero mới |
+| Chủ đề WCA 26 | `about.html` | `scss/_about.scss` | `js/about/` | `skin/about/` | [trang](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=361-1683) | Bản giai đoạn 1 |
+| Chi tiết đề cử | `detail.html` | `scss/_detail-page.scss` | `js/detail/` | `assets/images/detail/`, `assets/videos/` | [scene 1](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=482-5100), [scene 5](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=482-5263), [đội ngũ](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=482-5327), [bài viết](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=589-662) | Giai đoạn 2, đang làm |
+
+Trạng thái dùng 3 mức: **đang làm**, **đã duyệt**, **đã bàn giao**.
+
+## Phần dùng chung
+
+| Phần | HTML | SCSS | JS | Figma |
+|---|---|---|---|---|
+| Header, đếm ngược | `assets/html-modules/header.html` | `scss/_home.scss` | `js/shared/countdown.js` | [4 biến thể nav](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=303-7309) |
+| Header giai đoạn bình chọn | thêm `data-stage="vote"` vào `<body>` | `scss/_detail-page.scss` | `js/shared/vote-header.js` | [mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=503-3954) |
+| Menu | trong `header.html` | `scss/_menu.scss` | `js/shared/menu.js` | [desktop](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=385-7148), [mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=385-7848) |
+| Preloader | trong từng trang | `scss/_loader.scss` | `js/loader.js` | [preloader](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=397-8403) |
+| Mở màn sau preloader | | `scss/_home.scss` | `js/shared/opening.js` | |
+| Popup chi tiết đề cử | `assets/html-modules/nominee-detail-popup.html` | `scss/_detail-popup.scss` | `js/shared/popup.js` | [desktop](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=340-6147), [mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=346-7676) |
+| Popup gửi đề cử | `assets/html-modules/submit-popup.html` | `scss/_submit-popup.scss` | `js/shared/submit-popup.js` | |
+| Engine vẽ key visual (hero home và About) | | | `js/shared/kv-engine.js` | |
+| Nút, card, màu, chữ | | `scss/_common.scss`, `_theme.scss`, `_fonts.scss` | `js/shared/button.js`, `card-arrow.js` | |
+
+`js/init.js` ghi rõ trang nào gọi hàm nào (theo `<body data-page="...">`).
+
+## Build
+
+```
+npm install
+npm run build
+```
+
+- Trang chạy bằng 2 file: `css/main.css` và `js/init-dist.js`. Chỉ sửa trong `scss/` và `js/` (trừ các file `-dist`, `.min`), rồi build lại.
+- `npm run build` cũng đổi số phiên bản `?v=` để trình duyệt không giữ bản cũ.
+- Xem ở máy thì phải chạy qua một web server (ví dụ `npx serve`), mở thẳng file sẽ thiếu header và popup.
+
+## Thêm trang mới
+
+1. Tạo `ten-trang.html`, copy phần `<head>`, preloader và các `<script>` từ `about.html`, đổi `data-page`.
+2. Tạo `scss/_ten-trang.scss` và thêm vào `scss/main.scss`.
+3. Tạo `js/ten-trang/`, rồi khai báo trong `js/init.js`.
+4. Để ảnh trong `assets/images/ten-trang/`.
+5. Thêm tên file HTML vào `PAGES` trong `scripts/stamp-version.js`.
+6. Thêm một dòng vào bảng **Các trang** ở trên.
+
+## Còn là dữ liệu mẫu, dev cần nối
+
+**Chung**
+- Form gửi đề cử, đăng nhập và các nút Bình chọn chưa nối backend.
+- Số lượt đề cử và lượt bình chọn là số gõ sẵn trong HTML.
+- Một số link còn trống (`javascript:;`).
+
+**Home**
+- Danh sách đề cử và bộ lọc hạng mục chạy trên thẻ mẫu.
+- Ảnh hero và banner đề cử tải từ `event.mediacdn.vn/wca/2026/warmup/`. Hero mới cần đưa ảnh lên CDN hoặc để trong repo.
+
+**Chi tiết đề cử**
+- Video là bản tạm (`assets/videos/detail-demo.mp4`), bản thật khổ 16:9.
+- Mục "Báo chí viết về đề cử" là tin mẫu, chưa có link. Avatar trên nav cũng là mẫu.
+- Hạn bình chọn nằm ở `VOTE_DEADLINE` trong `js/shared/vote-header.js`, đang tạm để 23:59 ngày 22/1/2027.
+- Dùng cho đề cử khác: thay `hero.webp`, `hero-mob.webp` và chỉnh `--focus-x`, `--focus-y` (vị trí khuôn mặt) trong `detail.html`. Nền mờ tự tạo từ ảnh.
+
+## Mốc bàn giao
+
+| Mốc | Ngày | Commit | Gồm |
+|---|---|---|---|
+| Giai đoạn 1 | 23/12/2026 | [`25012f4`](https://github.com/zungcan84/wca-2026-warmup/tree/25012f4) | Home, Chủ đề WCA 26 |

@@ -1,0 +1,73 @@
+/**
+ * menu.js — Header menu (scss/_menu.scss).
+ */
+
+import { pageScrollY } from "./util.js";
+
+// ── Header menu ──
+export const scrollToTop = (top, behavior) =>
+  (document.documentElement.classList.contains("is-frame-scroll") ? document.querySelector(".home-layout") : window).scrollTo({
+    top,
+    behavior
+  });
+// where the page has to scroll so that a section starts right under the nav
+export const sectionTop = (section) =>
+  section.getBoundingClientRect().top + pageScrollY() - (document.querySelector(".site-header")?.offsetHeight || 0);
+
+export const CATEGORY_KEY = "wca-category"; // category picked in the menu of another page
+export const pickCategory = (name) =>
+  [...document.querySelectorAll(".nomination-filter__link")].find((link) => link.title === name)?.click();
+
+export const siteMenu = () => {
+  const header = document.querySelector(".site-header");
+  const menu = header?.querySelector(".site-menu");
+  if (!menu || menu.dataset.ready === "true") return;
+  menu.dataset.ready = "true";
+
+  const root = document.documentElement;
+  const button = header.querySelector(".site-header__menu-btn");
+  const toggle = menu.querySelector(".site-menu__toggle");
+  const isOpen = () => root.classList.contains("is-menu-open");
+
+  const expand = (on) => {
+    menu.classList.toggle("is-expanded", on);
+    toggle.setAttribute("aria-expanded", on);
+  };
+  const open = (on) => {
+    if (on) window.Fancybox?.close(); // the mobile detail popup lies over the page, under the nav
+    root.classList.toggle("is-menu-open", on);
+    button.setAttribute("aria-expanded", on);
+    button.setAttribute("aria-label", on ? "Đóng menu" : "Mở menu");
+    if (!on) expand(false);
+  };
+
+  button.addEventListener("click", () => open(!isOpen()));
+  toggle.addEventListener("click", () => expand(!menu.classList.contains("is-expanded")));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !isOpen()) return;
+    open(false);
+    button.focus();
+  });
+  header.querySelector(".site-header__submit")?.addEventListener("click", () => open(false));
+  addEventListener("pageshow", (e) => e.persisted && open(false));
+
+  menu.addEventListener("click", (e) => {
+    if (e.target === menu) open(false); // the dimmed part next to the panel (desktop)
+    const link = e.target.closest("a[href^='home.html'], a[href^='about.html']");
+    if (!link) return;
+    const [file, id] = link.getAttribute("href").split("#");
+    const category = link.classList.contains("site-menu__sub-link") && link.textContent.trim();
+    if (file !== `${document.body.dataset.page}.html`) {
+      try {
+        if (category) sessionStorage.setItem(CATEGORY_KEY, category);
+      } catch {}
+      return; // another page: normal navigation
+    }
+    // already on that page: just go there
+    e.preventDefault();
+    open(false);
+    if (category) pickCategory(category);
+    const section = id && document.getElementById(id);
+    scrollToTop(section ? sectionTop(section) : 0, "smooth");
+  });
+};

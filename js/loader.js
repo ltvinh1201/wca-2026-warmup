@@ -3,7 +3,7 @@
  * Plain script, loaded right after the page markup so that the bar runs before the app bundle has arrived.
  *
  * Order: logo + number in the middle → they part while the grey string is drawn (both CSS) → the string fills with black
- * from left to right, in step with the number → once it is full the first screen opens from that very line (lib.js pageIntro).
+ * from left to right, in step with the number → once it is full the first screen opens from that very line (js/shared/opening.js pageIntro).
  * Everything that moves is a transform animation run by the compositor, so it stays smooth while the page is being built.
  *
  * window.WCA_LOADER: step(name) = that part is ready · full = promise, resolved when the opening may start
@@ -15,7 +15,7 @@
   const fill = el.querySelector(".page-loader__fill");
   const number = el.querySelector(".page-loader__number");
 
-  // share of each part; lib.js reports "data" (artwork file loaded) and "art" (artwork built and drawn once)
+  // share of each part; js/home/hero.js (home) and js/about/about.js report "data" (artwork file loaded) and "art" (artwork built and drawn once)
   const PARTS = { page: 0.2, fonts: 0.15, data: 0.25, art: 0.4 };
   const RUN_AT = 1250; // ms: logo and number have parted, the grey string is (almost) drawn → the black part starts
   const RUN = 1500; // ms from 0 to 100 when everything is ready

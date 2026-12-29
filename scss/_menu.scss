@@ -1,5 +1,5 @@
 // ── Menu under the nav (Figma desktop 385:7148 · mobile 385:7848) ──
-// It lives inside .site-header, so it opens under the nav on every page. State: html.is-menu-open (lib.js siteMenu).
+// It lives inside .site-header, so it opens under the nav on every page. State: html.is-menu-open (js/shared/menu.js siteMenu).
 // Desktop: a white column of 3/12 of the page, socials at its foot. Phones: the whole screen under the nav.
 .site-menu {
   --item: 3.2rem;

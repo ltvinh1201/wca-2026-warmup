@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "b660d92511";
+      window.WCA_VERSION = "4582c759b7";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -46,7 +46,7 @@
       if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     </script>
     <script>
-      // preloader (js/loader.js), then the opening sequence (lib.js pageIntro): nav + text stay hidden until the first screen is open
+      // preloader (js/loader.js), then the opening sequence (js/shared/opening.js pageIntro): nav + text stay hidden until the first screen is open
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("is-intro", "is-loading");
         setTimeout(function () { document.documentElement.classList.remove("is-intro", "is-loading"); }, 20000); // safety net
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=b660d92511" />
-    <script type="module" src="js/importHtml.js?v=b660d92511"></script>
+    <link rel="stylesheet" href="css/main.css?v=4582c759b7" />
+    <script type="module" src="js/importHtml.js?v=4582c759b7"></script>
   </head>
 
   <body data-page="about">
@@ -88,7 +88,7 @@
           <div class="about-page__tile about-page__tile--6"><div class="about-page__tile-art"><picture><source media="(max-width: 1023px)" srcset="skin/about/mob-6-back.webp" /><img src="skin/about/tile-6-back.webp" width="960" height="880" alt="" /></picture><canvas class="about-page__strings" data-strings="6"></canvas><picture><source media="(max-width: 1023px)" srcset="skin/about/mob-6-front.webp" /><img src="skin/about/tile-6-front.webp" width="960" height="880" alt="" /></picture></div></div>
           <div class="about-page__tile about-page__tile--7"><div class="about-page__tile-art"><picture><source media="(max-width: 1023px)" srcset="skin/about/mob-7.webp" /><img src="skin/about/tile-7.webp" width="960" height="880" alt="" /></picture></div></div>
           <div class="about-page__tile about-page__tile--8"><div class="about-page__tile-art"><img src="skin/about/tile-8.webp" width="960" height="880" alt="" /></div></div>
-          <!-- live version of the tiles above (lib.js aboutKv) -->
+          <!-- live version of the tiles above (js/about/about.js aboutKv) -->
           <canvas class="about-page__art-canvas"></canvas>
         </div>
 
@@ -170,10 +170,10 @@
       <div data-html-module="assets/html-modules/submit-popup.html"></div>
     </main>
 
-    <script src="js/loader.js?v=b660d92511"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=b660d92511"></script>
-    <script src="js/swiper-bundle.min.js?v=b660d92511"></script>
-    <script src="js/fancybox.umd.js?v=b660d92511"></script>
-    <script type="module" src="js/init-dist.js?v=b660d92511"></script>
+    <script src="js/loader.js?v=4582c759b7"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=4582c759b7"></script>
+    <script src="js/swiper-bundle.min.js?v=4582c759b7"></script>
+    <script src="js/fancybox.umd.js?v=4582c759b7"></script>
+    <script type="module" src="js/init-dist.js?v=4582c759b7"></script>
   </body>
 </html>

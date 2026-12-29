@@ -281,7 +281,7 @@
   }
 }
 
-// Mobile: the dialog is non-modal (lib.js fancyboxPopup) and sits under the fixed nav, which stays visible and usable
+// Mobile: the dialog is non-modal (js/shared/popup.js fancyboxPopup) and sits under the fixed nav, which stays visible and usable
 @media (max-width: 767px) {
   .fancybox__dialog:has(.detail-popup) {
     top: calc(var(--m) * 101);

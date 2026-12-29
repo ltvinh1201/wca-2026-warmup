@@ -2,10 +2,25 @@
  * init.js
  * Detects the current page type via `<body data-page="...">` and
  * calls only the functions required by that page.
- * No component logic lives here — all implementations belong in lib.js.
+ * No component logic lives here — shared parts are in js/shared, everything else in the folder of its page (js/home, js/about, js/detail).
  */
 
-import { fancyboxPopup, heroKv, nominationFilter, nominationCover, wcaButton, scrollEffects, cardArrow, pageIntro, countdown, categorySelect, aboutPage, landOnSection, siteMenu, nominationMore, detailPage, voteHeader } from "./lib.js";
+// used on every page
+import { voteHeader } from "./shared/vote-header.js";
+import { fancyboxPopup } from "./shared/popup.js";
+import { siteMenu } from "./shared/menu.js";
+import { wcaButton } from "./shared/button.js";
+import { scrollEffects } from "./shared/scroll-effects.js";
+import { cardArrow } from "./shared/card-arrow.js";
+import { countdown } from "./shared/countdown.js";
+import { categorySelect } from "./shared/submit-popup.js";
+import { pageIntro, landOnSection } from "./shared/opening.js";
+// one page only
+import { heroKv } from "./home/hero.js";
+import { nominationCover } from "./home/nomination-cover.js";
+import { nominationFilter, nominationMore } from "./home/nominations.js";
+import { aboutPage } from "./about/about.js";
+import { detailPage } from "./detail/detail.js";
 
 // Common initializers executed on all pages
 const COMMON_INITIALIZERS = [voteHeader, fancyboxPopup, siteMenu, wcaButton, scrollEffects, cardArrow, countdown, categorySelect];
