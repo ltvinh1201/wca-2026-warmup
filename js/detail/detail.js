@@ -13,11 +13,10 @@ import { onPageScroll } from "../shared/util.js";
 // After that the scenes follow the scroll position; p counts screens scrolled:
 //   0   → 1.6  AUTO  everything but the photo leaves, then the coloured block pushes the photo to the left and its lines
 //                    rise out of their masks from top to bottom (phones: the block comes from below)
-//   2.3 →            the lines leave
-//   2.6 → 4.1        the coloured block spreads over the whole screen while that screen already shrinks into the top left corner
-//                    and the video grows out of the bottom right one
-//   4.5 → 5.5  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
-//   5.8 → 6.8        nothing moves here any more, the article slides over it (phones: 4.5 → 5.5)
+//   1.6 → 3    AUTO  the lines leave, then (from 1.9) the coloured block spreads over the whole screen while that screen
+//                    already shrinks into the top left corner and the video grows out of the bottom right one
+//   3.4 → 4.4  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
+//   4.7 → 5.7        nothing moves here any more, the article slides over it (phones: 3.4 → 4.4)
 // AUTO: the first bit of scrolling is enough, the rest plays by itself (and back again when scrolling up).
 export const detailPage = () => {
   const track = document.querySelector(".detail-page__track");
@@ -80,14 +79,15 @@ export const detailPage = () => {
         prevent: (el) => !!el.closest?.(".site-menu, .fancybox__container, .fancybox__dialog")
       });
   // one screen of scrolling; does not change when the address bar of a phone comes and goes
-  const steps = () => (phone.matches ? 6.5 : 7.8); // height of the track in screens (scss: --steps); the article lies over the last one
+  const steps = () => (phone.matches ? 5.4 : 6.7); // height of the track in screens (scss: --steps); the article lies over the last one
   const screenStep = () => track.offsetHeight / steps();
   const progress = () => Math.max(0, -track.getBoundingClientRect().top / screenStep());
 
   // ── the two passages that play by themselves ──
   const AUTO = [
     { from: 0, to: 1.6, time: 2.1 },
-    { from: 4.5, to: 5.5, time: 1.2, moving: true } // reached while scrolling: goes on at that speed instead of starting from a stop
+    { from: 1.6, to: 3, time: 1.8, easing: (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2) }, // answers at once
+    { from: 3.4, to: 4.4, time: 1.2, desktop: true, easing: (t) => 1 - (1 - t) ** 2.4 } // reached while scrolling: goes on at that speed instead of starting from a stop
   ];
   let playing = false; // an automatic passage is running
   let touching = false;
@@ -95,7 +95,32 @@ export const detailPage = () => {
   let direction = 1;
   let restTimer = 0;
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-  const autoPassage = (p, dir) => AUTO.find(({ from, to }) => (!phone.matches || from < 4) && (dir > 0 ? p > from - 0.02 && p < to - 0.02 : p > from + 0.02 && p < to + 0.02));
+  // finger: a new swipe starts here, so the end of one passage may be the start of the next. Otherwise the page has to have left that
+  // resting place a little, or the passages would run into each other
+  const autoPassage = (p, dir, finger = false) => {
+    const gap = finger ? -0.02 : 0.02;
+    return AUTO.find(({ from, to, desktop }) => !(desktop && phone.matches) && (dir > 0 ? p > from + (from ? gap : -0.02) && p < to - 0.02 : p > from + 0.02 && p < to - gap));
+  };
+  // The tail of a trackpad swipe or of a spun wheel goes on after a passage has arrived: it is swallowed until it is quiet
+  let settling = false;
+  let lastWheel = 0;
+  addEventListener("wheel", (e) => {
+    lastWheel = performance.now();
+    if (!settling || e.ctrlKey || e.target.closest?.(".site-menu, .fancybox__container")) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, { passive: false, capture: true });
+  const settle = (done) => {
+    const start = performance.now();
+    settling = true;
+    const check = () => {
+      const now = performance.now();
+      if (now - lastWheel < 110 && now - start < 1200) return void setTimeout(check, 30);
+      settling = false;
+      done();
+    };
+    setTimeout(check, 120);
+  };
   const runPassage = (passage, dir) => {
     if (playing || !lenis) return;
     playing = true;
@@ -106,12 +131,12 @@ export const detailPage = () => {
     const safety = setTimeout(done, duration * 1000 + 400);
     lenis.scrollTo(end * screenStep(), {
       duration,
-      easing: passage.moving ? (t) => 1 - (1 - t) ** 2.4 : ease,
+      easing: passage.easing || ease,
       lock: true,
       force: true,
       onComplete: () => {
         clearTimeout(safety);
-        setTimeout(done, 120); // swallows the tail of a trackpad swipe
+        settle(done);
       }
     });
   };
@@ -128,7 +153,7 @@ export const detailPage = () => {
         const dy = startY - e.touches[0].clientY;
         if (first && Math.abs(dy) > 2 && e.touches.length === 1 && !root.classList.contains("is-intro") && !root.classList.contains("is-menu-open")) {
           first = false;
-          const passage = !playing && autoPassage(progress(), Math.sign(dy));
+          const passage = !playing && autoPassage(progress(), Math.sign(dy), true);
           if (passage) {
             held = true;
             runPassage(passage, Math.sign(dy));
@@ -340,7 +365,7 @@ export const detailPage = () => {
     const x = fit(pic.x, pic.w, room.w, focus.x * width);
     const y = fit(pic.y, pic.h, room.h, focus.y * height, mob ? 0.6 : 0.47);
     // scene 3: the colour goes on until it covers everything, the photo keeps giving way
-    const spread = smooth(seg(2.6, 3.7));
+    const spread = smooth(seg(1.9, 2.65));
     const [gx, gy] = mob ? [0, -spread * room.h * 0.5] : [-spread * room.w * 0.5, 0];
     bg.style.transform = push ? `translate3d(${x * push + gx}px, ${y * push + gy}px, 0) scale(${1 + (size - 1) * push})` : "";
     flood.style.visibility = spread ? "visible" : "hidden";
@@ -348,21 +373,21 @@ export const detailPage = () => {
 
     if (p > 1.22) info.classList.add("is-rows");
     else if (p < 0.9) info.classList.remove("is-rows");
-    if (p > 2.3) info.classList.add("is-out");
-    else if (p < 2.2) info.classList.remove("is-out");
+    if (p > 1.64 && direction > 0) info.classList.add("is-out");
+    else if (p < 1.64 || (p < 1.95 && direction < 0)) info.classList.remove("is-out");
 
     if (p > 0.02) warmUp();
 
-    const k = seg(2.6, 4.1); // share of the screen that belongs to the video
+    const k = seg(1.9, 3); // share of the screen that belongs to the video
     panel.style.transform = k ? `scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
     // what cannot be seen any more is not drawn either: every line of the text is a layer of its own
-    info.classList.toggle("is-gone", p > 2.85);
+    info.classList.toggle("is-gone", p > 1.98);
     photo.style.visibility = spread < 1 ? "" : "hidden";
 
     // the video keeps its size, the credits slide over it: left half on desktop.
     // Phones: the 16:9 video on top and the credits under it are one sheet that grows; the names run in once it is full
-    const c = mob ? 0 : seg(4.5, 5.5);
+    const c = mob ? 0 : seg(3.4, 4.4);
     const film = mob ? (width * 9) / 16 : height;
     const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;
