@@ -15,9 +15,14 @@ const span = (className, content) => {
 // Every line of a text gets its own window (.line, overflow hidden) with the moving part inside.
 // `parts` = lines that are given; a part that is too long is split where the browser wraps it.
 export const splitLines = (el, parts) => {
-  const words = parts.map((part) => part.trim().split(/\s+/).map((word) => span("", word)));
-  // a dash at the end of a line may stand out of the column
-  words.forEach((list) => /^[–-]$/.test(list.at(-1).textContent) && (list.at(-1).style.marginRight = "-1em"));
+  // a dash stays with the word before it and may stand out of the column at the end of a line
+  const words = parts.map((part) =>
+    part.trim().split(/\s+(?![–-]\s|[–-]$)/).map((word) => {
+      const el = span("", word);
+      if (/[–-]$/.test(word)) el.style.cssText = "display:inline-block;white-space:nowrap;margin-right:-1.2em";
+      return el;
+    })
+  );
   el.replaceChildren(...words.flatMap((list, i) => [...(i ? [document.createElement("br")] : []), ...list.flatMap((word) => [word, " "])]));
   const lines = [];
   let top = null;
