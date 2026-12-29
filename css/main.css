@@ -4743,10 +4743,10 @@ img {
   pointer-events: none;
 }
 .hero-vote__canvas {
-  z-index: 1;
+  z-index: 4;
 }
 .hero-vote__cards {
-  z-index: 2;
+  z-index: 5;
   isolation: isolate;
 }
 .hero-vote__card {
@@ -4775,7 +4775,7 @@ img {
 }
 .hero-vote__rank {
   position: relative;
-  z-index: 4;
+  z-index: 6;
   flex: 0 0 auto;
   width: var(--rank-w);
   overflow: hidden;
@@ -5172,22 +5172,41 @@ li:nth-child(3) .hero-vote__row-no {
   letter-spacing: -0.06em;
 }
 .hero-vote__views-icons {
-  position: relative;
   display: flex;
-  width: calc(var(--u) * 52);
+  align-items: center;
+  gap: calc(var(--u) * 6);
+}
+.hero-vote__views-icons::before {
+  content: "";
+  order: 1;
+  width: 1px;
+  height: calc(var(--u) * 10);
+  background: rgba(0, 0, 0, 0.1);
+}
+.hero-vote .hero-vote__view {
+  width: calc(var(--u) * 20);
   height: calc(var(--u) * 20);
+  background: #000;
+  mask: var(--icon) center/100% 100% no-repeat;
+  transition: opacity 0.25s, scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.hero-vote__views-icons img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.hero-vote .hero-vote__view--ribbon {
+  --icon: url("../skin/hero-vote/view-ribbon.svg");
 }
-.hero-vote__views-icons button {
-  position: relative;
-  flex: 1;
+.hero-vote .hero-vote__view--list {
+  --icon: url("../skin/hero-vote/view-list.svg");
+  order: 2;
 }
-.hero-vote__views-icons button:disabled {
+.hero-vote .hero-vote__view[aria-pressed=false] {
+  opacity: 0.3;
+}
+@media (hover: hover) {
+  .hero-vote .hero-vote__view[aria-pressed=false]:hover {
+    opacity: 1;
+    scale: 1.35;
+  }
+}
+.hero-vote .hero-vote__view:disabled {
   cursor: default;
 }
 .hero-vote__open-rank {
@@ -5211,7 +5230,7 @@ li:nth-child(3) .hero-vote__row-no {
   line-height: 1.1;
 }
 .hero-vote__title.is-one-line {
-  font-size: calc(var(--u) * 90);
+  font-size: calc(var(--u) * 81);
   white-space: nowrap;
 }
 .hero-vote__desc {
@@ -5238,7 +5257,10 @@ li:nth-child(3) .hero-vote__row-no {
   display: flex;
 }
 .hero-vote .is-sliding .line {
-  overflow: hidden;
+  clip-path: inset(0 -100vw);
+}
+.hero-vote__title .line__in, .hero-vote__desc .line__in {
+  white-space: nowrap;
 }
 .hero-vote__title .line, .hero-vote__desc .line {
   margin-block: -0.1em -0.2em;
@@ -5340,7 +5362,7 @@ li:nth-child(3) .hero-vote__row-no {
     font-size: calc(var(--u) * 32);
   }
   .hero-vote__title.is-one-line {
-    font-size: calc(var(--u) * 44);
+    font-size: calc(var(--u) * 39.6);
   }
   .hero-vote__desc {
     width: auto;

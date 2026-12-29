@@ -1,8 +1,9 @@
 /**
- * hero-text.js — The two text effects of the voting hero.
- *   lineSlider: zone 3, texts change line by line, sliding down (as on a24.raviklaassens.com)
- *   scramble:   zone 1, texts turn into the new ones through random characters
+ * hero-text.js — Zone 3 of the voting hero: texts change line by line, sliding down (as on a24.raviklaassens.com),
+ * and settle out of random characters on their way in (js/shared/scramble.js).
  */
+import { scramble } from "../shared/scramble.js";
+
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const span = (className, content) => {
   const el = document.createElement("span");
@@ -29,12 +30,12 @@ export const splitLines = (el, parts) => {
 };
 
 /**
- * root: block with the texts · render(): puts the current texts in (called while nothing is visible)
+ * root: block with the texts · numbers: element whose text also settles · render(): puts the current texts in (called while nothing is visible)
  * change() may be called at any time, also in the middle of a change: only the newest texts come in.
  */
-export const lineSlider = (root, render) => {
-  const OUT = { duration: 340, gap: 40, easing: "cubic-bezier(0.55, 0, 0.8, 0.4)" };
-  const IN = { duration: 800, gap: 75, easing: "cubic-bezier(0.19, 1, 0.22, 1)" };
+export const lineSlider = (root, numbers, render) => {
+  const OUT = { duration: 200, gap: 18, easing: "cubic-bezier(0.55, 0, 0.8, 0.4)" };
+  const IN = { duration: 520, gap: 40, easing: "cubic-bezier(0.19, 1, 0.22, 1)" };
   let running = [];
   let leaving = false;
   let held = false;
@@ -49,11 +50,17 @@ export const lineSlider = (root, render) => {
     return Promise.all(mine.map((animation) => animation.finished)).then(() => mine === running, () => false);
   };
 
+  const settle = () => {
+    const texts = [...root.querySelectorAll(".line > .line__in")].filter((el) => !el.children.length);
+    scramble([...texts, numbers].map((el, i) => ({ el, to: el.textContent, delay: i * IN.gap })), { hold: 130, settle: 330, step: 35 });
+  };
+
   const enter = async () => {
     render();
     if (still()) return;
     const done = slide(() => [{ transform: "translateY(-102%)" }, { transform: "none" }], IN);
     if (held) running.forEach((animation) => animation.pause());
+    else settle();
     if (!(await done)) return;
     running.forEach((animation) => animation.cancel());
     running = [];
@@ -67,8 +74,10 @@ export const lineSlider = (root, render) => {
       enter();
     },
     release() {
+      if (!held) return;
       held = false;
       running.forEach((animation) => animation.play());
+      if (!still()) settle();
     },
     async change() {
       if (still() || held) return enter();
@@ -88,58 +97,4 @@ export const lineSlider = (root, render) => {
       render();
     }
   };
-};
-
-const LETTERS = "AĂÂBCDĐEÊGHIKLMNOÔƠPQRSTUƯVXY";
-const SMALL = "aăâbcdđeêghiklmnoôơpqrstuưvxy";
-const DIGITS = "0123456789";
-const pick = (set) => set[Math.floor(Math.random() * set.length)];
-const noise = (char) => {
-  if (/\s/.test(char)) return char;
-  if (/\d/.test(char)) return pick(DIGITS);
-  return pick(char === char.toUpperCase() && char !== char.toLowerCase() ? LETTERS : SMALL);
-};
-
-/** list: [{ el, to, delay }] — `el` holds nothing but text. A new call takes over from a running one. */
-let turn = 0;
-export const scramble = (list, done) => {
-  const mine = ++turn;
-  if (still()) {
-    list.forEach(({ el, to }) => (el.textContent = to));
-    return done?.();
-  }
-  const HOLD = 220; // ms of pure noise before the new text settles from left to right
-  const SETTLE = 520;
-  const STEP = 45; // ms between two sets of random characters
-  const jobs = list.map((job) => ({ ...job, from: job.el.textContent }));
-  const start = performance.now();
-  let last = -STEP;
-  const frame = (now) => {
-    if (mine !== turn) return;
-    const time = now - start;
-    if (time - last >= STEP) {
-      last = time;
-      let busy = false;
-      jobs.forEach((job) => {
-        const t = time - (job.delay || 0);
-        if (job.ready) return;
-        busy = true;
-        if (t < 0) return;
-        const settled = Math.max(0, Math.min(1, (t - HOLD) / SETTLE));
-        if (settled === 1) {
-          job.el.textContent = job.to;
-          job.ready = true;
-          return;
-        }
-        // the length runs from the old text to the new one as well
-        const size = Math.round(job.from.length + (job.to.length - job.from.length) * Math.min(1, t / HOLD));
-        const fixed = Math.floor(job.to.length * settled);
-        const basis = job.to.padEnd(size, job.from.slice(job.to.length) || "a");
-        job.el.textContent = job.to.slice(0, fixed) + [...basis.slice(fixed, size)].map(noise).join("");
-      });
-      if (!busy) return done?.();
-    }
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
 };

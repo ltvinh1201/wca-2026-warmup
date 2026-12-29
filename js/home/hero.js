@@ -3,14 +3,17 @@
  *
  * The hero stays pinned under the nav while the page scrolls through the nominees (--step of scrolling each).
  * `at` = position in the list (0 = first nominee), follows the scroll softly. A card sits at slot = its index − at:
- * Zone 1 (ranking) stands on its own: it neither follows the scroll nor moves it, only a click on a row goes to that nominee.
+ * Zone 1 (ranking) stands on its own: scrolling the page and choosing a category there leave the other two zones alone.
+ * Only a click on one of its rows brings that nominee (and its category) to zones 2 and 3.
  *   slot 0 = zone 2 (active) · 1…4 = the staircase in zone 3 · 5 = waiting off the right edge · −1 = gone to the left, under zone 1
  */
 import { heroDone, loader } from "../shared/intro-state.js";
 import { LEAVE_HERO, scrollToTop, sectionTop } from "../shared/menu.js";
+import { scramble } from "../shared/scramble.js";
 import { onPageScroll, pageScrollY } from "../shared/util.js";
 import { cardPainter } from "./hero-cards.js";
-import { lineSlider, scramble, splitLines } from "./hero-text.js";
+import { cardHover, lean, penLine, stepHover } from "./hero-hover.js";
+import { lineSlider, splitLines } from "./hero-text.js";
 import { CATEGORIES, nomineesOf } from "./nominees.js";
 
 const FOLLOW = 6.5; // how quickly the cards catch up with the scroll (1/s)
@@ -60,8 +63,11 @@ export const heroVote = () => {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrow = matchMedia("(max-width: 767px), (max-width: 1199px) and (orientation: portrait)");
 
-  let items = [];
-  let cards = []; // { el, img }
+  let items = []; // zones 2 and 3
+  let ranked = []; // zone 1
+  let stageCategory = "";
+  let rankCategory = "";
+  let cards = []; // { el, img, hover }
   let rows = []; // { el, name, votes, trend }
   let active = -1;
   let painter = null;
@@ -70,6 +76,7 @@ export const heroVote = () => {
   let slots = [];
   let tangents = [];
   let stageH = 0;
+  let unit = 1; // 1 px of the 1920 design
   const KEYS = ["x", "y", "w", "h"];
 
   const measure = () => {
@@ -105,6 +112,7 @@ export const heroVote = () => {
     tangents[0].x = tangents[1].x; // no kink where a card passes the active place
     if (s.width !== measure.w || s.height !== measure.h) painter?.resize((measure.w = s.width), (measure.h = s.height));
     stageH = s.height;
+    unit = Math.min(innerWidth / 1920, innerHeight / 860);
   };
 
   // box at a (fractional) slot: a smooth curve through all places
@@ -137,8 +145,9 @@ export const heroVote = () => {
   let moving = 0; // until then the layout itself is in transition (zone 1 folding)
   let frozen = false; // on the way to a section below: the cards stay as they are
   let touching = false;
+  let hovered = null; // card under the mouse
 
-  const draw = () => {
+  const draw = (now = performance.now()) => {
     const n = items.length;
     const q = at - runIn;
     const seen = new Set();
@@ -151,9 +160,14 @@ export const heroVote = () => {
       const box = boxAt(d);
       seen.add(k);
       if (painter) {
-        painter.card(items[k].photo, box.w / box.h, (u, v) =>
-          bend ? boxAt(Math.max(-0.999, Math.min(slots.length - 1, d + bend * ((u - 0.5) * DRAG.side + ((2 * v - 1) ** 2 - 0.4) * DRAG.corner)))) : box
-        );
+        const { hover } = card;
+        const move = hover.amount ? lean(hover, box, unit) : (point) => point;
+        painter.card(items[k].photo, box.w / box.h, (u, v) => {
+          const b = bend ? boxAt(Math.max(-0.999, Math.min(slots.length - 1, d + bend * ((u - 0.5) * DRAG.side + ((2 * v - 1) ** 2 - 0.4) * DRAG.corner)))) : box;
+          return move([b.x + b.w * u, b.y + b.h * v]);
+        });
+        // drawn right after its card, so the cards in front cover it too
+        painter.line(penLine(hover, box, unit, now));
       }
       const { style } = card.el;
       style.transform = `translate3d(${box.x.toFixed(2)}px, ${box.y.toFixed(2)}px, 0)`;
@@ -189,8 +203,12 @@ export const heroVote = () => {
       if (!speed && Math.abs(bend) < 0.002 && Math.abs(bendSpeed) < 0.02) bend = bendSpeed = 0;
     }
     if (now < moving) measure();
-    draw();
-    const busy = at !== goal || runIn || bend || now < moving;
+    // no hover while the cards travel
+    const calm = Math.abs(goal - at) < 0.02 && runIn < 0.02;
+    let hovering = false;
+    if (painter) cards.forEach((card) => (hovering = stepHover(card.hover, calm && card === hovered, sec) || hovering));
+    draw(now);
+    const busy = at !== goal || runIn || bend || now < moving || hovering;
     raf = busy && visible && !document.hidden ? requestAnimationFrame(frame) : 0;
   };
   const wake = () => {
@@ -262,8 +280,9 @@ export const heroVote = () => {
   });
 
   // ── zone 3: texts ──
-  const slider = lineSlider(text, () => {
-    const { name, lines, desc, votes } = items[active];
+  const slider = lineSlider(text, $("votes"), () => {
+    const { name, lines, desc, votes, link } = items[active];
+    $("detail").href = link;
     title.textContent = name;
     title.classList.add("is-one-line");
     const fits = title.scrollWidth <= title.clientWidth + 1;
@@ -299,15 +318,25 @@ export const heroVote = () => {
     el.append(make("span", "hero-vote__row-no", { textContent: i + 1 }), info);
     el.addEventListener("click", () => {
       openRanking(false);
-      goTo(i);
+      if (rankCategory === stageCategory) return goTo(i);
+      fillStage(rankCategory);
+      measure();
+      active = -2; // may be the same place, but another nominee
+      goTo(i, true);
+      runIn = still ? 0 : RUN_IN;
+      draw();
+      loadPhotos();
+      wake();
     });
     return { el, name, votes, trend };
   };
 
   const fillRanking = (category, animate) => {
+    rankCategory = category;
+    ranked = nomineesOf(category);
     // the rows and their numbers stay, only what stands in them changes
-    if (rows.length !== items.length) {
-      rows = items.map((_, i) => rows[i] || makeRow(i));
+    if (rows.length !== ranked.length) {
+      rows = ranked.map((_, i) => rows[i] || makeRow(i));
       rankList.replaceChildren(
         ...rows.map((row) => {
           const li = make("li", "");
@@ -321,14 +350,15 @@ export const heroVote = () => {
     const firstRow = Math.floor(rankList.scrollTop / height);
     rows.forEach((row, i) => {
       const delay = Math.max(0, Math.min(14, i - firstRow)) * 28; // from the top of what is in view
-      texts.push({ el: row.name, to: items[i].name, delay }, { el: row.votes, to: `${short(items[i].votes)} VOTE`, delay });
+      texts.push({ el: row.name, to: ranked[i].name, delay }, { el: row.votes, to: `${short(ranked[i].votes)} VOTE`, delay });
     });
     const trends = () =>
+      category === rankCategory &&
       rows.forEach(({ trend }, i) => {
-        trend.setAttribute("src", `skin/hero-vote/rank-${items[i].trend}.svg`);
-        trend.alt = items[i].trend === "up" ? "tăng hạng" : "giảm hạng";
+        trend.setAttribute("src", `skin/hero-vote/rank-${ranked[i].trend}.svg`);
+        trend.alt = ranked[i].trend === "up" ? "tăng hạng" : "giảm hạng";
       });
-    if (animate) return scramble(texts, trends);
+    if (animate) return scramble(texts, { done: trends });
     texts.forEach(({ el, to }) => (el.textContent = to));
     trends();
   };
@@ -346,7 +376,8 @@ export const heroVote = () => {
     { passive: false }
   );
 
-  const fill = (category, animate) => {
+  const fillStage = (category) => {
+    stageCategory = category;
     items = nomineesOf(category);
     hero.style.setProperty("--n", items.length);
     $("category").textContent = category;
@@ -362,10 +393,25 @@ export const heroVote = () => {
         e.preventDefault();
         goTo(i);
       });
-      return { el, img };
+      const card = { el, img, hover: cardHover() };
+      const follow = (e) => {
+        if (e.pointerType !== "mouse") return;
+        const box = el.getBoundingClientRect();
+        card.hover.toX = Math.max(-1, Math.min(1, ((e.clientX - box.left) / box.width) * 2 - 1));
+        card.hover.toY = Math.max(-1, Math.min(1, ((e.clientY - box.top) / box.height) * 2 - 1));
+        hovered = card;
+        wake();
+      };
+      el.addEventListener("pointerenter", follow);
+      el.addEventListener("pointermove", follow);
+      el.addEventListener("pointerleave", () => {
+        if (hovered === card) hovered = null;
+        wake();
+      });
+      return card;
     });
+    hovered = null;
     cardList.replaceChildren(...cards.map((card) => card.el));
-    fillRanking(category, animate);
   };
 
   const loadPhotos = () => {
@@ -399,23 +445,16 @@ export const heroVote = () => {
     options.inert = !on;
   };
   const markOption = (category) =>
-    options.querySelectorAll("button").forEach((b) => (b.textContent === category ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+    options.querySelectorAll("button").forEach((b, i) => (CATEGORIES[i] === category ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
   options.append(
     ...CATEGORIES.map((category) => {
       const li = make("li", "");
       const button = make("button", "hero-vote__option", { type: "button", textContent: category });
       button.addEventListener("click", () => {
         openOptions(false);
-        if ($("category").textContent === category) return;
-        fill(category, true);
+        if (rankCategory === category) return;
+        fillRanking(category, true);
         markOption(category);
-        measure();
-        active = -2; // same place, other nominee
-        goTo(0, true);
-        runIn = still ? 0 : RUN_IN;
-        draw();
-        loadPhotos();
-        wake();
       });
       li.append(button);
       return li;
@@ -498,7 +537,8 @@ export const heroVote = () => {
   }, true);
 
   // ── start ──
-  fill(CATEGORIES[0]);
+  fillStage(CATEGORIES[0]);
+  fillRanking(CATEGORIES[0]);
   markOption(CATEGORIES[0]);
   openOptions(false);
   syncRank();

@@ -35,6 +35,7 @@ Trạng thái dùng 3 mức: **đang làm**, **đã duyệt**, **đã bàn giao*
 | Popup chi tiết đề cử | `assets/html-modules/nominee-detail-popup.html` | `scss/_detail-popup.scss` | `js/shared/popup.js` | [desktop](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=340-6147), [mobile](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=346-7676) |
 | Popup gửi đề cử | `assets/html-modules/submit-popup.html` | `scss/_submit-popup.scss` | `js/shared/submit-popup.js` | |
 | Engine vẽ key visual (About) | | | `js/shared/kv-engine.js` | |
+| Chữ nhảy ký tự (khi hover, khi đổi nội dung) | | | `js/shared/scramble.js` | |
 | Nút, card, màu, chữ | | `scss/_common.scss`, `_theme.scss`, `_fonts.scss` | `js/shared/button.js`, `card-arrow.js` | |
 
 `js/init.js` ghi rõ trang nào gọi hàm nào (theo `<body data-page="...">`).

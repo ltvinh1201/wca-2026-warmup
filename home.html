@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "2d033e148f";
+      window.WCA_VERSION = "4d76592dbe";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -61,8 +61,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=2d033e148f" />
-    <script type="module" src="js/importHtml.js?v=2d033e148f"></script>
+    <link rel="stylesheet" href="css/main.css?v=4d76592dbe" />
+    <script type="module" src="js/importHtml.js?v=4d76592dbe"></script>
   </head>
 
   <body data-page="home" data-stage="vote">
@@ -140,9 +140,8 @@
               <div class="hero-vote__views" role="group" aria-label="Kiểu trình bày">
                 <span>Kiểu trình bày</span>
                 <span class="hero-vote__views-icons">
-                  <img src="skin/hero-vote/view-modes.svg" width="52" height="20" alt="" />
-                  <button type="button" aria-label="Dạng ribbon" aria-pressed="true"></button>
-                  <button type="button" aria-label="Dạng danh sách (sắp có)" aria-pressed="false" disabled></button>
+                  <button class="hero-vote__view hero-vote__view--ribbon" type="button" aria-label="Dạng ribbon" aria-pressed="true"></button>
+                  <button class="hero-vote__view hero-vote__view--list" type="button" aria-label="Dạng danh sách (sắp có)" aria-pressed="false" disabled></button>
                 </span>
               </div>
               <button class="hero-vote__icon-btn hero-vote__open-rank" type="button" aria-label="Mở bảng xếp hạng" aria-controls="hero-rank">
@@ -154,9 +153,9 @@
               <p class="hero-vote__desc"></p>
               <div class="hero-vote__cta line">
                 <div class="hero-vote__cta-in line__in">
-                <a class="wca-btn wca-btn--pill" href="javascript:;" title="Bình chọn">
+                <a class="wca-btn wca-btn--pill hero-vote__detail" href="detail.html">
                   <span class="wca-btn__icon"><img src="skin/cta-arrow-white.svg" width="24" height="24" alt="" /></span>
-                  <span class="wca-btn__label">Bình chọn</span>
+                  <span class="wca-btn__label">Xem chi tiết</span>
                 </a>
                 <p class="hero-vote__vote-count">
                   <img src="skin/hero-vote/heart.svg" width="24" height="24" alt="Lượt bình chọn" /><span class="hero-vote__votes"></span>
@@ -591,10 +590,10 @@
       <div data-html-module="assets/html-modules/nominee-detail-popup.html"></div>
     </main>
 
-    <script src="js/loader.js?v=2d033e148f"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=2d033e148f"></script>
-    <script src="js/swiper-bundle.min.js?v=2d033e148f"></script>
-    <script src="js/fancybox.umd.js?v=2d033e148f"></script>
-    <script type="module" src="js/init-dist.js?v=2d033e148f"></script>
+    <script src="js/loader.js?v=4d76592dbe"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=4d76592dbe"></script>
+    <script src="js/swiper-bundle.min.js?v=4d76592dbe"></script>
+    <script src="js/fancybox.umd.js?v=4d76592dbe"></script>
+    <script type="module" src="js/init-dist.js?v=4d76592dbe"></script>
   </body>
 </html>

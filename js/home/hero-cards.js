@@ -3,7 +3,8 @@
  * Every card is a fine grid whose points are placed one by one, so it can bend while it travels.
  * Returns null without WebGL: hero.js then moves the plain <img> cards.
  */
-const GRID = 18; // squares per side
+const GRID = 24; // squares per side
+export const LINE = 300; // points of a pen line, has to fit into the buffer of a card
 const VERTEX = `attribute vec2 p; attribute vec2 t; uniform vec2 size; varying vec2 uv;
 void main() { uv = t; gl_Position = vec4(p.x / size.x * 2. - 1., 1. - p.y / size.y * 2., 0., 1.); }`;
 const FRAGMENT = `precision mediump float; varying vec2 uv; uniform sampler2D img;
@@ -45,6 +46,10 @@ export const cardPainter = (canvas) => {
   const size = gl.getUniformLocation(program, "size");
 
   const textures = new Map(); // photo url → texture
+  const ink = gl.createTexture(); // one black pixel, for the pen line
+  gl.bindTexture(gl.TEXTURE_2D, ink);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(3));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   let width = 0;
   let height = 0;
 
@@ -78,7 +83,7 @@ export const cardPainter = (canvas) => {
       gl.uniform2f(size, width, height);
     },
 
-    // place(u, v) → box { x, y, w, h } that the point at u, v (0…1) belongs to; `ratio` = shape of the card
+    // place(u, v) → [x, y] of the point at u, v (0…1) of the card; `ratio` = shape of the card
     card(key, ratio, place) {
       const photo = textures.get(key);
       if (!photo) return;
@@ -90,9 +95,8 @@ export const cardPainter = (canvas) => {
         for (let x = 0; x <= GRID; x++) {
           const u = x / GRID;
           const v = y / GRID;
-          const box = place(u, v);
-          points[i++] = box.x + box.w * u;
-          points[i++] = box.y + box.h * v;
+          [points[i], points[i + 1]] = place(u, v);
+          i += 2;
           points[i++] = 0.5 + (u - 0.5) * su;
           points[i++] = 0.5 + (v - 0.5) * sv;
         }
@@ -100,6 +104,24 @@ export const cardPainter = (canvas) => {
       gl.bindTexture(gl.TEXTURE_2D, photo.texture);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, points);
       gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_SHORT, 0);
+    },
+
+    // pen line: path = [x, y, thickness] …, at most LINE points
+    line(path) {
+      const n = Math.min(path.length, LINE);
+      if (n < 2) return;
+      for (let i = 0; i < n; i++) {
+        const [ax, ay] = path[Math.max(0, i - 1)];
+        const [bx, by] = path[Math.min(n - 1, i + 1)];
+        const [x, y, thick] = path[i];
+        const length = Math.hypot(bx - ax, by - ay) || 1;
+        const nx = ((ay - by) / length) * thick * 0.5;
+        const ny = ((bx - ax) / length) * thick * 0.5;
+        points.set([x + nx, y + ny, 0, 0, x - nx, y - ny, 0, 0], i * 8);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, ink);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, points.subarray(0, n * 8));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, n * 2);
     }
   };
 };

@@ -166,12 +166,13 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     pointer-events: none;
   }
 
+  // in front of the texts of zone 3: photos pass over them
   &__canvas {
-    z-index: 1;
+    z-index: 4;
   }
 
   &__cards {
-    z-index: 2;
+    z-index: 5;
     isolation: isolate;
   }
 
@@ -207,7 +208,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   // ── zone 1: ranking ──
   &__rank {
     position: relative;
-    z-index: 4;
+    z-index: 6;
     flex: 0 0 auto;
     width: var(--rank-w);
     overflow: hidden;
@@ -689,25 +690,53 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 
   &__views-icons {
-    position: relative;
     display: flex;
-    width: calc(var(--u) * 52);
-    height: calc(var(--u) * 20);
+    align-items: center;
+    gap: calc(var(--u) * 6);
 
-    img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+    // divider
+    &::before {
+      content: "";
+      order: 1;
+      width: 1px;
+      height: calc(var(--u) * 10);
+      background: rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  // the icon is a mask, so that its colour can change
+  .hero-vote__view {
+    width: calc(var(--u) * 20);
+    height: calc(var(--u) * 20);
+    background: #000;
+    mask: var(--icon) center / 100% 100% no-repeat;
+    transition:
+      opacity 0.25s,
+      scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    &--ribbon {
+      --icon: url("../skin/hero-vote/view-ribbon.svg");
     }
 
-    button {
-      position: relative;
-      flex: 1;
+    &--list {
+      --icon: url("../skin/hero-vote/view-list.svg");
 
-      &:disabled {
-        cursor: default;
+      order: 2;
+    }
+
+    &[aria-pressed="false"] {
+      opacity: 0.3;
+
+      @media (hover: hover) {
+        &:hover {
+          opacity: 1;
+          scale: 1.35;
+        }
       }
+    }
+
+    &:disabled {
+      cursor: default;
     }
   }
 
@@ -715,7 +744,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     display: none;
   }
 
-  // above the cards; only its buttons take clicks
   &__text {
     position: relative;
     z-index: 3;
@@ -737,7 +765,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     line-height: 1.1;
 
     &.is-one-line {
-      font-size: calc(var(--u) * 90);
+      font-size: calc(var(--u) * 81);
       white-space: nowrap;
     }
   }
@@ -771,8 +799,14 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     display: flex;
   }
 
+  // open to the sides: random characters may be wider than the line
   .is-sliding .line {
-    overflow: hidden;
+    clip-path: inset(0 -100vw);
+  }
+
+  &__title .line__in,
+  &__desc .line__in {
+    white-space: nowrap;
   }
 
   &__title .line,
@@ -899,7 +933,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       font-size: calc(var(--u) * 32);
 
       &.is-one-line {
-        font-size: calc(var(--u) * 44);
+        font-size: calc(var(--u) * 39.6);
       }
     }
 
