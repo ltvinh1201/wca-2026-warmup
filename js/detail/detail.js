@@ -13,10 +13,11 @@ import { onPageScroll } from "../shared/util.js";
 // After that the scenes follow the scroll position; p counts screens scrolled:
 //   0   → 1.6  AUTO  everything but the photo leaves, then the coloured block pushes the photo to the left and its lines
 //                    rise out of their masks from top to bottom (phones: the block comes from below)
-//   1.6 → 3    AUTO  the lines leave, then (from 1.9) the coloured block spreads over the whole screen while that screen
-//                    already shrinks into the top left corner and the video grows out of the bottom right one
-//   3.4 → 4.4  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
-//   4.7 → 5.7        nothing moves here any more, the article slides over it (phones: 3.4 → 4.4)
+//   1.6 → 2.4  AUTO  the lines leave, then (from 1.8) the coloured block spreads over the whole screen while that screen
+//                    already shrinks into the top left corner and the video opens out of the bottom right one
+//   2.4 → 3.4        the video goes on growing with the scroll until it fills the screen
+//   3.8 → 4.8  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
+//   5.1 → 6.1        nothing moves here any more, the article slides over it (phones: 3.8 → 4.8)
 // AUTO: the first bit of scrolling is enough, the rest plays by itself (and back again when scrolling up).
 export const detailPage = () => {
   const track = document.querySelector(".detail-page__track");
@@ -79,15 +80,15 @@ export const detailPage = () => {
         prevent: (el) => !!el.closest?.(".site-menu, .fancybox__container, .fancybox__dialog")
       });
   // one screen of scrolling; does not change when the address bar of a phone comes and goes
-  const steps = () => (phone.matches ? 5.4 : 6.7); // height of the track in screens (scss: --steps); the article lies over the last one
+  const steps = () => (phone.matches ? 5.8 : 7.1); // height of the track in screens (scss: --steps); the article lies over the last one
   const screenStep = () => track.offsetHeight / steps();
   const progress = () => Math.max(0, -track.getBoundingClientRect().top / screenStep());
 
   // ── the two passages that play by themselves ──
   const AUTO = [
     { from: 0, to: 1.6, time: 2.1 },
-    { from: 1.6, to: 3, time: 1.8, easing: (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2) }, // answers at once
-    { from: 3.4, to: 4.4, time: 1.2, desktop: true, easing: (t) => 1 - (1 - t) ** 2.4 } // reached while scrolling: goes on at that speed instead of starting from a stop
+    { from: 1.6, to: 2.4, time: 1.4, easing: (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2) }, // answers at once
+    { from: 3.8, to: 4.8, time: 1.2, desktop: true, easing: (t) => 1 - (1 - t) ** 2.4 } // reached while scrolling: goes on at that speed instead of starting from a stop
   ];
   let playing = false; // an automatic passage is running
   let touching = false;
@@ -365,7 +366,7 @@ export const detailPage = () => {
     const x = fit(pic.x, pic.w, room.w, focus.x * width);
     const y = fit(pic.y, pic.h, room.h, focus.y * height, mob ? 0.6 : 0.47);
     // scene 3: the colour goes on until it covers everything, the photo keeps giving way
-    const spread = smooth(seg(1.9, 2.65));
+    const spread = smooth(seg(1.8, 2.4));
     const [gx, gy] = mob ? [0, -spread * room.h * 0.5] : [-spread * room.w * 0.5, 0];
     bg.style.transform = push ? `translate3d(${x * push + gx}px, ${y * push + gy}px, 0) scale(${1 + (size - 1) * push})` : "";
     flood.style.visibility = spread ? "visible" : "hidden";
@@ -374,20 +375,20 @@ export const detailPage = () => {
     if (p > 1.22) info.classList.add("is-rows");
     else if (p < 0.9) info.classList.remove("is-rows");
     if (p > 1.64 && direction > 0) info.classList.add("is-out");
-    else if (p < 1.64 || (p < 1.95 && direction < 0)) info.classList.remove("is-out");
+    else if (p < 1.64 || (p < 1.9 && direction < 0)) info.classList.remove("is-out");
 
     if (p > 0.02) warmUp();
 
-    const k = seg(1.9, 3); // share of the screen that belongs to the video
+    const k = seg(1.8, 3.4); // share of the screen that belongs to the video
     panel.style.transform = k ? `scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
     // what cannot be seen any more is not drawn either: every line of the text is a layer of its own
-    info.classList.toggle("is-gone", p > 1.98);
+    info.classList.toggle("is-gone", p > 1.95);
     photo.style.visibility = spread < 1 ? "" : "hidden";
 
     // the video keeps its size, the credits slide over it: left half on desktop.
     // Phones: the 16:9 video on top and the credits under it are one sheet that grows; the names run in once it is full
-    const c = mob ? 0 : seg(3.4, 4.4);
+    const c = mob ? 0 : seg(3.8, 4.8);
     const film = mob ? (width * 9) / 16 : height;
     const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;

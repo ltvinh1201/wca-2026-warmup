@@ -21,13 +21,13 @@ html:has(.detail-page) {
     // no mobile frames yet: same scenes, sizes for a 402 px screen
     --u: min(100vw / 402, 100vh / 700);
     --u: min(100vw / 402, 100svh / 700);
-    --steps: 5.4; // js/detail/detail.js steps()
+    --steps: 5.8; // js/detail/detail.js steps()
     --step: 100vh;
     --step: 100svh; // must not change with the address bar, or the page below jumps while scrolling
   }
 
   &__track {
-    height: calc(var(--step) * var(--steps, 6.7)); // see the timeline in js/detail/detail.js
+    height: calc(var(--step) * var(--steps, 7.1)); // see the timeline in js/detail/detail.js
   }
 
   &__stage {
