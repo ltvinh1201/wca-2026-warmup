@@ -628,13 +628,11 @@ html:has(.detail-page) {
     }
   }
 
-  // uncovered from left to right, right after the second row; closing again: js/detail/detail.js
+  // the scroll hint runs in from the right edge as well, right behind the second row
   .detail-page__hint > span {
     display: block;
-    clip-path: inset(-0.7em -0.3em -0.45em); // the line box ends at the capitals: room for the accents above and the dots below
-    transition:
-      clip-path 0.7s cubic-bezier(0.45, 0.05, 0.2, 1) 1.45s,
-      transform 0.8s cubic-bezier(0.25, 0.5, 0.2, 1) 1.45s;
+    will-change: transform;
+    transition: transform 1.25s cubic-bezier(0.16, 0.7, 0.2, 1) 0.75s;
   }
 
   &:not(.is-in) {
@@ -655,8 +653,7 @@ html:has(.detail-page) {
     }
 
     .detail-page__hint > span {
-      clip-path: inset(-0.7em 105% -0.45em -0.3em);
-      transform: translateX(-0.8em);
+      transform: translateX(100vw);
     }
   }
 }

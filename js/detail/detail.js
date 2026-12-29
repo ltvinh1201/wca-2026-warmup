@@ -321,13 +321,12 @@ export const detailPage = () => {
     const seg = (a, b) => clamp((p - a) / (b - a));
 
     const mob = phone.matches;
-    // scene 1 leaves the way it stands: slogan and the big rows to the left
+    // scene 1 leaves to the left as one group: slogan, big rows and scroll hint
     const leave = smooth(seg(0, 0.75));
-    const out = -leave * width * 0.75;
-    [slogan, awards].forEach((el) => (el.style.transform = `translate3d(${out}px, 0, 0)`));
-    const shut = smooth(seg(0, 0.4)); // the hint closes the way it opened: covered from right to left
-    hint.style.clipPath = shut ? `inset(-0.7em ${shut * 104 - 4}% -0.45em -0.3em)` : "";
-    [slogan, hint, awards].forEach((el) => (el.style.visibility = leave < 1 ? "" : "hidden"));
+    [slogan, awards, hint].forEach((el) => {
+      el.style.transform = `translate3d(${-leave * width * 1.05}px, 0, 0)`;
+      el.style.visibility = leave < 1 ? "" : "hidden";
+    });
     show(shade, 1 - leave);
 
     // scene 2: the block pushes, the photo gives way until it fills what is left; the face stays in the middle of its part
