@@ -331,7 +331,7 @@ export const detailPage = () => {
       if (word.style.opacity !== dark) word.style.opacity = dark;
     });
   };
-  const q = (el, names) => names.map(([name, kind, wait]) => [el.querySelector(name), kind, wait]);
+  const q = (el, names) => names.map(([name, kind, wait]) => [el.querySelector(name), kind, wait]).filter(([found]) => found);
   const covers = [...article.querySelectorAll(".detail-article__hold")].map((hold) => {
     const el = hold.firstElementChild;
     if (hold.matches(".detail-article__hold--quote")) {
