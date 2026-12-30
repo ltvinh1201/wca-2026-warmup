@@ -243,7 +243,7 @@ html:has(.detail-page) {
       bottom: 0;
       width: 100%;
       height: 56%;
-      padding: calc(var(--u) * 20) calc(var(--u) * 20) calc(var(--u) * 24);
+      padding: calc(var(--u) * 20) calc(var(--u) * 20) calc(var(--u) * 16);
     }
   }
 
@@ -385,91 +385,75 @@ html:has(.detail-page) {
     }
 
     @media (max-width: 767px) {
-      display: none;
+      margin-top: calc(var(--u) * 14);
+      font-size: calc(var(--u) * 10);
     }
   }
 
-  &__votes {
-    color: rgba(0, 0, 0, 0.6);
+  // phones: label + text like in the nav of wider screens
+  &__who {
+    min-width: 0;
     font-family: var(--font-body);
-    font-size: max(calc(var(--u) * 13), 11px);
-    line-height: 1.3;
-    letter-spacing: -0.04em;
+    font-size: calc(var(--u) * 12);
+    line-height: 1.24;
+    letter-spacing: -0.03em;
     text-transform: uppercase;
 
     p {
-      margin: 0;
+      margin: 0 0 calc(var(--u) * 2);
+      color: rgba(0, 0, 0, 0.6);
+      font-size: calc(var(--u) * 11);
+    }
+
+    b {
+      display: block;
+      color: #000;
+      font-weight: 400;
+      text-wrap: balance;
     }
   }
 
   &__foot {
     display: none;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
+    gap: calc(var(--u) * 12);
 
     @media (max-width: 767px) {
       display: flex;
     }
   }
 
-  &__votes b {
-    display: block;
-    margin-top: calc(var(--u) * 6);
-    color: #000;
-    font-family: var(--font-title);
-    font-size: calc(var(--u) * 60);
-    font-weight: 400;
-    line-height: 1.1;
-    letter-spacing: -0.01em;
+  // vote + share, phones: the buttons of the nav (scss/_detail-nav.scss)
+  &__cta {
+    position: relative;
+    display: flex;
+    flex: none;
+    gap: calc(var(--u) * 4);
 
-    @media (max-width: 767px) {
-      margin-top: calc(var(--u) * 2);
-      font-size: calc(var(--u) * 30); // leaves room for both buttons
+    .site-nominee__vote,
+    .site-nominee__share {
+      height: calc(var(--u) * 44);
     }
-  }
 
-  // black pill, white circle; arrow and label move like on the button of the home hero
-  .wca-btn.detail-page__vote {
-    --u: min(100vw / 1920, 100vh / 930);
-    --btn-h: max(calc(var(--u) * 60), 44px);
+    .site-nominee__vote {
+      gap: calc(var(--u) * 8);
+      padding: 0 calc(var(--u) * 16);
+      font-size: calc(var(--u) * 12);
 
-    background: #000;
-    font-size: max(calc(var(--u) * 16), 13px);
-
-    .wca-btn__icon {
-      background: #fff;
-
-      img {
-        width: 62%;
-        height: 62%;
+      b {
+        font-size: calc(var(--u) * 13);
       }
     }
 
-    .wca-btn__label {
-      padding-right: calc(var(--btn-h) * 0.5);
-      color: #fff;
+    .site-nominee__share {
+      width: calc(var(--u) * 44);
     }
 
-    @media (max-width: 767px) {
-      --u: min(100vw / 402, 100svh / 700);
-      --btn-h: calc(var(--u) * 44);
-
-      font-size: calc(var(--u) * 13);
-    }
-  }
-
-  // vote + share (Figma 1032:3317)
-  &__cta {
-    --cta-h: max(calc(var(--u) * 60), 44px);
-
-    position: relative;
-    display: flex;
-    gap: calc(var(--u) * 12);
-
-    @media (max-width: 767px) {
-      --cta-h: calc(var(--u) * 44);
-
-      gap: calc(var(--u) * 8);
+    // inside: the mask cuts what stands out
+    :focus-visible {
+      outline-color: #fff;
+      outline-offset: -5px;
     }
   }
 
@@ -499,36 +483,6 @@ html:has(.detail-page) {
     }
   }
 
-  &__share {
-    display: grid;
-    place-items: center;
-    width: var(--cta-h);
-    height: var(--cta-h);
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: #000;
-    cursor: pointer;
-    transition: background-color 0.25s;
-    -webkit-tap-highlight-color: transparent;
-
-    img {
-      width: 40%;
-      height: 40%;
-      transition: filter 0.25s;
-    }
-
-    @include hover {
-      background: #3a3a3a;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #000;
-      outline-offset: -5px; // inside: the mask cuts what stands out
-      box-shadow: inset 0 0 0 3px #fff;
-    }
-  }
-
   // ── scenes 3–4 ──
   &__video {
     position: absolute;
@@ -547,16 +501,16 @@ html:has(.detail-page) {
       object-position: 55% 50%;
     }
 
-    // the film is 16:9: shown whole on phones, at the top of the screen (the rest is cut off by js/detail/detail.js)
+    // the film is 16:9: shown whole on phones, right below the nav (the rest is cut off by js/detail/detail.js)
     @media (max-width: 767px) {
-      background: none; // no dark hairline around the picture
+      background: #000;
 
       video {
         position: absolute;
-        top: 0;
-        left: 0;
-        height: auto;
-        aspect-ratio: 16 / 9;
+        top: var(--nav-h);
+        left: -1px; // a little wider than the screen, so that no dark hairline shows at its sides
+        width: calc(100% + 2px);
+        height: calc(100vw * 9 / 16);
         object-position: 50% 50%;
       }
     }
@@ -772,7 +726,7 @@ html:has(.detail-page) {
     bottom: 0;
     gap: calc(var(--u) * 16);
     width: 100%;
-    height: calc(100% - 100vw * 9 / 16 + 1px); // what the 16:9 video leaves, without a hairline between them
+    height: calc(100% - var(--nav-h) - 100vw * 9 / 16 + 1px); // what nav and 16:9 video leave, without a hairline between them
     padding: calc(var(--u) * 20) calc(var(--u) * 20) calc(var(--u) * 28);
     transform-origin: 100% 100%;
   }
@@ -903,7 +857,7 @@ html:has(.detail-page) {
   }
 }
 
-// phones: votes + buttons of scene 2 at the foot of the screen; the desktop design of the article (924:17109) has no such bar
+// phones: name + buttons of the nav at the foot of the screen; the desktop design of the article (924:17109) has no such bar
 .detail-bar {
   display: none;
 
@@ -913,8 +867,9 @@ html:has(.detail-page) {
     left: 0;
     z-index: 99;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
+    gap: calc(var(--u) * 12);
     box-sizing: border-box;
     width: 100%;
     padding: calc(var(--u) * 10) calc(var(--u) * 20);

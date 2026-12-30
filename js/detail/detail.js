@@ -390,7 +390,8 @@ export const detailPage = () => {
     if (p > 0.02) warmUp();
 
     const k = seg(1.8, 3.3); // share of the screen that belongs to the video
-    panel.style.transform = k ? `scale(${1 - k})` : "";
+    const above = mob ? video.offsetTop : 0;
+    panel.style.transform = k ? `translate3d(0, ${above * k}px, 0) scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
     // what cannot be seen any more is not drawn either: every line of the text is a layer of its own
     const out = info.classList.contains("is-out");
@@ -402,12 +403,13 @@ export const detailPage = () => {
     photo.style.visibility = spread < 1 ? "" : "hidden";
 
     // the video keeps its size, the credits slide over it: left half on desktop.
-    // Phones: the 16:9 video on top and the credits under it are one sheet that grows; the names run in once it is full
+    // Phones: the 16:9 video and the credits under it are one sheet that grows; the names run in once it is full.
+    // The video ends right below the nav: the block of scene 2 sinks by the same amount, so that their corners keep touching
     const c = mob ? 0 : seg(3.7, 4.7);
-    const film = mob ? (width * 9) / 16 : height;
+    const film = mob ? video.offsetHeight : height;
     const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;
-    box.style.clipPath = mob ? `inset(0 0 ${height - film}px 0)` : ""; // desktop: the credits lie over the other half
+    box.style.clipPath = mob ? `inset(0 0 ${height - above - film}px 0)` : ""; // desktop: the credits lie over the other half
     video.style.transform = c ? `translate3d(${-c * 24.6}%, 0, 0)` : "";
     credits.style.transform = mob ? `scale(${k})` : `translate3d(${(1 - c) * 100}%, 0, 0)`;
     credits.style.visibility = (mob ? k : c) ? "visible" : "hidden";
@@ -418,7 +420,7 @@ export const detailPage = () => {
     const left = width * (1 - k);
     const top = height * (1 - k);
     at.x = (left + (mob ? width : width * part)) / 2;
-    at.y = (top + (mob ? top + film * k : height)) / 2;
+    at.y = (top + (mob ? top + (2 * above + film) * k : height)) / 2;
     // phones: no button while the video grows, it fades in once the video is almost full
     const ripe = mob ? smooth(clamp((k - 0.88) / 0.12)) : 1;
     at.scale = mob ? 1 : clamp(k * 3);
