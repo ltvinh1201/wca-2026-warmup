@@ -5,7 +5,7 @@
 import Lenis from "lenis";
 import { loader } from "../shared/intro-state.js";
 import { lockScroll } from "../shared/opening.js";
-import { reveal, sequence } from "../shared/reveal.js";
+import { reveal, sequence, riseWords } from "../shared/reveal.js";
 import { onPageScroll } from "../shared/util.js";
 
 // ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
@@ -302,8 +302,8 @@ export const detailPage = () => {
 
   // ── coloured screens of the article ── the empty colour comes up; once it covers 70% of the window its contents run in from top to
   // bottom, the screen stands still for a moment (scss: __hold) and then leaves, its contents faster than the colour (scss: detailHurry). One that is taller than the window is pinned by its lower edge
-  // Large quotes: the whole text is there from the start, faint; while the screen is pinned, scrolling darkens it word by word (and back)
-  const FAINT = 0.35;
+  // Large quotes: the whole text rises row by row, faint; while the screen is pinned, scrolling darkens it word by word (and back)
+  const FAINT = 0.15;
   const inkWords = (text) => {
     const words = [];
     [...text.childNodes].forEach((node) => {
@@ -311,7 +311,8 @@ export const detailPage = () => {
       const parts = node.textContent.split(/(\s+)/).filter(Boolean).map((part) => {
         if (!part.trim()) return " ";
         const word = document.createElement("span");
-        word.textContent = part;
+        word.className = "reveal-mask reveal-word";
+        word.append(Object.assign(document.createElement("span"), { textContent: part }));
         word.style.opacity = FAINT;
         words.push(word);
         return word;
@@ -333,7 +334,10 @@ export const detailPage = () => {
   const q = (el, names) => names.map(([name, kind, wait]) => [el.querySelector(name), kind, wait]);
   const covers = [...article.querySelectorAll(".detail-article__hold")].map((hold) => {
     const el = hold.firstElementChild;
-    if (hold.matches(".detail-article__hold--quote")) return { el, hold, start: () => {}, words: calm ? null : inkWords(el.querySelector("p")) };
+    if (hold.matches(".detail-article__hold--quote")) {
+      const words = calm ? null : inkWords(el.querySelector("p"));
+      return { el, hold, words, start: sequence(q(el, [["p", () => riseWords(words), 0], ["footer", "blocks", 700]])) };
+    }
     const start = sequence(q(el, [[".detail-article__kicker", "lines", 0], [".detail-article__title", "words", 160], [".detail-article__lead", "lines", 750], [".detail-article__portrait", "unveil", 350]]));
     return { el, start, hold };
   });

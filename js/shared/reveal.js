@@ -51,6 +51,26 @@ const play = (el, pieces, movers, keyframes, duration, step) => {
 const RISE = [{ transform: "translateY(155%)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }];
 const STEP_UP = [{ transform: "translateY(1.1em)", opacity: 0 }, { transform: "none", opacity: 1 }];
 
+/** words that are masks already (span.reveal-mask > span) and stay: they rise row by row, each row from left to right */
+export const riseWords = (masks) => {
+  let row = -1;
+  let column = 0;
+  let last = null;
+  const tops = masks.map((mask) => mask.getBoundingClientRect());
+  masks.forEach((mask, i) => {
+    const { top, height } = tops[i];
+    if (last === null || top > last + height * 0.5) {
+      row++;
+      column = 0;
+    }
+    last = top;
+    mask.firstChild
+      .animate(RISE, { duration: 1000, delay: row * 90 + column++ * 18, easing: EASE, fill: "backwards" })
+      .finished.catch(() => {})
+      .then(() => mask.classList.remove("reveal-mask"));
+  });
+};
+
 const words = (el) => {
   const count = el.textContent.trim().split(/\s+/).length;
   if (count > LONG) {
@@ -80,7 +100,7 @@ const unveil = (el) => el.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath
 
 /**
  * A screen whose contents come in one after the other, from top to bottom, on command.
- * items: [element, kind, wait] – kind "words" | "lines" | "blocks" | "unveil", wait = ms after the start of the one before.
+ * items: [element, kind, wait] – kind "words" | "lines" | "blocks" | "unveil" or a function that plays the element, wait = ms after the start of the one before.
  * Returns the function that starts it (true = show everything at once). What is still below the window then waits until it is reached.
  */
 export const sequence = (items) => {
@@ -96,7 +116,7 @@ export const sequence = (items) => {
     items.forEach(([el, kind, wait]) => {
       const start = () => {
         el.classList.remove("reveal-wait");
-        kinds[kind](el);
+        (kinds[kind] || kind)(el);
       };
       if (atOnce) return el.classList.remove("reveal-wait");
       time += wait;
