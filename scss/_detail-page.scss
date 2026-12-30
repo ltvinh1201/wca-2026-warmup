@@ -755,13 +755,13 @@ html:has(.detail-page) {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: calc(var(--u) * 30);
+  gap: calc(var(--u) * 25);
   box-sizing: border-box;
   width: 50%;
   height: 100%;
-  padding: calc(var(--u) * 50) 5rem; // in line with the nav
+  padding: calc(var(--u) * 50) 5rem calc(var(--u) * 45); // in line with the nav
   background: #000;
-  color: rgba(255, 255, 255, 0.8);
+  color: #fff;
   font-family: var(--font-body);
   letter-spacing: -0.03em;
   visibility: hidden;
@@ -777,48 +777,37 @@ html:has(.detail-page) {
     transform-origin: 100% 100%;
   }
 
+  &-title,
+  dt {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: max(calc(var(--u) * 12), 11px);
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
   &-title {
     margin: 0;
-    color: rgba(255, 255, 255, 0.6);
-    font-size: max(calc(var(--u) * 14), 11px);
     font-weight: 400;
-    line-height: 1.4;
-    text-transform: uppercase;
-
-    @media (max-width: 767px) {
-      font-size: calc(var(--u) * 12);
-    }
+    line-height: 1.32;
   }
 
-  &-lists {
-    display: grid;
-    grid-template-columns: 1fr minmax(calc(var(--u) * 380), max-content); // names stay on one line
-    gap: calc(var(--u) * 20);
-    align-items: start;
-    font-size: max(calc(var(--u) * 20), 13px);
-    line-height: 1.4;
-
-    @media (max-width: 767px) {
-      display: block;
-      font-size: calc(var(--u) * 16);
-    }
-  }
-
+  // two groups below one another, role and name in two columns
   dl {
     display: grid;
-    grid-template-columns: max-content 1fr;
-    column-gap: calc(var(--u) * 33);
+    grid-template-columns: max(calc(var(--u) * 120), 108px) 1fr;
+    column-gap: calc(var(--u) * 7);
+    align-items: baseline;
     margin: 0;
+    font-size: max(calc(var(--u) * 14), 12px);
+    line-height: max(calc(var(--u) * 19), 16px);
 
     @media (max-width: 767px) {
-      grid-template-columns: 38% 1fr;
-      column-gap: calc(var(--u) * 12);
+      grid-template-columns: calc(var(--u) * 127) 1fr;
+      line-height: calc(var(--u) * 20);
     }
 
     & + dl {
-      @media (max-width: 767px) {
-        margin-top: calc(var(--u) * 16);
-      }
+      margin-top: calc(var(--u) * 20);
     }
 
     > div {
@@ -829,6 +818,10 @@ html:has(.detail-page) {
   dd {
     margin: 0;
     white-space: nowrap;
+  }
+
+  dt {
+    line-height: 1.2; // smaller than the row, so that the shared baseline does not stretch it
   }
 
   // entry, once the panel is half-way in: line by line out of masks, like the text of scene 2

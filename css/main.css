@@ -6687,13 +6687,13 @@ html:has(.detail-page) {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: calc(var(--u) * 30);
+  gap: calc(var(--u) * 25);
   box-sizing: border-box;
   width: 50%;
   height: 100%;
-  padding: calc(var(--u) * 50) 5rem;
+  padding: calc(var(--u) * 50) 5rem calc(var(--u) * 45);
   background: #000;
-  color: rgba(255, 255, 255, 0.8);
+  color: #fff;
   font-family: var(--font-body);
   letter-spacing: -0.03em;
   visibility: hidden;
@@ -6710,49 +6710,35 @@ html:has(.detail-page) {
     transform-origin: 100% 100%;
   }
 }
-.detail-page__credits-title {
-  margin: 0;
+.detail-page__credits-title,
+.detail-page__credits dt {
   color: rgba(255, 255, 255, 0.6);
-  font-size: max(var(--u) * 14, 11px);
-  font-weight: 400;
-  line-height: 1.4;
+  font-size: max(var(--u) * 12, 11px);
+  letter-spacing: -0.02em;
   text-transform: uppercase;
 }
-@media (max-width: 767px) {
-  .detail-page__credits-title {
-    font-size: calc(var(--u) * 12);
-  }
-}
-.detail-page__credits-lists {
-  display: grid;
-  grid-template-columns: 1fr minmax(calc(var(--u) * 380), max-content);
-  gap: calc(var(--u) * 20);
-  align-items: start;
-  font-size: max(var(--u) * 20, 13px);
-  line-height: 1.4;
-}
-@media (max-width: 767px) {
-  .detail-page__credits-lists {
-    display: block;
-    font-size: calc(var(--u) * 16);
-  }
+.detail-page__credits-title {
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.32;
 }
 .detail-page__credits dl {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  column-gap: calc(var(--u) * 33);
+  grid-template-columns: max(var(--u) * 120, 108px) 1fr;
+  column-gap: calc(var(--u) * 7);
+  align-items: baseline;
   margin: 0;
+  font-size: max(var(--u) * 14, 12px);
+  line-height: max(var(--u) * 19, 16px);
 }
 @media (max-width: 767px) {
   .detail-page__credits dl {
-    grid-template-columns: 38% 1fr;
-    column-gap: calc(var(--u) * 12);
+    grid-template-columns: calc(var(--u) * 127) 1fr;
+    line-height: calc(var(--u) * 20);
   }
 }
-@media (max-width: 767px) {
-  .detail-page__credits dl + dl {
-    margin-top: calc(var(--u) * 16);
-  }
+.detail-page__credits dl + dl {
+  margin-top: calc(var(--u) * 20);
 }
 .detail-page__credits dl > div {
   display: contents;
@@ -6760,6 +6746,9 @@ html:has(.detail-page) {
 .detail-page__credits dd {
   margin: 0;
   white-space: nowrap;
+}
+.detail-page__credits dt {
+  line-height: 1.2;
 }
 .detail-page__credits-title,
 .detail-page__credits dt,
