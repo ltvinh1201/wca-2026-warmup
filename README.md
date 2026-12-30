@@ -77,7 +77,7 @@ npm run build
 - Ảnh banner đề cử tải từ `event.mediacdn.vn/wca/2026/warmup/`.
 
 **Chi tiết đề cử**
-- Bài viết: khung nền màu (`detail-article__hold`) phủ kín màn hình rồi chữ mới hiện; ảnh toàn màn hình (`detail-article__pop`) lớn dần từ nhỏ, cần ảnh ngang rộng ít nhất 2400px; khối ngay sau ảnh thêm class `detail-article__row--over`.
+- Bài viết: khung nền màu (`detail-article__hold`) phủ 70% màn hình thì chữ bắt đầu hiện, lúc trôi đi nội dung chạy nhanh hơn nền (`--ahead` trong scss); ảnh toàn màn hình (`detail-article__pop`) lớn dần từ nhỏ, cần ảnh ngang rộng ít nhất 2400px; khối ngay sau ảnh thêm class `detail-article__row--over`.
 - Video là bản tạm (`assets/videos/detail-demo.mp4`), bản thật khổ 16:9.
 - Mục "Báo chí viết về đề cử" là tin mẫu, chưa có link. Avatar trên nav cũng là mẫu.
 - Hạn bình chọn nằm ở `VOTE_DEADLINE` trong `js/shared/vote-header.js`, đang tạm để 23:59 ngày 22/1/2027.

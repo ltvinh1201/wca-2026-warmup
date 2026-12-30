@@ -1039,6 +1039,30 @@ html:has(.detail-page) {
         display: none;
       }
     }
+
+    // On its way out the contents run ahead of the colour, so the space below them keeps growing.
+    // translate, not transform: that one belongs to the texts running in. --gone (0 → 1) comes from js where scroll timelines are missing
+    --ahead: -45vh;
+
+    @media (max-width: 767px) {
+      --ahead: -35svh;
+    }
+
+    > * > * {
+      translate: 0 calc(var(--ahead) * var(--gone, 0));
+    }
+
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) {
+        view-timeline-name: --hold;
+
+        > * > * {
+          animation: detailHurry linear both;
+          animation-timeline: --hold;
+          animation-range: exit 0% exit 100%;
+        }
+      }
+    }
   }
 
   // ── opening in the colour of the nominee (Figma 998:2114) ──
@@ -1678,6 +1702,12 @@ html:has(.detail-page) {
         font-size: calc(var(--m) * 15);
       }
     }
+  }
+}
+
+@keyframes detailHurry {
+  to {
+    translate: 0 var(--ahead);
   }
 }
 

@@ -92,6 +92,7 @@ export const sequence = (items) => {
     if (started) return;
     started = true;
     let time = 0;
+    const began = performance.now();
     items.forEach(([el, kind, wait]) => {
       const start = () => {
         el.classList.remove("reveal-wait");
@@ -99,8 +100,9 @@ export const sequence = (items) => {
       };
       if (atOnce) return el.classList.remove("reveal-wait");
       time += wait;
+      const time0 = time; // its turn, also when it comes into the window earlier
       if (el.getBoundingClientRect().top < innerHeight * 0.92 || !("IntersectionObserver" in window)) return setTimeout(start, time);
-      const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && (observer.disconnect(), start()), { rootMargin: "0px 0px -8% 0px" });
+      const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && (observer.disconnect(), setTimeout(start, Math.max(0, time0 - (performance.now() - began)))), { rootMargin: "0px 0px -8% 0px" });
       observer.observe(el);
     });
   };

@@ -296,8 +296,8 @@ export const detailPage = () => {
     });
   };
 
-  // ── coloured screens of the article ── the empty colour comes up until it covers the window, then its contents run in from top to
-  // bottom while the screen stands still for a moment (scss: __hold). One that is taller than the window is pinned by its lower edge
+  // ── coloured screens of the article ── the empty colour comes up; once it covers 70% of the window its contents run in from top to
+  // bottom, the screen stands still for a moment (scss: __hold) and then leaves, its contents faster than the colour (scss: detailHurry). One that is taller than the window is pinned by its lower edge
   const q = (el, names) => names.map(([name, kind, wait]) => [el.querySelector(name), kind, wait]);
   const covers = [...article.querySelectorAll(".detail-article__hold")].map((hold) => {
     const el = hold.firstElementChild;
@@ -306,7 +306,7 @@ export const detailPage = () => {
         ? q(el, [[".detail-article__kicker", "lines", 0], [".detail-article__title", "words", 160], [".detail-article__lead", "lines", 750], [".detail-article__portrait", "unveil", 350]])
         : q(el, [["p", "words", 0], ["footer", "blocks", 1000]])
     );
-    return { el, start };
+    return { el, start, hold };
   });
   const pinCovers = () => covers.forEach(({ el }) => (el.style.top = `${Math.min(0, Math.round(screenStep()) - el.offsetHeight)}px`));
   pinCovers();
@@ -316,10 +316,11 @@ export const detailPage = () => {
   }
   addEventListener("resize", pinCovers);
   const drawCovers = () => {
-    covers.forEach(({ el, start }) => {
+    covers.forEach(({ el, start, hold }) => {
+      if (scripted) el.style.setProperty("--gone", clamp(1 - hold.getBoundingClientRect().bottom / innerHeight));
       const { top, bottom } = el.getBoundingClientRect();
       if (bottom < 0) start(true); // jumped over
-      else if (top <= innerHeight * 0.01) start();
+      else if (top <= innerHeight * 0.3) start();
     });
   };
 
