@@ -355,39 +355,16 @@ export const detailPage = () => {
     });
   };
 
-  // ── iPhone: colour below the address bar ── Safari 26+ takes it from the pinned or fixed box at the lower edge of the window and keeps
-  // the last one where there is none: the green of a coloured screen stayed under the white text. So there always is one: a strip in the
-  // colour of what lies at that edge. Safari looks again when the strip is taken out and put back. Under 10 px it does not count
-  let edge = null;
+  // ── iPhone: status bar and address bar stay white ── Safari 26+ colours both after the pinned or fixed box it finds a few px inside
+  // that edge of the window and keeps the colour afterwards: the green of the coloured screens got stuck. So there always is a white one
   if (CSS.supports("-webkit-touch-callout", "none")) {
-    edge = document.createElement("i");
-    edge.className = "detail-article__edge";
-    edge.setAttribute("aria-hidden", "true");
-    article.prepend(edge);
+    ["top", "bottom"].forEach((side) => {
+      const edge = document.createElement("i");
+      edge.className = `detail-edge detail-edge--${side}`;
+      edge.setAttribute("aria-hidden", "true");
+      document.body.append(edge);
+    });
   }
-  const accent = getComputedStyle(info).backgroundColor;
-  const drawEdge = () => {
-    if (!edge || !phone.matches) return;
-    const line = innerHeight - 6;
-    let color = "#fff";
-    if (bar.classList.contains("is-on")) color = "#fff"; // the bar lies over the strip
-    else if (article.getBoundingClientRect().top > line) {
-      const p = progress();
-      color = p > 0.7 && p <= 1.8 ? accent : "#000";
-    } else {
-      const cover = covers.find(({ el }) => {
-        const { top, bottom } = el.getBoundingClientRect();
-        return top <= line && bottom > line;
-      });
-      if (cover) color = cover.color ||= getComputedStyle(cover.el).backgroundColor;
-    }
-    if (edge.dataset.color === color) return;
-    edge.dataset.color = color;
-    edge.style.display = "none";
-    edge.style.backgroundColor = color;
-    void edge.offsetHeight;
-    edge.style.display = "";
-  };
 
   // ── drawing ──
   const show = (el, opacity) => {
@@ -400,7 +377,6 @@ export const detailPage = () => {
   const draw = () => {
     drawBars();
     drawCovers();
-    drawEdge();
     if (scripted) drawPictures();
     const height = stage.offsetHeight;
     const width = stage.offsetWidth;

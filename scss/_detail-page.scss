@@ -807,6 +807,30 @@ html:has(.detail-page) {
   }
 }
 
+// iPhone only, made in js/detail/detail.js: gives status bar and address bar their white. 16 px high, because Safari skips boxes under
+// 10 px; only 6 px of it stand in the window, as Safari looks 4–5 px inside the edge
+.detail-edge {
+  position: fixed;
+  left: 0;
+  z-index: 2147483000;
+  width: 100%;
+  height: 16px;
+  background: #fff;
+  pointer-events: none;
+
+  &--top {
+    top: -10px;
+  }
+
+  &--bottom {
+    bottom: -10px;
+  }
+
+  @media (min-width: 768px) {
+    display: none;
+  }
+}
+
 // phones: who can be voted for + buttons at the foot of the screen (Figma 1177:7294); the desktop design of the article (924:17109) has no such bar
 .detail-bar {
   display: none;
@@ -858,21 +882,6 @@ html:has(.detail-page) {
 
   img {
     display: block;
-  }
-
-  // iPhone only, made in js/detail/detail.js (drawEdge); lies below the bar with the buttons
-  &__edge {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    z-index: 98;
-    width: 100%;
-    height: 12px;
-    pointer-events: none;
-
-    @media (min-width: 768px) {
-      display: none;
-    }
   }
 
   // ── coloured screens ── at least one window high; pinned for a while so that the contents can run in (js: covers, sets top)
