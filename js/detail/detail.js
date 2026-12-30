@@ -218,17 +218,17 @@ export const detailPage = () => {
   play.addEventListener("click", toggle);
   box.addEventListener("click", toggle); // the button trails behind the mouse
 
-  // The button rests in the middle of the visible video. While the film fills the screen it runs after the mouse, a little late;
+  // The button rests in the middle of the visible video. Once the film is full-grown it runs after the mouse, a little late;
   // the pointer itself stays visible
   const at = { x: 0, y: 0, scale: 0 }; // resting place
-  let full = false; // the film fills the whole screen: only then the button runs after the mouse
+  let reach = 0; // px from the left that belong to the full-grown film: only over it the button runs after the mouse
   const lag = { x: 0, y: 0 }; // current distance from the resting place
   let mouse = null;
   let gliding = 0;
   const placeButton = () =>
     (play.style.transform = `translate3d(${at.x + lag.x}px, ${at.y + lag.y}px, 0) translate(-50%, -50%) scale(${at.scale})`);
   const glide = () => {
-    const over = full && mouse;
+    const over = mouse && mouse.x < reach;
     const goal = over ? { x: mouse.x - at.x, y: mouse.y - at.y } : { x: 0, y: 0 };
     lag.x += (goal.x - lag.x) * 0.085;
     lag.y += (goal.y - lag.y) * 0.085;
@@ -252,8 +252,8 @@ export const detailPage = () => {
   }
 
   // ── nav + bar ──
-  // The nav comes in with the first scene and stays (scss/_detail-nav.scss). The bar with votes and buttons, phones only, belongs to
-  // the article: it hides while scrolling down and comes back while scrolling up
+  // The nav comes in with the first scene and stays (scss/_detail-nav.scss). Phones: it hides while scrolling down and comes back while
+  // scrolling up, together with the bar at the foot of the screen (nominee, category, vote, share)
   const article = document.querySelector(".detail-article");
   const bar = article.querySelector(".detail-bar");
   let shown = false; // brought back by scrolling up
@@ -268,10 +268,12 @@ export const detailPage = () => {
     if (moved * travel < 0) travel = 0;
     travel += moved;
     if (root.classList.contains("is-menu-open")) return;
-    if (top > -8 || travel > 12) shown = false;
+    if (travel > 12) shown = false;
     else if (travel < -28) shown = true;
-    header.parentElement.classList.toggle("is-nav-on", stage.classList.contains("is-in"));
-    bar.classList.toggle("is-on", shown && article.getBoundingClientRect().bottom > innerHeight * 0.6); // not over the other nominees and the footer
+    const p = progress();
+    header.parentElement.classList.toggle("is-nav-on", stage.classList.contains("is-in") && (!phone.matches || shown || p < 0.03));
+    // the bar stays away from the opening scene, the other nominees and the footer
+    bar.classList.toggle("is-on", shown && p > 1.55 && article.getBoundingClientRect().bottom > innerHeight * 0.6);
   };
   // Parallax and growing pictures: css scroll timelines do it (scss: detailParallax, detailPop); browsers without them get it here
   const scripted = !calm && !CSS.supports("animation-timeline: view()");
@@ -300,14 +302,39 @@ export const detailPage = () => {
 
   // ── coloured screens of the article ── the empty colour comes up; once it covers 70% of the window its contents run in from top to
   // bottom, the screen stands still for a moment (scss: __hold) and then leaves, its contents faster than the colour (scss: detailHurry). One that is taller than the window is pinned by its lower edge
+  // Large quotes: the whole text is there from the start, faint; while the screen is pinned, scrolling darkens it word by word (and back)
+  const FAINT = 0.35;
+  const inkWords = (text) => {
+    const words = [];
+    [...text.childNodes].forEach((node) => {
+      if (node.nodeType !== Node.TEXT_NODE) return;
+      const parts = node.textContent.split(/(\s+)/).filter(Boolean).map((part) => {
+        if (!part.trim()) return " ";
+        const word = document.createElement("span");
+        word.textContent = part;
+        word.style.opacity = FAINT;
+        words.push(word);
+        return word;
+      });
+      node.replaceWith(...parts);
+    });
+    return words;
+  };
+  const drawInk = ({ el, hold, words }) => {
+    const pin = parseFloat(el.style.top) || 0;
+    const way = hold.offsetHeight - el.offsetHeight; // px it stands still
+    const t = clamp((pin - hold.getBoundingClientRect().top) / (way * 0.85)); // the rest of the way: time to look at the whole
+    const front = t * (words.length + 4); // four words are on their way at a time
+    words.forEach((word, i) => {
+      const dark = `${+(FAINT + (1 - FAINT) * clamp((front - i) / 4)).toFixed(2)}`;
+      if (word.style.opacity !== dark) word.style.opacity = dark;
+    });
+  };
   const q = (el, names) => names.map(([name, kind, wait]) => [el.querySelector(name), kind, wait]);
   const covers = [...article.querySelectorAll(".detail-article__hold")].map((hold) => {
     const el = hold.firstElementChild;
-    const start = sequence(
-      el.matches(".detail-article__intro")
-        ? q(el, [[".detail-article__kicker", "lines", 0], [".detail-article__title", "words", 160], [".detail-article__lead", "lines", 750], [".detail-article__portrait", "unveil", 350]])
-        : q(el, [["p", "words", 0], ["footer", "blocks", 1000]])
-    );
+    if (hold.matches(".detail-article__hold--quote")) return { el, hold, start: () => {}, words: calm ? null : inkWords(el.querySelector("p")) };
+    const start = sequence(q(el, [[".detail-article__kicker", "lines", 0], [".detail-article__title", "words", 160], [".detail-article__lead", "lines", 750], [".detail-article__portrait", "unveil", 350]]));
     return { el, start, hold };
   });
   const pinCovers = () => covers.forEach(({ el }) => (el.style.top = `${Math.min(0, Math.round(screenStep()) - el.offsetHeight)}px`));
@@ -318,7 +345,9 @@ export const detailPage = () => {
   }
   addEventListener("resize", pinCovers);
   const drawCovers = () => {
-    covers.forEach(({ el, start, hold }) => {
+    covers.forEach((cover) => {
+      const { el, start, hold } = cover;
+      if (cover.words) drawInk(cover);
       if (scripted) el.style.setProperty("--gone", clamp(1 - hold.getBoundingClientRect().bottom / innerHeight));
       const { top, bottom } = el.getBoundingClientRect();
       if (bottom < 0) start(true); // jumped over
@@ -341,7 +370,8 @@ export const detailPage = () => {
     if (!edge || !phone.matches) return;
     const line = innerHeight - 6;
     let color = "#fff";
-    if (article.getBoundingClientRect().top > line) {
+    if (bar.classList.contains("is-on")) color = "#fff"; // the bar lies over the strip
+    else if (article.getBoundingClientRect().top > line) {
       const p = progress();
       color = p > 0.7 && p <= 1.8 ? accent : "#000";
     } else {
@@ -423,7 +453,8 @@ export const detailPage = () => {
 
     if (p > 0.02) warmUp();
 
-    const k = seg(1.8, 3.3); // share of the screen that belongs to the video
+    const grown = seg(1.8, 3.3);
+    const k = grown > 0.998 ? 1 : grown; // share of the screen that belongs to the video; browsers round scroll positions, so the passage may end a hair early
     const above = mob ? video.offsetTop : 0;
     panel.style.transform = k ? `translate3d(0, ${above * k}px, 0) scale(${1 - k})` : "";
     panel.style.visibility = k < 1 ? "" : "hidden";
@@ -439,7 +470,8 @@ export const detailPage = () => {
     // the video keeps its size, the credits slide over it: left half on desktop.
     // Phones: the 16:9 video and the credits under it are one sheet that grows; the names run in once it is full.
     // The video ends right below the nav: the block of scene 2 sinks by the same amount, so that their corners keep touching
-    const c = mob ? 0 : seg(3.7, 4.7);
+    const moved = mob ? 0 : seg(3.7, 4.7);
+    const c = moved > 0.998 ? 1 : moved < 0.002 ? 0 : moved;
     const film = mob ? video.offsetHeight : height;
     const part = 1 - c * 0.5;
     box.style.transform = `scale(${k})`;
@@ -450,7 +482,7 @@ export const detailPage = () => {
     if (mob ? k > 0.97 : c > 0.4) credits.classList.add("is-in");
     else if (mob ? k < 0.94 : c < 0.05) credits.classList.remove("is-in");
 
-    full = !mob && k === 1 && c === 0 && p < steps() - 2;
+    reach = !mob && k === 1 && p < steps() - 1.5 ? width * part : 0;
     const left = width * (1 - k);
     const top = height * (1 - k);
     at.x = (left + (mob ? width : width * part)) / 2;

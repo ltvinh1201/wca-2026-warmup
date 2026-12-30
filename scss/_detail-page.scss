@@ -71,10 +71,13 @@ html:has(.detail-page) {
     object-fit: cover;
     object-position: 48% 40%;
 
+    // as wide as hero-mob is at this height: what hangs over the sides comes into view when the photo makes room for the block
     @media (max-width: 767px) {
+      --wide: max(100%, var(--screen) * 820 / 1100);
+
       top: 0;
-      left: 0;
-      width: 100%;
+      left: calc((100% - var(--wide)) * 0.48);
+      width: var(--wide);
       height: 100%;
     }
   }
@@ -298,6 +301,12 @@ html:has(.detail-page) {
     gap: calc(var(--u) * 12);
     align-items: start;
 
+    // Figma 1177:6644: below one another
+    @media (max-width: 767px) {
+      grid-template-columns: 1fr;
+      gap: calc(var(--u) * 25);
+    }
+
     @media (min-width: 1200px) {
       grid-template-columns: var(--nominee-w, 35rem) minmax(0, 1fr);
       gap: 2rem;
@@ -333,10 +342,17 @@ html:has(.detail-page) {
     }
 
     @media (max-width: 767px) {
-      font-size: max(calc(var(--u) * 12), 11px);
+      margin-top: calc(var(--u) * -4); // the design measures from the top of the capitals
+      font-size: calc(var(--u) * 12);
+      line-height: calc(var(--u) * 16);
+
+      .detail-page__mask + .detail-page__mask {
+        margin-top: 0;
+      }
 
       span {
-        width: 5.4em;
+        width: calc(var(--u) * 54);
+        font-size: calc(var(--u) * 10);
       }
     }
   }
@@ -349,8 +365,8 @@ html:has(.detail-page) {
     letter-spacing: -0.02em;
 
     @media (max-width: 767px) {
-      text-wrap: balance;
-      font-size: calc(var(--u) * 15);
+      max-width: calc(var(--u) * 266);
+      font-size: calc(var(--u) * 16);
     }
   }
 
@@ -369,7 +385,7 @@ html:has(.detail-page) {
     }
 
     @media (max-width: 767px) {
-      margin-bottom: calc(var(--u) * 28);
+      margin-bottom: calc(var(--u) * 20);
       font-size: calc(var(--u) * 42);
     }
   }
@@ -385,14 +401,19 @@ html:has(.detail-page) {
     }
 
     @media (max-width: 767px) {
-      margin-top: calc(var(--u) * 14);
       font-size: calc(var(--u) * 10);
+
+      span:nth-child(2) {
+        display: none;
+      }
     }
   }
 
-  // phones: label + text like in the nav of wider screens
+  // bar on phones: nominee and category in two columns
   &__who {
-    min-width: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: calc(var(--u) * 40);
     font-family: var(--font-body);
     font-size: calc(var(--u) * 12);
     line-height: 1.24;
@@ -400,27 +421,15 @@ html:has(.detail-page) {
     text-transform: uppercase;
 
     p {
-      margin: 0 0 calc(var(--u) * 2);
+      margin: 0 0 calc(var(--u) * 4);
       color: rgba(0, 0, 0, 0.6);
-      font-size: calc(var(--u) * 11);
+      font-size: calc(var(--u) * 10);
     }
 
     b {
       display: block;
       color: #000;
       font-weight: 400;
-      text-wrap: balance;
-    }
-  }
-
-  &__foot {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(var(--u) * 12);
-
-    @media (max-width: 767px) {
-      display: flex;
     }
   }
 
@@ -428,29 +437,27 @@ html:has(.detail-page) {
   &__cta {
     position: relative;
     display: flex;
-    flex: none;
     gap: calc(var(--u) * 4);
 
     .site-nominee__vote,
     .site-nominee__share {
-      height: calc(var(--u) * 44);
+      height: calc(var(--u) * 50);
     }
 
     .site-nominee__vote {
-      gap: calc(var(--u) * 8);
-      padding: 0 calc(var(--u) * 16);
+      flex: 1;
+      gap: calc(var(--u) * 11);
       font-size: calc(var(--u) * 12);
 
       b {
-        font-size: calc(var(--u) * 13);
+        font-size: calc(var(--u) * 14);
       }
     }
 
     .site-nominee__share {
-      width: calc(var(--u) * 44);
+      width: calc(var(--u) * 50);
     }
 
-    // inside: the mask cuts what stands out
     :focus-visible {
       outline-color: #fff;
       outline-offset: -5px;
@@ -857,7 +864,7 @@ html:has(.detail-page) {
   }
 }
 
-// phones: name + buttons of the nav at the foot of the screen; the desktop design of the article (924:17109) has no such bar
+// phones: who can be voted for + buttons at the foot of the screen (Figma 1177:7294); the desktop design of the article (924:17109) has no such bar
 .detail-bar {
   display: none;
 
@@ -867,13 +874,12 @@ html:has(.detail-page) {
     left: 0;
     z-index: 99;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(var(--u) * 12);
+    flex-direction: column;
+    gap: calc(var(--u) * 16);
     box-sizing: border-box;
     width: 100%;
-    padding: calc(var(--u) * 10) calc(var(--u) * 20);
-    padding-bottom: calc(var(--u) * 10 + env(safe-area-inset-bottom, 0px));
+    padding: calc(var(--u) * 20);
+    padding-bottom: calc(var(--u) * 20 + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid rgba(0, 0, 0, 0.1);
     background: #fff;
     visibility: hidden;
@@ -935,6 +941,11 @@ html:has(.detail-page) {
       height: 60vh;
     }
 
+    // large quotes: scrolling darkens the text word by word meanwhile (js/detail/detail.js drawInk)
+    &--quote::after {
+      height: 130vh;
+    }
+
     > * {
       position: sticky;
       top: 0;
@@ -948,13 +959,18 @@ html:has(.detail-page) {
         height: 45vh;
       }
 
+      &--quote::after {
+        height: 120vh;
+      }
+
       > * {
         min-height: 100svh;
       }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      &::after {
+      &::after,
+      &--quote::after {
         display: none;
       }
     }
@@ -1089,13 +1105,13 @@ html:has(.detail-page) {
     width: 100%;
     max-width: calc(83.4rem + 8rem);
     margin: 0 auto;
-    padding: 8rem 4rem;
+    padding: 4rem;
 
     // text begins where the texts of the nav begin: half of the window + 5rem (the picture takes 43.46%, the text 56.54%)
     @media (min-width: 1200px) {
       max-width: none;
       margin: 0;
-      padding-inline: calc(6.54 / 56.54 * 100% + 5rem); // as much room on the right as between the picture and the text
+      padding: calc(6.54 / 56.54 * 100% + 5rem); // as much room on every side as between the picture and the text
     }
   }
 
@@ -1133,7 +1149,7 @@ html:has(.detail-page) {
     background: #f8f8f8;
 
     @media (min-width: 1200px) {
-      margin-inline: -5rem; // its text stands in line, not its edges
+      margin: -5rem -5rem 0; // its text stands in line, not its edges
     }
   }
 
@@ -1542,7 +1558,7 @@ html:has(.detail-page) {
 
     &__box {
       gap: calc(var(--m) * 28);
-      margin: calc(var(--m) * -20) calc(var(--m) * -10) 0;
+      margin: calc(var(--m) * -30) calc(var(--m) * -10) 0;
       padding: calc(var(--m) * 28) calc(var(--m) * 16);
     }
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "2ec2d41abd";
+      window.WCA_VERSION = "871f2cd033";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=2ec2d41abd" />
-    <script type="module" src="js/importHtml.js?v=2ec2d41abd"></script>
+    <link rel="stylesheet" href="css/main.css?v=871f2cd033" />
+    <script type="module" src="js/importHtml.js?v=871f2cd033"></script>
   </head>
 
   <!-- data-nominee, -category, -votes: shown in the nav (js/shared/vote-header.js) -->
@@ -121,27 +121,11 @@
                 <div class="detail-page__makers">
                   <div class="detail-page__mask" data-line><p><span>Bài viết</span> Diệp Nguyễn</p></div>
                   <div class="detail-page__mask" data-line><p><span>Ảnh</span> Lê Kim Hưng</p></div>
-                  <div class="detail-page__mask" data-line><p><span>Thiết kế</span> Dũng Cấn</p></div>
+                  <div class="detail-page__mask" data-line><p><span>Thiết kế</span> Vô Hình, Zung can</p></div>
                 </div>
                 <p class="detail-page__desc" data-lines>40 năm kiên trì tạo ra giống gạo ngon nhất thế giới</p>
               </div>
               <h1 class="detail-page__title" id="detail-title" data-lines>Anh hùng<br />Lao động - Kỹ sư<br />Hồ Quang Cua</h1>
-              <!-- phones only: what the nav shows on wider screens; the name stands right above, so here the category -->
-              <div class="detail-page__foot">
-                <div class="detail-page__who">
-                  <div class="detail-page__mask" data-line><p>Hạng mục</p></div>
-                  <div class="detail-page__mask" data-line><b>Nhân vật truyền cảm hứng</b></div>
-                </div>
-                <div class="detail-page__cta">
-                  <div class="detail-page__mask" data-line>
-                    <button class="site-nominee__vote" type="button"><span>Bình chọn</span><b>1.123.323</b></button>
-                  </div>
-                  <div class="detail-page__mask" data-line>
-                    <button class="site-nominee__share" type="button" data-share aria-label="Chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4V8C6.425 9.028 3.98 14.788 3 20C2.963 20.206 8.384 14.038 13 14V18L21 11L13 4Z" /></svg></button>
-                  </div>
-                  <span class="detail-page__tip" role="status"></span>
-                </div>
-              </div>
               <div class="detail-page__motto">
                 <div class="detail-page__mask" data-line><p><span>Làm điều trái tim hát</span><span>11th WECHOICE AWARDS</span><span>WCA2026</span></p></div>
               </div>
@@ -181,11 +165,14 @@
         </div>
       </section>
 
-      <!-- Article. It slides over the last scene. The nav stays, the bar hides while scrolling down and comes back while scrolling up (js/detail/detail.js detailPage) -->
+      <!-- Article. It slides over the last scene. Phones: nav and bar hide while scrolling down and come back while scrolling up (js/detail/detail.js detailPage) -->
       <article class="detail-article" aria-labelledby="detail-article-title">
-        <!-- phones only: name + buttons of the nav at the foot of the screen while scrolling up -->
+        <!-- phones only: Figma 1177:7294: comes in at the foot of the screen together with the nav while scrolling up -->
         <div class="detail-bar">
-          <div class="detail-page__who"><p>Tên đề cử</p><b>Anh hùng Lao động - Kỹ sư Hồ Quang Cua</b></div>
+          <div class="detail-page__who">
+            <div><p>Tên đề cử</p><b>Anh hùng Lao động - Kỹ sư Hồ Quang Cua</b></div>
+            <div><p>Hạng mục</p><b>Nhân vật truyền cảm hứng</b></div>
+          </div>
           <div class="detail-page__cta">
             <button class="site-nominee__vote" type="button"><span>Bình chọn</span><b>1.123.323</b></button>
             <button class="site-nominee__share" type="button" data-share aria-label="Chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4V8C6.425 9.028 3.98 14.788 3 20C2.963 20.206 8.384 14.038 13 14V18L21 11L13 4Z" /></svg></button>
@@ -292,7 +279,7 @@
           </div>
           </div>
         </div>
-        <div class="detail-article__hold">
+        <div class="detail-article__hold detail-article__hold--quote">
         <blockquote class="detail-article__banner detail-article__banner--dark">
           <p>Nghe ông kể, mọi việc dường như hết sức bình thường. Nhưng khi nghĩ về một đứa trẻ sinh ra giữa những năm tháng chiến tranh, mất cha khi mới mười hai tuổi, tự tìm cách kiếm tiền đi học, rồi lớn lên và dành hàng chục năm theo đuổi một công việc mà chưa biết kết quả cuối cùng sẽ ra sao, tôi thấy đó là một câu chuyện không hề giản đơn.</p>
           <footer><span>Wechoice<br />awards 2026</span><span>Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</span></footer>
@@ -320,7 +307,7 @@
           </div>
           </div>
         </div>
-        <div class="detail-article__hold">
+        <div class="detail-article__hold detail-article__hold--quote">
         <blockquote class="detail-article__banner">
           <p>“Biết! Bởi vì tôi là người thử cơm mấy chục năm rồi. Biết.”<br />
             Có một chút ngang tàng trong cách ông nói về hạt gạo của mình. Ông biết rõ những ưu điểm của nó, cũng như những khuyết điểm mà ông và các cộng sự đã mất nhiều năm để khắc phục. Kết quả của một cuộc thi vì thế cũng không làm ông quá bất ngờ.</p>
@@ -406,10 +393,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=2ec2d41abd"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=2ec2d41abd"></script>
-    <script src="js/swiper-bundle.min.js?v=2ec2d41abd"></script>
-    <script src="js/fancybox.umd.js?v=2ec2d41abd"></script>
-    <script type="module" src="js/init-dist.js?v=2ec2d41abd"></script>
+    <script src="js/loader.js?v=871f2cd033"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=871f2cd033"></script>
+    <script src="js/swiper-bundle.min.js?v=871f2cd033"></script>
+    <script src="js/fancybox.umd.js?v=871f2cd033"></script>
+    <script type="module" src="js/init-dist.js?v=871f2cd033"></script>
   </body>
 </html>
