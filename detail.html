@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "871f2cd033";
+      window.WCA_VERSION = "8f909204c4";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=871f2cd033" />
-    <script type="module" src="js/importHtml.js?v=871f2cd033"></script>
+    <link rel="stylesheet" href="css/main.css?v=8f909204c4" />
+    <script type="module" src="js/importHtml.js?v=8f909204c4"></script>
   </head>
 
   <!-- data-nominee, -category, -votes: shown in the nav (js/shared/vote-header.js) -->
@@ -96,15 +96,6 @@
             <div class="detail-page__shade"></div>
 
             <!-- scene 1 -->
-            <div class="detail-page__slogan" aria-hidden="true">
-              <p class="detail-page__line"><span>Làm điều</span></p>
-              <p class="detail-page__line">
-                <span class="detail-page__slogan-row"
-                  ><svg viewBox="0 0 41 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32.48 11.886L21.62 3.227L24.438 0L40 13.724L24.438 27.571L21.62 24.221L32.48 15.603L0 16.338V11.192L32.48 11.886Z" fill="#fff" /></svg
-                  ><span class="detail-page__slogan-text">Trái tim hát</span></span
-                >
-              </p>
-            </div>
             <p class="detail-page__hint detail-page__hint--first"><span>Cuộn để xem thêm</span></p>
             <div class="detail-page__awards" aria-hidden="true">
               <p class="detail-page__line"><span>WECHOICE</span></p>
@@ -393,10 +384,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=871f2cd033"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=871f2cd033"></script>
-    <script src="js/swiper-bundle.min.js?v=871f2cd033"></script>
-    <script src="js/fancybox.umd.js?v=871f2cd033"></script>
-    <script type="module" src="js/init-dist.js?v=871f2cd033"></script>
+    <script src="js/loader.js?v=8f909204c4"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=8f909204c4"></script>
+    <script src="js/swiper-bundle.min.js?v=8f909204c4"></script>
+    <script src="js/fancybox.umd.js?v=8f909204c4"></script>
+    <script type="module" src="js/init-dist.js?v=8f909204c4"></script>
   </body>
 </html>

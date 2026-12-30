@@ -90,7 +90,7 @@ html:has(.detail-page) {
     height: calc(var(--u) * 385);
     background: linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
 
-    // logo and slogan lie on the bright sky here
+    // the logo lies on the bright sky here
     @media (max-width: 767px) {
       top: 0;
       height: auto;
@@ -101,45 +101,6 @@ html:has(.detail-page) {
   }
 
   // ── scene 1 ──
-  &__slogan {
-    position: absolute;
-    top: calc(var(--nav-h) + var(--u) * 50); // the nav lies over scene 1
-    left: calc(var(--u) * 50);
-    width: 8.83em;
-    font-size: calc(var(--u) * 34);
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    will-change: transform;
-
-    .detail-page__line + .detail-page__line {
-      margin-top: calc(var(--u) * 10.8);
-    }
-
-    @media (max-width: 767px) {
-      top: calc(var(--nav-h) + var(--u) * 24);
-      left: calc(var(--u) * 20);
-      font-size: calc(var(--u) * 24);
-
-      .detail-page__line + .detail-page__line {
-        margin-top: calc(var(--u) * 6);
-      }
-    }
-  }
-
-  &__slogan-row {
-    display: flex !important;
-    align-items: center;
-    justify-content: space-between;
-
-    svg {
-      width: 0.8em;
-      height: auto;
-      margin-left: 0.13em;
-    }
-  }
-
   // each line rises out of its own mask; the mask leaves room for the accents
   &__line {
     margin: 0;
@@ -641,16 +602,6 @@ html:has(.detail-page) {
       opacity 0.6s var(--delay, 0s);
   }
 
-  // "Làm điều" runs in from the left; the second row is moved by js/detail/detail.js runSlogan
-  .detail-page__slogan .detail-page__line:first-child > span {
-    width: max-content;
-    transition: transform 0.65s cubic-bezier(0.25, 0.6, 0.2, 1);
-  }
-
-  .detail-page__slogan .detail-page__line:last-child > span {
-    transition: none;
-  }
-
   // these two rows run in from the right edge of the screen, one after the other
   .detail-page__awards .detail-page__line {
     clip-path: none;
@@ -680,14 +631,6 @@ html:has(.detail-page) {
   }
 
   &:not(.is-in) {
-    .detail-page__slogan .detail-page__line:first-child > span {
-      transform: translateX(-110%);
-    }
-
-    .detail-page__slogan .detail-page__line:last-child > span {
-      visibility: hidden;
-    }
-
     .detail-page__awards .detail-page__line > span {
       transform: translateX(100vw);
     }

@@ -6141,41 +6141,6 @@ html:has(.detail-page) {
     background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 32%), linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 40%);
   }
 }
-.detail-page__slogan {
-  position: absolute;
-  top: calc(var(--nav-h) + var(--u) * 50);
-  left: calc(var(--u) * 50);
-  width: 8.83em;
-  font-size: calc(var(--u) * 34);
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  will-change: transform;
-}
-.detail-page__slogan .detail-page__line + .detail-page__line {
-  margin-top: calc(var(--u) * 10.8);
-}
-@media (max-width: 767px) {
-  .detail-page__slogan {
-    top: calc(var(--nav-h) + var(--u) * 24);
-    left: calc(var(--u) * 20);
-    font-size: calc(var(--u) * 24);
-  }
-  .detail-page__slogan .detail-page__line + .detail-page__line {
-    margin-top: calc(var(--u) * 6);
-  }
-}
-.detail-page__slogan-row {
-  display: flex !important;
-  align-items: center;
-  justify-content: space-between;
-}
-.detail-page__slogan-row svg {
-  width: 0.8em;
-  height: auto;
-  margin-left: 0.13em;
-}
 .detail-page__line {
   margin: 0;
   text-box: trim-both cap alphabetic;
@@ -6588,13 +6553,6 @@ html:has(.detail-page) {
 .detail-page__stage .detail-page__line > span {
   transition: transform 1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s), opacity 0.6s var(--delay, 0s);
 }
-.detail-page__stage .detail-page__slogan .detail-page__line:first-child > span {
-  width: max-content;
-  transition: transform 0.65s cubic-bezier(0.25, 0.6, 0.2, 1);
-}
-.detail-page__stage .detail-page__slogan .detail-page__line:last-child > span {
-  transition: none;
-}
 .detail-page__stage .detail-page__awards .detail-page__line {
   clip-path: none;
 }
@@ -6614,12 +6572,6 @@ html:has(.detail-page) {
   display: block;
   will-change: transform;
   transition: transform 1.25s cubic-bezier(0.16, 0.7, 0.2, 1) 0.75s;
-}
-.detail-page__stage:not(.is-in) .detail-page__slogan .detail-page__line:first-child > span {
-  transform: translateX(-110%);
-}
-.detail-page__stage:not(.is-in) .detail-page__slogan .detail-page__line:last-child > span {
-  visibility: hidden;
 }
 .detail-page__stage:not(.is-in) .detail-page__awards .detail-page__line > span {
   transform: translateX(100vw);

@@ -28,7 +28,7 @@ export const detailPage = () => {
   const stage = $("stage");
   const panel = $("panel");
   const photo = $("photo");
-  const [slogan, awards, shade, bg, info, title, flood] = ["slogan", "awards", "shade", "bg", "info", "title", "flood"].map($);
+  const [awards, shade, bg, info, title, flood] = ["awards", "shade", "bg", "info", "title", "flood"].map($);
   const hint = $("hint--first");
   const box = $("video");
   const video = box.querySelector("video");
@@ -421,9 +421,9 @@ export const detailPage = () => {
     const seg = (a, b) => clamp((p - a) / (b - a));
 
     const mob = phone.matches;
-    // scene 1 leaves to the left as one group: slogan, big rows and scroll hint
+    // scene 1 leaves to the left as one group: big rows and scroll hint
     const leave = smooth(seg(0, 0.75));
-    [slogan, awards, hint].forEach((el) => {
+    [awards, hint].forEach((el) => {
       el.style.transform = `translate3d(${-leave * width * 1.05}px, 0, 0)`;
       el.style.visibility = leave < 1 ? "" : "hidden";
     });
@@ -561,26 +561,6 @@ export const detailPage = () => {
   document.fonts?.ready.then(fitAwards);
   addEventListener("resize", fitAwards);
 
-  // "→ Trái tim hát": both run in from the left close together; the arrow settles in its place, the text runs on to its own
-  const runSlogan = () => {
-    const arrow = slogan.querySelector("svg");
-    const words3 = slogan.querySelector(".detail-page__slogan-text");
-    const em = parseFloat(getComputedStyle(slogan).fontSize);
-    const row = arrow.parentElement.getBoundingClientRect().left;
-    const arrowEnd = arrow.getBoundingClientRect().right - row + em * 0.28;
-    const box3 = words3.getBoundingClientRect();
-    const rest3 = box3.left - row - arrowEnd; // way of the text after the arrow has stopped
-    const start = arrowEnd + box3.width + em * 0.2;
-    const soft = em * 0.45; // how gently the arrow lets go
-    const N = 60;
-    const frames = Array.from({ length: N + 1 }, (_, i) => {
-      const s = -start + (start + rest3) * (1 - (1 - i / N) ** 2.4);
-      return [i < N ? -soft * Math.log(1 + Math.exp(-s / soft)) : 0, s - rest3];
-    });
-    const timing = { duration: 900, delay: 250, fill: "backwards" };
-    [arrow, words3].forEach((el, i) => el.animate(frames.map((f) => ({ transform: `translate3d(${f[i]}px, 0, 0)` })), timing));
-  };
-
   if (!root.classList.contains("is-intro")) return stage.classList.add("is-in"), drawBars();
   const veil = document.createElement("div");
   veil.className = "detail-page__veil";
@@ -595,7 +575,6 @@ export const detailPage = () => {
     root.classList.add("is-hero-open");
     setTimeout(() => {
       stage.classList.add("is-in");
-      runSlogan();
       drawBars();
     }, 850);
     setTimeout(() => {
