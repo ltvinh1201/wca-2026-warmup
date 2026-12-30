@@ -78,7 +78,7 @@ npm run build
 
 **Chi tiết đề cử**
 - Bài viết: khung nền màu (`detail-article__hold`) phủ 70% màn hình thì chữ bắt đầu hiện, lúc trôi đi nội dung chạy nhanh hơn nền (`--ahead` trong scss); ảnh toàn màn hình (`detail-article__pop`) lớn dần từ nhỏ, cần ảnh ngang rộng ít nhất 2400px; khối ngay sau ảnh thêm class `detail-article__row--over`.
-- Nav ([Figma](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=1109-3536)): `scss/_detail-nav.scss`, tên đề cử, hạng mục, số bình chọn khai báo ở `data-nominee`, `data-category`, `data-votes` trên `<body>`. Màu chữ tự đổi đen/trắng theo nền phía dưới (`js/detail/nav-tone.js`), ảnh phải cùng tên miền thì mới đọc được màu.
+- Nav ([Figma](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=1109-3536)): `scss/_detail-nav.scss`, tên đề cử, hạng mục, số bình chọn khai báo ở `data-nominee`, `data-category`, `data-votes` trên `<body>`. Chữ và logo dùng `mix-blend-mode: difference`, hai nút giữ màu đen.
 - Video là bản tạm (`assets/videos/detail-demo.mp4`), bản thật khổ 16:9.
 - Mục "Báo chí viết về đề cử" là tin mẫu, chưa có link. Avatar trên nav cũng là mẫu.
 - Hạn bình chọn nằm ở `VOTE_DEADLINE` trong `js/shared/vote-header.js`, đang tạm để 23:59 ngày 22/1/2027.

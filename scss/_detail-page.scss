@@ -858,29 +858,6 @@ html:has(.detail-page) {
   }
 }
 
-// ── nav + info bar ── shown and hidden by js/detail/detail.js (drawBars), class .is-on
-[data-page="detail"] {
-  .site-header {
-    visibility: hidden;
-    transform: translate3d(0, -101%, 0);
-    transition:
-      transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1),
-      visibility 0s 0.45s;
-
-    &.is-on {
-      visibility: visible;
-      transform: none;
-      transition-delay: 0s;
-    }
-  }
-
-  // the page behind an open menu stays as it is
-  &:is(.is-menu-open *) .site-header {
-    visibility: visible;
-    transform: none;
-  }
-}
-
 // phones: nav "device=mob, round=bình chọn" (Figma 503:3954) without its countdown row (left out on request)
 @media (max-width: 767px) {
   [data-page="detail"][data-stage="vote"] .site-header {

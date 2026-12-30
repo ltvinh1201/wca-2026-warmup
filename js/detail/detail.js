@@ -5,7 +5,6 @@
 import Lenis from "lenis";
 import { loader } from "../shared/intro-state.js";
 import { lockScroll } from "../shared/opening.js";
-import { navTone } from "./nav-tone.js";
 import { reveal, sequence } from "../shared/reveal.js";
 import { onPageScroll } from "../shared/util.js";
 
@@ -253,14 +252,13 @@ export const detailPage = () => {
   }
 
   // ── nav + bar ──
-  // The nav stands over all scenes, see-through, in black or white after what lies below it (nav-tone.js). In the article it hides
+  // The nav stands over all scenes, see-through, its text blended with what lies below it (scss/_detail-nav.scss). In the article it hides
   // while scrolling down and comes back while scrolling up, on frosted glass; on phones together with the bar. Transition: scss, .is-on
   const article = document.querySelector(".detail-article");
   const bar = article.querySelector(".detail-bar");
   let shown = false; // brought back by scrolling up
   let lastTop = 0;
   let travel = 0; // px in the current direction
-  let tone = null;
   const drawBars = () => {
     const header = document.querySelector(".site-header");
     if (!header) return;
@@ -272,13 +270,9 @@ export const detailPage = () => {
     if (root.classList.contains("is-menu-open")) return;
     if (top > -8 || travel > 12) shown = false;
     else if (travel < -28) shown = true;
-    tone ||= navTone(header);
     const on = shown || (top > innerHeight * 0.35 && stage.classList.contains("is-in"));
-    header.classList.toggle("is-glass", top < header.offsetHeight);
-    if (on !== header.classList.contains("is-on")) {
-      header.classList.toggle("is-on", on);
-      if (on) tone(true);
-    } else tone();
+    header.parentElement.classList.toggle("is-nav-on", on);
+    header.parentElement.classList.toggle("is-nav-glass", on && top < header.offsetHeight);
     bar.classList.toggle("is-on", shown && article.getBoundingClientRect().bottom > innerHeight * 0.6); // not over the other nominees and the footer
   };
   // Parallax and growing pictures: css scroll timelines do it (scss: detailParallax, detailPop); browsers without them get it here
@@ -441,7 +435,6 @@ export const detailPage = () => {
       syncVideo();
     }
   };
-  setInterval(() => near && !document.hidden && tone?.(), 400); // the film changes without any scrolling
   let queued = 0;
   const update = () => (queued ||= requestAnimationFrame(() => ((queued = 0), draw())));
   onPageScroll(update);

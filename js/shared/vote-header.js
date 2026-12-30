@@ -24,4 +24,23 @@ export const voteHeader = () => {
   timer.remove();
   action.insertAdjacentHTML("beforebegin", `<div class="site-nominee"><div class="site-nominee__item"><p class="site-nominee__label"><span>Tên đề cử</span></p><p title="${nominee}"><span>${nominee}</span></p></div><div class="site-nominee__item"><p class="site-nominee__label"><span>Hạng mục</span></p><p title="${category}"><span>${category}</span></p></div></div>`);
   action.insertAdjacentHTML("beforeend", `<div class="site-nominee__cta"><button class="site-nominee__vote" type="button"><span>Bình chọn</span><b>${votes}</b></button><button class="site-nominee__share" type="button" data-share aria-label="Chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4V8C6.425 9.028 3.98 14.788 3 20C2.963 20.206 8.384 14.038 13 14V18L21 11L13 4Z" /></svg></button><span class="detail-page__tip" role="status"></span></div>`);
+  // The text of the nav is blended with the page below, which works for the header as a whole only: the buttons keep their own
+  // colours, so they stand beside it, and so does the glass below (scss/_detail-nav.scss)
+  action.classList.add("site-header__action--beside");
+  header.after(action);
+  header.insertAdjacentHTML("beforebegin", `<i class="site-header__glass" aria-hidden="true"></i>`);
+  const room = () => header.style.setProperty("--action-w", `${action.offsetWidth}px`);
+  room();
+  if ("ResizeObserver" in window) new ResizeObserver(room).observe(action);
+
+  // the open menu is part of the header: no blending until it has rolled up again
+  const root = document.documentElement;
+  let later = 0;
+  const blend = () => {
+    clearTimeout(later);
+    if (root.classList.contains("is-menu-open")) header.classList.remove("is-blended");
+    else if (!header.classList.contains("is-blended")) later = setTimeout(() => header.classList.add("is-blended"), 620);
+  };
+  header.classList.add("is-blended");
+  new MutationObserver(blend).observe(root, { attributes: true, attributeFilter: ["class"] });
 };
