@@ -263,8 +263,23 @@ const drawList = () => {
           h("div.bar", { title: "Phần nội dung bắt buộc đã điền" }, h("i", { style: `--p:${one.progress || 0}%` }), `${one.progress || 0}%`),
           h("span.row__time", one.at ? ago(one.at) : ""));
       }),
-      shown.length ? "" : h("div.empty", all.length ? h("p", "Không có đề cử nào khớp bộ lọc.") : [h("p", "Chưa có đề cử nào."), canWrite ? h("button.btn.btn--main", { type: "button", onclick: newNominee }, "Thêm đề cử đầu tiên") : ""]));
+      shown.length ? "" : h("div.empty", all.length ? h("p", "Không có đề cử nào khớp bộ lọc.") : [h("p", "Chưa có đề cử nào."), canWrite ? h("button.btn.btn--main", { type: "button", onclick: loadSeed }, "Nạp 21 đề cử và bài mẫu Hồ Quang Cua") : ""]));
   }, 30);
+};
+/** first opening only: the button shows while there is no nominee at all (site/seed.json, made by tool/seed.mjs) */
+const loadSeed = async (event) => {
+  const button = event.target;
+  button.disabled = true;
+  try {
+    const list = await (await fetch("site/seed.json")).json();
+    // sections first and the nominees last, so the list fills only with complete ones
+    list.sort((a, b) => b.path.split("/").length - a.path.split("/").length);
+    for (const [i, { path, data }] of list.entries()) {
+      if (button.isConnected) button.textContent = `Đang nạp ${i + 1}/${list.length}`;
+      await db.doc(path).set({ ...data, ...(data.at ? { at: Date.now() } : {}) });
+    }
+    toast("Đã nạp 21 đề cử");
+  } catch (error) { button.disabled = false; button.textContent = "Thử lại"; lostSave(error); }
 };
 const newNominee = () => {
   const name = h("input", { type: "text", id: "new-name", placeholder: "Bác sĩ quân y Trần Văn Bản" });
