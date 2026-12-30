@@ -292,24 +292,24 @@ html:has(.detail-page) {
     }
   }
 
+  // Figma 1177:5422. The negative margins: the design measures from the top of the capitals, so names and sentence begin on one line
+  // and end on one line
   &__makers {
-    .detail-page__mask + .detail-page__mask {
-      margin-top: calc(var(--u) * 2);
-    }
+    margin-top: calc(var(--u) * -5);
+    font-size: max(calc(var(--u) * 14), 12px);
+    line-height: max(calc(var(--u) * 19), 16px);
 
     span {
       display: inline-block;
-      width: 7.5em;
+      width: max(calc(var(--u) * 71), 60px);
+      font-size: max(calc(var(--u) * 12), 11px);
+      line-height: 1; // must not stretch the row
     }
 
     @media (max-width: 767px) {
       margin-top: calc(var(--u) * -4); // the design measures from the top of the capitals
       font-size: calc(var(--u) * 12);
       line-height: calc(var(--u) * 16);
-
-      .detail-page__mask + .detail-page__mask {
-        margin-top: 0;
-      }
 
       span {
         width: calc(var(--u) * 54);
@@ -319,7 +319,7 @@ html:has(.detail-page) {
   }
 
   &__desc {
-    margin: 0;
+    margin: calc(var(--u) * -7) 0 0;
     font-family: var(--font-body);
     font-size: max(calc(var(--u) * 25), 15px);
     line-height: 1.22;
@@ -327,6 +327,7 @@ html:has(.detail-page) {
 
     @media (max-width: 767px) {
       max-width: calc(var(--u) * 266);
+      margin: 0;
       font-size: calc(var(--u) * 16);
     }
   }
