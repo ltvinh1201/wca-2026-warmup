@@ -232,7 +232,7 @@ html:has(.detail-page) {
     box-sizing: border-box;
     width: 50%;
     height: 100%;
-    padding: calc(var(--u) * 50);
+    padding: calc(var(--nav-h) + var(--u) * 20) calc(var(--u) * 50) calc(var(--u) * 50); // the nav lies over it
     background: var(--accent, #bbd085);
     color: #000;
     visibility: hidden;
@@ -861,10 +861,6 @@ html:has(.detail-page) {
 // ── nav + info bar ── shown and hidden by js/detail/detail.js (drawBars), class .is-on
 [data-page="detail"] {
   .site-header {
-    background: #fff; // no WebGL below it on this page
-  }
-
-  .site-header {
     visibility: hidden;
     transform: translate3d(0, -101%, 0);
     transition:
@@ -902,40 +898,21 @@ html:has(.detail-page) {
   }
 }
 
-.site-header__avatar {
-  display: block;
-  width: 5rem;
-  height: 5rem;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 50%;
-  background: #ddd;
-  cursor: pointer;
+// user icon, phones only (on wider screens the nav of this page has no user: scss/_detail-nav.scss)
+[data-page="detail"] .site-header__avatar {
+  display: none;
 
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .site-header__avatar-icon {
-    display: none;
-  }
-
-  // phones: not signed in, dark user icon on grey like on the home page (scss/_hero-vote.scss)
   @media (max-width: 767px) {
     display: grid;
     place-items: center;
     width: calc(var(--m) * 50);
     height: calc(var(--m) * 50);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
     background: #f8f8f8;
+    cursor: pointer;
     transition: background-color 0.25s;
-
-    img {
-      display: none;
-    }
 
     .site-header__avatar-icon {
       display: block;
@@ -1039,28 +1016,37 @@ html:has(.detail-page) {
         display: none;
       }
     }
+  }
 
-    // On its way out the contents run ahead of the colour, so the space below them keeps growing.
-    // translate, not transform: that one belongs to the texts running in. --gone (0 → 1) comes from js where scroll timelines are missing
+  // ── leaving ── on the way out the contents of a coloured screen and the texts of a row run ahead of their background, so the space
+  // below them keeps growing. translate, not transform: that one belongs to the texts running in.
+  // --gone (0 → 1) comes from js where scroll timelines are missing
+  &__hold,
+  &__row {
     --ahead: -45vh;
 
     @media (max-width: 767px) {
       --ahead: -35svh;
     }
+  }
 
-    > * > * {
-      translate: 0 calc(var(--ahead) * var(--gone, 0));
-    }
+  &__hold > * > *,
+  &__body > * {
+    translate: 0 calc(var(--ahead) * var(--gone, 0));
+  }
 
-    @supports (animation-timeline: view()) {
-      @media (prefers-reduced-motion: no-preference) {
-        view-timeline-name: --hold;
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      &__hold,
+      &__row {
+        view-timeline-name: --leave;
+      }
 
-        > * > * {
-          animation: detailHurry linear both;
-          animation-timeline: --hold;
-          animation-range: exit 0% exit 100%;
-        }
+      &__hold > * > *,
+      &__body > * {
+        animation: detailHurry linear both;
+        animation-timeline: --leave;
+        animation-range: exit 0% exit 100%;
       }
     }
   }

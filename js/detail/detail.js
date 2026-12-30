@@ -5,6 +5,7 @@
 import Lenis from "lenis";
 import { loader } from "../shared/intro-state.js";
 import { lockScroll } from "../shared/opening.js";
+import { navTone } from "./nav-tone.js";
 import { reveal, sequence } from "../shared/reveal.js";
 import { onPageScroll } from "../shared/util.js";
 
@@ -252,13 +253,14 @@ export const detailPage = () => {
   }
 
   // ── nav + bar ──
-  // The nav stands over scene 1 from the start and makes room for the other scenes; in the article it hides while scrolling
-  // down and comes back while scrolling up, on phones together with the bar. Transition: scss, .is-on
+  // The nav stands over all scenes, see-through, in black or white after what lies below it (nav-tone.js). In the article it hides
+  // while scrolling down and comes back while scrolling up, on frosted glass; on phones together with the bar. Transition: scss, .is-on
   const article = document.querySelector(".detail-article");
   const bar = article.querySelector(".detail-bar");
   let shown = false; // brought back by scrolling up
   let lastTop = 0;
   let travel = 0; // px in the current direction
+  let tone = null;
   const drawBars = () => {
     const header = document.querySelector(".site-header");
     if (!header) return;
@@ -270,13 +272,21 @@ export const detailPage = () => {
     if (root.classList.contains("is-menu-open")) return;
     if (top > -8 || travel > 12) shown = false;
     else if (travel < -28) shown = true;
-    header.classList.toggle("is-on", shown || (progress() < 0.12 && stage.classList.contains("is-in")));
+    tone ||= navTone(header);
+    const on = shown || (top > innerHeight * 0.35 && stage.classList.contains("is-in"));
+    header.classList.toggle("is-glass", top < header.offsetHeight);
+    if (on !== header.classList.contains("is-on")) {
+      header.classList.toggle("is-on", on);
+      if (on) tone(true);
+    } else tone();
     bar.classList.toggle("is-on", shown && article.getBoundingClientRect().bottom > innerHeight * 0.6); // not over the other nominees and the footer
   };
   // Parallax and growing pictures: css scroll timelines do it (scss: detailParallax, detailPop); browsers without them get it here
   const scripted = !calm && !CSS.supports("animation-timeline: view()");
   const frames = [...article.querySelectorAll(".detail-article__photo, .detail-article__side, .detail-article__portrait, .detail-article__pop")];
+  const rows = article.querySelectorAll(".detail-article__row");
   const drawPictures = () => {
+    rows.forEach((row) => row.style.setProperty("--gone", clamp(1 - row.getBoundingClientRect().bottom / innerHeight)));
     frames.forEach((el) => {
       const img = el.querySelector("img");
       const pop = el.matches(".detail-article__pop");
@@ -431,6 +441,7 @@ export const detailPage = () => {
       syncVideo();
     }
   };
+  setInterval(() => near && !document.hidden && tone?.(), 400); // the film changes without any scrolling
   let queued = 0;
   const update = () => (queued ||= requestAnimationFrame(() => ((queued = 0), draw())));
   onPageScroll(update);
@@ -451,30 +462,30 @@ export const detailPage = () => {
   if (others) reveal(others, { words: ".detail-others__title", blocks: ".detail-others__item" });
 
   // ── sharing ── (Figma 1032:3317) phones open the share sheet of the system (Facebook, Zalo, messages…), elsewhere the link is copied
-  document.querySelectorAll("[data-share]").forEach((button) => {
-    const group = button.closest(".detail-page__cta");
-    const tip = group.querySelector(".detail-page__tip");
-    let tipTimer = 0;
-    button.addEventListener("click", async () => {
-      const url = location.origin + location.pathname;
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-        try {
-          return void (await navigator.share({ title: document.title, url }));
-        } catch (error) {
-          if (error.name === "AbortError") return; // closed by the visitor
-        }
-      }
-      let text = "Đã sao chép liên kết";
+  // (one listener for all: the nav is loaded later)
+  const tips = new Map();
+  document.addEventListener("click", async (e) => {
+    const button = e.target.closest("[data-share]");
+    if (!button) return;
+    const group = button.parentElement.closest(".detail-page__cta, .site-nominee__cta");
+    const url = location.origin + location.pathname;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.clipboard.writeText(url);
-      } catch {
-        text = "Không sao chép được";
+        return void (await navigator.share({ title: document.title, url }));
+      } catch (error) {
+        if (error.name === "AbortError") return; // closed by the visitor
       }
-      tip.textContent = text;
-      group.classList.add("is-tip");
-      clearTimeout(tipTimer);
-      tipTimer = setTimeout(() => group.classList.remove("is-tip"), 1800);
-    });
+    }
+    let text = "Đã sao chép liên kết";
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      text = "Không sao chép được";
+    }
+    group.querySelector(".detail-page__tip").textContent = text;
+    group.classList.add("is-tip");
+    clearTimeout(tips.get(group));
+    tips.set(group, setTimeout(() => group.classList.remove("is-tip"), 1800));
   });
 
   // ── opening ──

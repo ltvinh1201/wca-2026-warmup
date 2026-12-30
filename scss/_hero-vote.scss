@@ -47,12 +47,14 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   .site-header__avatar {
     display: grid;
     place-items: center;
+    width: 5rem;
+    height: 5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
     background: #ededed;
+    cursor: pointer;
     transition: background-color 0.25s;
-
-    img {
-      display: none;
-    }
 
     .site-header__avatar-icon {
       display: block;
@@ -72,6 +74,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     .site-header__avatar {
+      width: calc(var(--m) * 50);
+      height: calc(var(--m) * 50);
       background: #f8f8f8;
     }
   }

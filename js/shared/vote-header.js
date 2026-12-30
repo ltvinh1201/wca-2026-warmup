@@ -13,8 +13,15 @@ export const voteHeader = () => {
   timer.setAttribute("aria-label", "Thời gian còn lại của giai đoạn bình chọn");
   timer.querySelector(".site-header__countdown-label").innerHTML = "Giai đoạn bình chọn<br />sẽ đóng lại sau";
   timer.querySelector(".site-header__timer").dataset.deadline = VOTE_DEADLINE;
-  // home: not signed in, dark icon on grey (Figma 503:3920 / 503:3954) · detail page: the same on phones, signed in on desktop
-  // TODO: sample picture, belongs to the signed-in visitor
-  header.querySelector(".site-header__action").innerHTML =
-    `<button class="site-header__avatar" type="button" aria-label="Tài khoản"><img src="assets/images/detail/avatar.webp" width="50" height="50" alt="" /><img class="site-header__avatar-icon" src="skin/icon-user-dark.svg" width="20" height="20" alt="" /></button>`;
+  // not signed in: dark icon on grey (Figma 503:3920 / 503:3954)
+  const user = `<button class="site-header__avatar" type="button" aria-label="Tài khoản"><img class="site-header__avatar-icon" src="skin/icon-user-dark.svg" width="20" height="20" alt="" /></button>`;
+  const action = header.querySelector(".site-header__action");
+  action.innerHTML = user;
+  if (document.body.dataset.page !== "detail") return;
+
+  // nominee page (Figma 1109:3536): who can be voted for instead of the countdown, vote + share instead of the user; phones keep the user
+  const { nominee, category, votes } = document.body.dataset;
+  timer.remove();
+  action.insertAdjacentHTML("beforebegin", `<div class="site-nominee"><div class="site-nominee__item"><p class="site-nominee__label"><span>Tên đề cử</span></p><p title="${nominee}"><span>${nominee}</span></p></div><div class="site-nominee__item"><p class="site-nominee__label"><span>Hạng mục</span></p><p title="${category}"><span>${category}</span></p></div></div>`);
+  action.insertAdjacentHTML("beforeend", `<div class="site-nominee__cta"><button class="site-nominee__vote" type="button"><span>Bình chọn</span><b>${votes}</b></button><button class="site-nominee__share" type="button" data-share aria-label="Chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4V8C6.425 9.028 3.98 14.788 3 20C2.963 20.206 8.384 14.038 13 14V18L21 11L13 4Z" /></svg></button><span class="detail-page__tip" role="status"></span></div>`);
 };

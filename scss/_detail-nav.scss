@@ -1,0 +1,255 @@
+@use "mixins" as *;
+
+// ── nav of the nominee page (Figma 1109:3536) ── see-through; its colours follow what lies below it (js/detail/nav-tone.js)
+// left: menu + logo · right: nominee, category, vote button with the number of votes, share. Phones: menu, logo, user icon
+[data-page="detail"][data-stage="vote"] {
+  @media (min-width: 768px) {
+    --nav-h: max(11rem, 64px);
+  }
+
+  .site-header {
+    border: 0;
+    background: none;
+
+    // frosted glass over the article, so that the lines scrolling by below do not run into the nav; it fades out downwards
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 -20%;
+      z-index: -2;
+      -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(22px);
+      -webkit-mask-image: linear-gradient(#000 70%, transparent);
+      mask-image: linear-gradient(#000 70%, transparent);
+      opacity: 0;
+      transition: opacity 0.35s;
+      pointer-events: none;
+    }
+
+    &.is-glass::before {
+      opacity: 1;
+    }
+  }
+
+  .site-header__veil {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: 50%;
+    height: 170%;
+    background: linear-gradient(rgb(var(--tint, 255 255 255)) 45%, rgb(var(--tint, 255 255 255) / 0));
+    opacity: var(--alpha, 0);
+    transition: opacity 0.4s;
+    pointer-events: none;
+
+    &[data-ink="light"] {
+      --tint: 0 0 0;
+    }
+
+    &--right {
+      right: 0;
+      left: auto;
+    }
+
+    @media (max-width: 767px) {
+      &--start {
+        width: 100%;
+      }
+
+      &--right {
+        display: none;
+      }
+    }
+  }
+
+  // left and right over different grounds: the veil ends before the middle, where the other one may begin
+  .site-header:not(.is-one-ground) > .site-header__veil--start {
+    -webkit-mask-image: linear-gradient(to right, #000 62%, transparent 86%);
+    mask-image: linear-gradient(to right, #000 62%, transparent 86%);
+  }
+
+  .site-header__start,
+  .site-header__action,
+  .site-nominee {
+    --ink: 0 0 0;
+    --back: 255 255 255;
+
+    &[data-ink="light"] {
+      --ink: 255 255 255;
+      --back: 0 0 0;
+    }
+  }
+
+  .site-header__menu-btn {
+    color: rgb(var(--ink));
+    transition: color 0.3s;
+  }
+
+  .site-header__logo-img {
+    transition: filter 0.3s;
+  }
+
+  [data-ink="light"] .site-header__logo-img {
+    filter: brightness(0) invert(1);
+  }
+
+  .site-header__right {
+    background: none;
+  }
+
+  @media (min-width: 768px) {
+    .site-header__start {
+      padding: 0 5rem;
+    }
+
+    .site-header__logo-img {
+      height: max(4rem, 24px);
+    }
+
+    .site-header__right {
+      gap: 3.2rem;
+      padding: 0 5rem;
+    }
+
+    .site-header__action {
+      padding: 0;
+    }
+  }
+
+  // open menu: the white column hangs under a white nav, as on the other pages
+  &:is(.is-menu-open *) {
+    .site-header {
+      background: #fff;
+    }
+
+    .site-header::before,
+    .site-header__veil {
+      opacity: 0;
+    }
+
+    :is(.site-header__start, .site-header__action, .site-nominee) {
+      --ink: 0 0 0;
+      --back: 255 255 255;
+
+      .site-header__logo-img {
+        filter: none;
+      }
+    }
+  }
+}
+
+.site-nominee {
+  display: flex;
+  flex: 1 1 0;
+  gap: 2rem;
+  min-width: 0;
+  color: rgb(var(--ink));
+  font-family: var(--font-body);
+  font-size: max(1.2rem, 11px);
+  line-height: 1.32;
+  transition: color 0.3s;
+
+  &__item {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    &:first-child {
+      flex: 0 1 35rem;
+    }
+  }
+
+  p {
+    margin: 0;
+    overflow: hidden;
+    letter-spacing: -0.03em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__label {
+    opacity: 0.72; // the design has 60%, too faint on photos
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 767px) {
+    display: none;
+  }
+
+  &__cta {
+    position: relative;
+    display: flex;
+    gap: 4px;
+
+    // the note "Đã sao chép liên kết" hangs below
+    .detail-page__tip {
+      top: calc(100% + 10px);
+      bottom: auto;
+    }
+
+    @media (max-width: 767px) {
+      display: none;
+    }
+  }
+
+  &__vote,
+  &__share {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: max(5rem, 38px);
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: rgb(var(--ink));
+    box-shadow: inset 0 0 0 1px rgb(var(--ink));
+    color: rgb(var(--back));
+    cursor: pointer;
+    transition:
+      background-color 0.25s,
+      color 0.25s;
+    -webkit-tap-highlight-color: transparent;
+
+    @include hover {
+      background: rgb(var(--back));
+      color: rgb(var(--ink));
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgb(var(--ink));
+      outline-offset: 2px;
+    }
+  }
+
+  &__vote {
+    gap: 1.1rem;
+    padding: 0 2.2rem;
+    font-family: var(--font-title);
+    font-size: max(1.17rem, 11px);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    b {
+      font-family: var(--font-body);
+      font-size: max(1.4rem, 12px);
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      opacity: 0.65;
+    }
+  }
+
+  &__share {
+    width: max(5rem, 38px);
+
+    svg {
+      width: 36%;
+      height: 36%;
+    }
+  }
+}
