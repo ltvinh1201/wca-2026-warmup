@@ -1125,8 +1125,7 @@ html:has(.detail-page) {
     @media (min-width: 1200px) {
       max-width: none;
       margin: 0;
-      padding-right: 5rem;
-      padding-left: calc(6.54 / 56.54 * 100% + 5rem);
+      padding-inline: calc(6.54 / 56.54 * 100% + 5rem); // as much room on the right as between the picture and the text
     }
   }
 
@@ -1164,7 +1163,7 @@ html:has(.detail-page) {
     background: #f8f8f8;
 
     @media (min-width: 1200px) {
-      margin-left: -5rem; // its text stands in line, not its edge
+      margin-inline: -5rem; // its text stands in line, not its edges
     }
   }
 
@@ -1181,6 +1180,10 @@ html:has(.detail-page) {
       letter-spacing: 0.04em;
       text-transform: uppercase;
       white-space: nowrap;
+
+      @media (min-width: 768px) and (max-width: 1199px) {
+        white-space: normal; // tablets: the box is narrower than the line
+      }
     }
 
     ul {

@@ -7007,8 +7007,7 @@ html:has(.detail-page) {
   .detail-article__body {
     max-width: none;
     margin: 0;
-    padding-right: 5rem;
-    padding-left: calc(11.5670321896% + 5rem);
+    padding-inline: calc(11.5670321896% + 5rem);
   }
 }
 .detail-article__text {
@@ -7041,7 +7040,7 @@ html:has(.detail-page) {
 }
 @media (min-width: 1200px) {
   .detail-article__box {
-    margin-left: -5rem;
+    margin-inline: -5rem;
   }
 }
 .detail-article__facts {
@@ -7057,6 +7056,11 @@ html:has(.detail-page) {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .detail-article__facts h4 {
+    white-space: normal;
+  }
 }
 .detail-article__facts ul {
   --dots: repeating-linear-gradient(to right, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 4px);
