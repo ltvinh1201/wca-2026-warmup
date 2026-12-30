@@ -252,8 +252,8 @@ export const detailPage = () => {
   }
 
   // ── nav + bar ──
-  // The nav stands over all scenes, see-through, its text blended with what lies below it (scss/_detail-nav.scss). In the article it hides
-  // while scrolling down and comes back while scrolling up, on frosted glass; on phones together with the bar. Transition: scss, .is-on
+  // The nav comes in with the first scene and stays (scss/_detail-nav.scss). The bar with votes and buttons, phones only, belongs to
+  // the article: it hides while scrolling down and comes back while scrolling up
   const article = document.querySelector(".detail-article");
   const bar = article.querySelector(".detail-bar");
   let shown = false; // brought back by scrolling up
@@ -270,9 +270,7 @@ export const detailPage = () => {
     if (root.classList.contains("is-menu-open")) return;
     if (top > -8 || travel > 12) shown = false;
     else if (travel < -28) shown = true;
-    const on = shown || (top > innerHeight * 0.35 && stage.classList.contains("is-in"));
-    header.parentElement.classList.toggle("is-nav-on", on);
-    header.parentElement.classList.toggle("is-nav-glass", on && top < header.offsetHeight);
+    header.parentElement.classList.toggle("is-nav-on", stage.classList.contains("is-in"));
     bar.classList.toggle("is-on", shown && article.getBoundingClientRect().bottom > innerHeight * 0.6); // not over the other nominees and the footer
   };
   // Parallax and growing pictures: css scroll timelines do it (scss: detailParallax, detailPop); browsers without them get it here

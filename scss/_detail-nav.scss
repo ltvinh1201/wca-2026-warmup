@@ -2,8 +2,7 @@
 
 // ── nav of the nominee page (Figma 1109:3536) ── see-through
 // left: menu + logo · right: nominee, category, vote button with the number of votes, share. Phones: menu, logo, user icon
-// Menu icon, logo and texts are white and blended with the page ("difference"): dark on bright ground, bright on dark ground.
-// The buttons stay black. Markup and the .is-blended class: js/shared/vote-header.js · shown and hidden: js/detail/detail.js
+// It stays in place all the time. Menu icon, logo and texts: the reverse of the page below, in greys (js/detail/nav-ink.js). The buttons stay black
 [data-page="detail"][data-stage="vote"] {
   @media (min-width: 768px) {
     --nav-h: max(11rem, 64px);
@@ -13,28 +12,43 @@
     border: 0;
     background: none;
 
-    &.is-blended {
-      mix-blend-mode: difference;
-    }
-
     // open menu: the white column hangs under a white nav, as on the other pages
     &:not(.is-blended) {
       background: #fff;
     }
-  }
 
-  .is-blended {
-    .site-header__menu-btn,
-    .site-nominee {
-      color: #fff;
-    }
-
-    .site-header__logo-img {
-      filter: brightness(0) invert(1);
+    // drawn by __ink
+    &.is-blended :is(.site-header__start, .site-header__right) {
+      opacity: 0;
     }
   }
 
-  // buttons and glass, beside the header
+  // Strip in the shape of icon, logo and texts. What lies below: colour out, reversed, then more contrast (brightness b becomes
+  // 3.5 b - 0.7), so that it does not sink into a ground of medium brightness. The blur only calms the grey inside the letters
+  .site-header__ink {
+    --below: blur(4px) grayscale(1) invert(1) brightness(1.446) contrast(2.42);
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 99;
+    width: 100%;
+    height: var(--nav-h);
+    opacity: 0;
+    -webkit-backdrop-filter: var(--below);
+    backdrop-filter: var(--below);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    pointer-events: none;
+
+    &.is-ready {
+      opacity: 1;
+    }
+  }
+
+  // buttons, beside the header
   .site-header__action--beside {
     position: fixed;
     top: 0;
@@ -48,22 +62,7 @@
     }
   }
 
-  // only over the article: the lines scrolling by do not run into the nav; it fades out downwards
-  .site-header__glass {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 99;
-    width: 100%;
-    height: calc(var(--nav-h) * 1.2);
-    -webkit-backdrop-filter: blur(22px);
-    backdrop-filter: blur(22px);
-    -webkit-mask-image: linear-gradient(#000 70%, transparent);
-    mask-image: linear-gradient(#000 70%, transparent);
-    pointer-events: none;
-  }
-
-  :is(.site-header, .site-header__action--beside, .site-header__glass) {
+  :is(.site-header, .site-header__action--beside, .site-header__ink) {
     visibility: hidden;
     transform: translate3d(0, -125%, 0);
     transition:
@@ -71,8 +70,7 @@
       visibility 0s 0.45s;
   }
 
-  .is-nav-on > :is(.site-header, .site-header__action--beside),
-  .is-nav-glass > .site-header__glass {
+  .is-nav-on > :is(.site-header, .site-header__action--beside, .site-header__ink) {
     visibility: visible;
     transform: none;
     transition-delay: 0s;

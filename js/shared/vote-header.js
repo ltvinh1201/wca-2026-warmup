@@ -2,6 +2,8 @@
  * vote-header.js — Header of the voting stage: <body data-stage="vote">.
  */
 
+import { navInk } from "../detail/nav-ink.js";
+
 // ── Header of the voting stage (<body data-stage="vote">) ──
 // Same header.html as the other pages; label, deadline and right-hand side change. Runs before countdown.
 const VOTE_DEADLINE = "2027-01-22T23:59:59+07:00"; // end of the voting stage in the timeline, Vietnam time
@@ -24,16 +26,14 @@ export const voteHeader = () => {
   timer.remove();
   action.insertAdjacentHTML("beforebegin", `<div class="site-nominee"><div class="site-nominee__item"><p class="site-nominee__label"><span>Tên đề cử</span></p><p title="${nominee}"><span>${nominee}</span></p></div><div class="site-nominee__item"><p class="site-nominee__label"><span>Hạng mục</span></p><p title="${category}"><span>${category}</span></p></div></div>`);
   action.insertAdjacentHTML("beforeend", `<div class="site-nominee__cta"><button class="site-nominee__vote" type="button"><span>Bình chọn</span><b>${votes}</b></button><button class="site-nominee__share" type="button" data-share aria-label="Chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4V8C6.425 9.028 3.98 14.788 3 20C2.963 20.206 8.384 14.038 13 14V18L21 11L13 4Z" /></svg></button><span class="detail-page__tip" role="status"></span></div>`);
-  // The text of the nav is blended with the page below, which works for the header as a whole only: the buttons keep their own
-  // colours, so they stand beside it, and so does the glass below (scss/_detail-nav.scss)
+  // icon, logo and texts show the reverse of the page below (js/detail/nav-ink.js); the buttons keep their own colours and stand beside the header
   action.classList.add("site-header__action--beside");
   header.after(action);
-  header.insertAdjacentHTML("beforebegin", `<i class="site-header__glass" aria-hidden="true"></i>`);
-  const room = () => header.style.setProperty("--action-w", `${action.offsetWidth}px`);
+  const room = () => header.parentElement.style.setProperty("--action-w", `${action.offsetWidth}px`);
   room();
   if ("ResizeObserver" in window) new ResizeObserver(room).observe(action);
 
-  // the open menu is part of the header: no blending until it has rolled up again
+  // open menu: the header shows itself, on white, until the menu has rolled up again
   const root = document.documentElement;
   let later = 0;
   const blend = () => {
@@ -41,6 +41,7 @@ export const voteHeader = () => {
     if (root.classList.contains("is-menu-open")) header.classList.remove("is-blended");
     else if (!header.classList.contains("is-blended")) later = setTimeout(() => header.classList.add("is-blended"), 620);
   };
+  navInk(header);
   header.classList.add("is-blended");
   new MutationObserver(blend).observe(root, { attributes: true, attributeFilter: ["class"] });
 };

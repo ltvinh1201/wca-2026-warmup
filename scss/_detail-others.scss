@@ -165,19 +165,19 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    height: calc(max(100vh, 76rem) + 5rem);
-    padding-top: 5rem; // with the 5rem of .detail-others: 100px under the article; this half scrolls away, so the last window still holds everything
+    height: calc(max(100vh, 82rem) + 5rem);
+    padding-top: 5rem; // space under the article on top of that in .detail-others; it scrolls away, so the last window still holds everything
     overflow: hidden;
     background: #fff;
 
     > .detail-others {
       flex: 1;
       min-height: 0;
-      padding-block: 5rem 0;
+      padding-block: calc(var(--nav-h) + 1rem) 0; // the nav lies over the last window too
     }
 
     .site-footer {
-      padding-top: 5rem;
+      padding-top: 4rem;
       content-visibility: visible;
     }
   }

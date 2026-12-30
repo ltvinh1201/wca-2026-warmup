@@ -1033,7 +1033,7 @@ html:has(.detail-page) {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    padding: 18rem 5rem 8rem;
+    padding: calc(var(--nav-h) + 8.5rem) 5rem 8rem; // the nav always lies over the upper edge
     background: var(--accent, #bbd085);
     color: rgba(0, 0, 0, 0.6);
     letter-spacing: -0.03em;
@@ -1041,7 +1041,7 @@ html:has(.detail-page) {
 
   &__kicker {
     position: absolute;
-    top: 8rem;
+    top: calc(var(--nav-h) + 2rem);
     left: 5rem;
     font-size: max(1.8rem, 12px);
     line-height: 1.4;
@@ -1410,7 +1410,7 @@ html:has(.detail-page) {
     justify-content: space-between;
     gap: 8rem;
     margin: 0;
-    padding: 8rem 12.5rem 8rem 5rem;
+    padding: calc(var(--nav-h) + 2rem) 12.5rem 8rem 5rem;
     background: var(--accent, #bbd085);
     color: rgba(0, 0, 0, 0.8);
     font-family: var(--font-title);
@@ -1494,7 +1494,7 @@ html:has(.detail-page) {
   // phones (no design yet): one column, the picture above its text
   @media (max-width: 767px) {
     &__intro {
-      padding: calc(var(--m) * 90) calc(var(--m) * 20) calc(var(--m) * 40);
+      padding: calc(var(--nav-h) + var(--m) * 58) calc(var(--m) * 20) calc(var(--m) * 40);
     }
 
     &__title {
@@ -1508,7 +1508,7 @@ html:has(.detail-page) {
     }
 
     &__kicker {
-      top: calc(var(--m) * 40);
+      top: calc(var(--nav-h) + var(--m) * 12);
       left: calc(var(--m) * 20);
       font-size: calc(var(--m) * 13);
     }
@@ -1631,8 +1631,8 @@ html:has(.detail-page) {
     }
 
     &__banner {
-      gap: calc(var(--m) * 56);
-      padding: calc(var(--m) * 40) calc(var(--m) * 20);
+      gap: calc(var(--m) * 40);
+      padding: calc(var(--nav-h) + var(--m) * 16) calc(var(--m) * 20) calc(var(--m) * 40);
       font-size: calc(var(--m) * 27);
 
       footer {
