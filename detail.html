@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "5843c63b99";
+      window.WCA_VERSION = "c6c9404ac7";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -56,8 +56,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=5843c63b99" />
-    <script type="module" src="js/importHtml.js?v=5843c63b99"></script>
+    <link rel="stylesheet" href="css/main.css?v=c6c9404ac7" />
+    <script type="module" src="js/importHtml.js?v=c6c9404ac7"></script>
   </head>
 
   <!-- data-nominee, -category, -votes: shown in the nav (js/shared/vote-header.js) -->
@@ -116,19 +116,20 @@
             <!-- scene 2: the coloured block pushes the photo to the left, its lines rise out of their masks one after the other
                  (data-lines = wrapped text, every row of it is a line · data-line = one line). In scene 3 they leave again and the colour (flood) covers the screen. -->
             <div class="detail-page__info">
+              <!-- Figma 1177:5420 -->
               <div class="detail-page__head">
-                <div class="detail-page__category">
-                  <div class="detail-page__mask" data-line>
-                    <p>Hạng mục</p>
-                    <p>Nhân vật truyền cảm hứng</p>
-                  </div>
+                <div class="detail-page__makers">
+                  <div class="detail-page__mask" data-line><p><span>Bài viết</span> Diệp Nguyễn</p></div>
+                  <div class="detail-page__mask" data-line><p><span>Ảnh</span> Lê Kim Hưng</p></div>
+                  <div class="detail-page__mask" data-line><p><span>Thiết kế</span> Dũng Cấn</p></div>
                 </div>
-                <h1 class="detail-page__title" id="detail-title">
-                  <span class="detail-page__role" data-lines>Anh hùng<br />Lao động, Kỹ sư</span>
-                  <span class="detail-page__name" data-lines>Hồ Quang Cua</span>
-                </h1>
                 <p class="detail-page__desc" data-lines>40 năm kiên trì tạo ra giống gạo ngon nhất thế giới</p>
               </div>
+              <h1 class="detail-page__title" id="detail-title" data-lines>Anh hùng<br />Lao động - Kỹ sư<br />Hồ Quang Cua</h1>
+              <div class="detail-page__motto">
+                <div class="detail-page__mask" data-line><p><span>Làm điều trái tim hát</span><span>11th WECHOICE AWARDS</span><span>WCA2026</span></p></div>
+              </div>
+              <!-- phones only: there the nav has no vote button -->
               <div class="detail-page__foot">
                 <div class="detail-page__votes">
                   <div class="detail-page__mask" data-line><p>Lượt bình chọn</p></div>
@@ -413,10 +414,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=5843c63b99"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=5843c63b99"></script>
-    <script src="js/swiper-bundle.min.js?v=5843c63b99"></script>
-    <script src="js/fancybox.umd.js?v=5843c63b99"></script>
-    <script type="module" src="js/init-dist.js?v=5843c63b99"></script>
+    <script src="js/loader.js?v=c6c9404ac7"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=c6c9404ac7"></script>
+    <script src="js/swiper-bundle.min.js?v=c6c9404ac7"></script>
+    <script src="js/fancybox.umd.js?v=c6c9404ac7"></script>
+    <script type="module" src="js/init-dist.js?v=c6c9404ac7"></script>
   </body>
 </html>

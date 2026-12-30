@@ -282,8 +282,7 @@ export const detailPage = () => {
     frames.forEach((el) => {
       const img = el.querySelector("img");
       const pop = el.matches(".detail-article__pop");
-      // pictures pinned beside a text stand still; on phones the large ones are shown whole
-      if (el.matches(".detail-article__side") ? !phone.matches : pop && phone.matches) img.style.transform = "";
+      if (el.matches(".detail-article__side") && !phone.matches) img.style.transform = ""; // pinned beside a text: stands still
       const box = el.getBoundingClientRect();
       if (box.bottom < -100 || box.top > innerHeight + 100) return;
       if (pop) {
@@ -291,8 +290,9 @@ export const detailPage = () => {
         const t = phone.matches ? clamp((innerHeight - box.top) / (innerHeight * 0.7)) : clamp(1 - box.top / innerHeight);
         const small = parseFloat(getComputedStyle(frame).getPropertyValue("--small"));
         frame.style.transform = `translate3d(0, ${(1 - t) * 35}%, 0) scale(${small + (1 - small) * t})`;
-        if (phone.matches) return;
-      } else if (el.matches(".detail-article__side") && !phone.matches) return;
+        return; // covered by the next row, so the picture itself stands still
+      }
+      if (el.matches(".detail-article__side") && !phone.matches) return;
       const at01 = clamp((innerHeight - box.top) / (innerHeight + box.height));
       img.style.transform = `translate3d(0, ${(at01 * 2 - 1) * 9.6}%, 0)`;
     });

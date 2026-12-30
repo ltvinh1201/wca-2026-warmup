@@ -29,9 +29,16 @@ export const voteHeader = () => {
   // icon, logo and texts show the reverse of the page below (js/detail/nav-ink.js); the buttons keep their own colours and stand beside the header
   action.classList.add("site-header__action--beside");
   header.after(action);
-  const room = () => header.parentElement.style.setProperty("--action-w", `${action.offsetWidth}px`);
+  const first = header.querySelector(".site-nominee__item");
+  const room = () => {
+    header.parentElement.style.setProperty("--action-w", `${action.offsetWidth}px`);
+    if (first.offsetWidth) header.parentElement.style.setProperty("--nominee-w", `${first.offsetWidth}px`);
+  };
   room();
-  if ("ResizeObserver" in window) new ResizeObserver(room).observe(action);
+  if ("ResizeObserver" in window) {
+    const sizes = new ResizeObserver(room);
+    [action, first].forEach((el) => sizes.observe(el));
+  }
 
   // open menu: the header shows itself, on white, until the menu has rolled up again
   const root = document.documentElement;

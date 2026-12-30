@@ -173,7 +173,7 @@
     > .detail-others {
       flex: 1;
       min-height: 0;
-      padding-block: calc(var(--nav-h) + 1rem) 0; // the nav lies over the last window too
+      padding-block: calc(var(--nav-h) + 5rem) 0; // the nav lies over the last window too
     }
 
     .site-footer {
