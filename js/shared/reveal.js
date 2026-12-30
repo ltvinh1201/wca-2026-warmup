@@ -75,6 +75,37 @@ const lines = (el) => {
 };
 const block = (el, delay = 0) => el.animate([{ transform: "translateY(24px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 900, delay, easing: EASE, fill: "backwards" });
 
+// picture that is uncovered from its upper edge down
+const unveil = (el) => el.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)" }], { duration: 1100, easing: "cubic-bezier(0.6, 0, 0.2, 1)", fill: "backwards" });
+
+/**
+ * A screen whose contents come in one after the other, from top to bottom, on command.
+ * items: [element, kind, wait] – kind "words" | "lines" | "blocks" | "unveil", wait = ms after the start of the one before.
+ * Returns the function that starts it (true = show everything at once). What is still below the window then waits until it is reached.
+ */
+export const sequence = (items) => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+  const kinds = { words, lines, blocks: block, unveil };
+  items.forEach(([el]) => el.classList.add("reveal-wait"));
+  let started = false;
+  return (atOnce = false) => {
+    if (started) return;
+    started = true;
+    let time = 0;
+    items.forEach(([el, kind, wait]) => {
+      const start = () => {
+        el.classList.remove("reveal-wait");
+        kinds[kind](el);
+      };
+      if (atOnce) return el.classList.remove("reveal-wait");
+      time += wait;
+      if (el.getBoundingClientRect().top < innerHeight * 0.92 || !("IntersectionObserver" in window)) return setTimeout(start, time);
+      const observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && (observer.disconnect(), start()), { rootMargin: "0px 0px -8% 0px" });
+      observer.observe(el);
+    });
+  };
+};
+
 /** root: element that holds the texts; what: { words, lines, blocks } = selectors inside it */
 export const reveal = (root, what) => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;

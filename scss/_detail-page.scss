@@ -1007,14 +1007,45 @@ html:has(.detail-page) {
     display: block;
   }
 
+  // ── coloured screens ── at least one window high; pinned for a while so that the contents can run in (js: covers, sets top)
+  &__hold {
+    // room to stand still in; a box of its own, padding would not count for the pinned part
+    &::after {
+      content: "";
+      display: block;
+      height: 60vh;
+    }
+
+    > * {
+      position: sticky;
+      top: 0;
+      box-sizing: border-box;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    @media (max-width: 767px) {
+      &::after {
+        height: 45vh;
+      }
+
+      > * {
+        min-height: 100svh;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        display: none;
+      }
+    }
+  }
+
   // ── opening in the colour of the nominee (Figma 998:2114) ──
   &__intro {
-    position: relative;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    box-sizing: border-box;
-    min-height: max(100vh, min(119.1rem, 118vh));
     padding: 18rem 5rem 8rem;
     background: var(--accent, #bbd085);
     color: rgba(0, 0, 0, 0.6);
@@ -1096,27 +1127,6 @@ html:has(.detail-page) {
       object-fit: cover;
       object-position: 50% 30%;
     }
-  }
-
-  // first row: the picture fills the screen, moves to one side, then the text comes up from below (js/detail/detail.js drawOpener)
-  &__row--open {
-    display: block;
-  }
-
-  &__row--open &__side img {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    max-width: none;
-    height: auto;
-    transform-origin: 0 0;
-    will-change: transform;
-  }
-
-  &__row--open &__body {
-    margin: 90vh calc((56.54% - min(56.54%, 91.4rem)) / 2) 0 auto; // on its way while the picture moves
-    width: min(56.54%, 91.4rem);
   }
 
   &__body {
@@ -1301,7 +1311,7 @@ html:has(.detail-page) {
 
       // phones: these pictures are not pinned
       @media (max-width: 767px) {
-        &__row:not(&__row--open) > &__side {
+        &__row > &__side {
           view-timeline-name: --picture;
 
           img {
@@ -1313,7 +1323,7 @@ html:has(.detail-page) {
     }
   }
 
-  // ── picture that pops up ── grows from 44% to the full screen while it comes in, stands still, and the next row slides over it
+  // ── full-screen pictures ── each grows from 44% to the full screen while it comes in, stands still, and the next row slides over it
   &__pop {
     position: relative;
     height: 230vh; // 1 screen the picture itself + 0.3 to look at it + 1 for the row that covers it
@@ -1336,22 +1346,29 @@ html:has(.detail-page) {
     transform-origin: 50% 0;
     will-change: transform;
 
+    // spare height for the parallax, like __photo
     img {
       position: absolute;
-      top: 0;
+      top: -12%;
       left: 0;
       width: 100%;
-      height: 100%;
+      height: 124%;
       object-fit: cover;
       object-position: 56% 50%;
     }
 
+    // phones: whole picture, so there is nothing to spare for a parallax
     @media (max-width: 767px) {
       --small: 0.55;
 
       position: relative;
       height: auto;
       aspect-ratio: 3 / 2;
+
+      img {
+        top: 0;
+        height: 100%;
+      }
     }
   }
 
@@ -1361,6 +1378,13 @@ html:has(.detail-page) {
     margin-top: -100vh;
     background: #fff;
 
+    @media (max-width: 767px) {
+      margin-top: 0;
+    }
+  }
+
+  // phones: two pictures below one another
+  &__row--over:has(> &__side:not(&__side--again)) {
     @media (max-width: 767px) {
       margin-top: calc(var(--m) * 48); // as far as the picture above stands from the last line of text: 40 padding + 8 below its baseline
     }
@@ -1380,6 +1404,14 @@ html:has(.detail-page) {
         @media (max-width: 767px) {
           animation-range: cover 0% cover 52%;
         }
+
+        // drifts from the moment it comes in until the next row has covered it
+        @media (min-width: 768px) {
+          img {
+            animation: detailParallax linear both;
+            animation-timeline: --pop;
+          }
+        }
       }
     }
   }
@@ -1388,7 +1420,8 @@ html:has(.detail-page) {
   &__banner {
     display: flex;
     flex-direction: column;
-    gap: 20rem;
+    justify-content: space-between;
+    gap: 8rem;
     margin: 0;
     padding: 8rem 12.5rem 8rem 5rem;
     background: var(--accent, #bbd085);
@@ -1397,6 +1430,11 @@ html:has(.detail-page) {
     font-size: max(6rem, 34px);
     line-height: 1.2;
     letter-spacing: 0.01em;
+
+    // tablets: small enough for the quote to fit into one window
+    @media (min-width: 768px) and (max-width: 1199px) {
+      font-size: max(4vw, 34px);
+    }
 
     &--dark {
       color: #000;
@@ -1469,7 +1507,6 @@ html:has(.detail-page) {
   // phones (no design yet): one column, the picture above its text
   @media (max-width: 767px) {
     &__intro {
-      min-height: 0;
       padding: calc(var(--m) * 90) calc(var(--m) * 20) calc(var(--m) * 40);
     }
 
@@ -1599,24 +1636,6 @@ html:has(.detail-page) {
         font-size: calc(var(--m) * 13);
         line-height: 1.25;
       }
-    }
-
-    // the large landscape pictures: whole width at their own proportions, not cut to fill the screen
-    &__row--open &__side {
-      height: auto;
-      aspect-ratio: 3 / 2;
-
-      img {
-        top: 0;
-        height: 100%;
-        will-change: auto;
-      }
-    }
-
-    &__row--open &__body {
-      width: 100%;
-      max-width: none;
-      margin: 0;
     }
 
     &__body &__photo {

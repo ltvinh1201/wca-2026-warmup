@@ -5,7 +5,7 @@
 import Lenis from "lenis";
 import { loader } from "../shared/intro-state.js";
 import { lockScroll } from "../shared/opening.js";
-import { reveal } from "../shared/reveal.js";
+import { reveal, sequence } from "../shared/reveal.js";
 import { onPageScroll } from "../shared/util.js";
 
 // ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
@@ -13,9 +13,8 @@ import { onPageScroll } from "../shared/util.js";
 // After that the scenes follow the scroll position; p counts screens scrolled:
 //   0   → 1.6  AUTO  everything but the photo leaves, then the coloured block pushes the photo to the left and its lines
 //                    rise out of their masks from top to bottom (phones: the block comes from below)
-//   1.64 →           the first bit of scrolling makes the lines leave, nothing else moves
-//   1.8 → 3.3        with the scroll: the coloured block spreads over the whole screen while that screen already shrinks into
-//                    the top left corner and the video grows out of the bottom right one
+//   1.6 → 3.3  AUTO  the lines leave first, then the coloured block spreads over the whole screen while that screen already
+//                    shrinks into the top left corner and the video grows out of the bottom right one
 //   3.7 → 4.7  AUTO  the video moves to one half, the credits come in on the other (phones: they come with the video)
 //   5 → 6            nothing moves here any more, the article slides over it (phones: 3.7 → 4.7)
 // AUTO: the first bit of scrolling is enough, the rest plays by itself (and back again when scrolling up).
@@ -84,9 +83,12 @@ export const detailPage = () => {
   const screenStep = () => track.offsetHeight / steps();
   const progress = () => Math.max(0, -track.getBoundingClientRect().top / screenStep());
 
-  // ── the two passages that play by themselves ──
+  // ── the passages that play by themselves ──
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const AUTO = [
     { from: 0, to: 1.6, time: 2.1 },
+    // on the way down the lines get a head start: up to 1.77 nothing but the text moves
+    { from: 1.6, to: 3.3, time: 2.7, back: 1.9, easing: (t) => (t < 0.28 ? (0.1 * t) / 0.28 : 0.1 + 0.9 * ease((t - 0.28) / 0.72)) },
     { from: 3.7, to: 4.7, time: 1.2, desktop: true, easing: (t) => 1 - (1 - t) ** 2.4 } // reached while scrolling: goes on at that speed instead of starting from a stop
   ];
   let playing = false; // an automatic passage is running
@@ -94,7 +96,6 @@ export const detailPage = () => {
   let lastP = 0;
   let direction = 1;
   let restTimer = 0;
-  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   // finger: a new swipe starts here, so the end of one passage may be the start of the next. Otherwise the page has to have left that
   // resting place a little, or the passages would run into each other
   const autoPassage = (p, dir, finger = false) => {
@@ -127,11 +128,11 @@ export const detailPage = () => {
     const end = dir > 0 ? passage.to : passage.from;
     const left = Math.abs(end - progress()) / (passage.to - passage.from);
     const done = () => (playing = false);
-    const duration = Math.max(0.6, passage.time * left);
+    const duration = Math.max(0.6, ((dir < 0 && passage.back) || passage.time) * left);
     const safety = setTimeout(done, duration * 1000 + 400);
     lenis.scrollTo(end * screenStep(), {
       duration,
-      easing: passage.easing || ease,
+      easing: (!(dir < 0 && passage.back) && passage.easing) || ease,
       lock: true,
       force: true,
       onComplete: () => {
@@ -198,7 +199,7 @@ export const detailPage = () => {
     warm = true;
     video.preload = "auto";
     video.play().then(() => near || video.pause()).catch(() => {});
-    article.querySelectorAll(".detail-article__intro img, .detail-article__row--open img, .detail-article__pop img").forEach((img) => {
+    article.querySelectorAll(".detail-article__intro img, .detail-article__pop img").forEach((img) => {
       img.loading = "eager";
       img.decode().catch(() => {});
     });
@@ -272,47 +273,54 @@ export const detailPage = () => {
     header.classList.toggle("is-on", shown || (progress() < 0.12 && stage.classList.contains("is-in")));
     bar.classList.toggle("is-on", shown && article.getBoundingClientRect().bottom > innerHeight * 0.6); // not over the other nominees and the footer
   };
-  // Parallax of the pictures in the article that are not pinned: css scroll timelines do it (scss: detailParallax); browsers without them get it here
-  const frames = [...article.querySelectorAll(".detail-article__photo, .detail-article__side, .detail-article__portrait")].filter((el) => !el.closest(".detail-article__row--open") || !el.matches(".detail-article__side"));
+  // Parallax and growing pictures: css scroll timelines do it (scss: detailParallax, detailPop); browsers without them get it here
+  const scripted = !calm && !CSS.supports("animation-timeline: view()");
+  const frames = [...article.querySelectorAll(".detail-article__photo, .detail-article__side, .detail-article__portrait, .detail-article__pop")];
   const drawPictures = () => {
     frames.forEach((el) => {
-      if (el.matches(".detail-article__side") && !phone.matches) return void (el.firstElementChild.style.transform = ""); // pinned: stands still
+      const img = el.querySelector("img");
+      const pop = el.matches(".detail-article__pop");
+      // pictures pinned beside a text stand still; on phones the large ones are shown whole
+      if (el.matches(".detail-article__side") ? !phone.matches : pop && phone.matches) img.style.transform = "";
       const box = el.getBoundingClientRect();
       if (box.bottom < -100 || box.top > innerHeight + 100) return;
+      if (pop) {
+        const frame = el.firstElementChild;
+        const t = phone.matches ? clamp((innerHeight - box.top) / (innerHeight * 0.7)) : clamp(1 - box.top / innerHeight);
+        const small = parseFloat(getComputedStyle(frame).getPropertyValue("--small"));
+        frame.style.transform = `translate3d(0, ${(1 - t) * 35}%, 0) scale(${small + (1 - small) * t})`;
+        if (phone.matches) return;
+      } else if (el.matches(".detail-article__side") && !phone.matches) return;
       const at01 = clamp((innerHeight - box.top) / (innerHeight + box.height));
-      el.firstElementChild.style.transform = `translate3d(0, ${(at01 * 2 - 1) * 9.6}%, 0)`;
+      img.style.transform = `translate3d(0, ${(at01 * 2 - 1) * 9.6}%, 0)`;
     });
   };
-  // Picture that grows out of the page (scss: __pop) for browsers without scroll timelines
-  const pop = article.querySelector(".detail-article__pop");
-  const popFrame = pop.querySelector(".detail-article__pop-frame");
-  const drawPop = () => {
-    const top = pop.getBoundingClientRect().top;
-    if (top > innerHeight * 1.1 || top < -innerHeight * 2) return;
-    const t = phone.matches ? clamp((innerHeight - top) / (innerHeight * 0.7)) : clamp(1 - top / innerHeight);
-    const small = parseFloat(getComputedStyle(popFrame).getPropertyValue("--small"));
-    popFrame.style.transform = `translate3d(0, ${(1 - t) * 35}%, 0) scale(${small + (1 - small) * t})`;
-  };
-  const scripted = !calm && !CSS.supports("animation-timeline: view()");
 
-  // ── first picture of the article ── it fills the screen, then moves to one side; the text comes up from below afterwards.
-  // Phones: it stands in the text at its own proportions, nothing moves (scss)
-  const opener = article.querySelector(".detail-article__row--open");
-  const openerSide = opener.querySelector(".detail-article__side");
-  const openerImg = openerSide.querySelector("img");
-  const drawOpener = () => {
-    if (phone.matches) return void (openerSide.style.clipPath = openerImg.style.transform = "");
-    const row = opener.getBoundingClientRect();
-    if (row.top > innerHeight || row.bottom < 0) return;
-    const [w, h] = [openerSide.offsetWidth, openerSide.offsetHeight];
-    const t = smooth(clamp((-row.top - h * 0.12) / (h * 0.75)));
-    const vw = w * (1 - t * (1 - 0.4346));
-    const ratio = openerImg.width / openerImg.height;
-    // size: from "covers the screen" to "covers its part"
-    const cover = (a, b) => Math.max(b, a / ratio);
-    const tall = cover(w, h) + (cover(w * 0.4346, h) - cover(w, h)) * t;
-    openerSide.style.clipPath = `inset(0 ${w - vw}px 0 0)`;
-    openerImg.style.transform = `translate3d(${(vw - tall * ratio) / 2}px, ${-(tall - h) / 2}px, 0) scale(${tall / openerImg.offsetHeight})`;
+  // ── coloured screens of the article ── the empty colour comes up until it covers the window, then its contents run in from top to
+  // bottom while the screen stands still for a moment (scss: __hold). One that is taller than the window is pinned by its lower edge
+  const q = (el, names) => names.map(([name, kind, wait]) => [el.querySelector(name), kind, wait]);
+  const covers = [...article.querySelectorAll(".detail-article__hold")].map((hold) => {
+    const el = hold.firstElementChild;
+    const start = sequence(
+      el.matches(".detail-article__intro")
+        ? q(el, [[".detail-article__kicker", "lines", 0], [".detail-article__title", "words", 160], [".detail-article__lead", "lines", 750], [".detail-article__portrait", "unveil", 350]])
+        : q(el, [["p", "words", 0], ["footer", "blocks", 1000]])
+    );
+    return { el, start };
+  });
+  const pinCovers = () => covers.forEach(({ el }) => (el.style.top = `${Math.min(0, Math.round(screenStep()) - el.offsetHeight)}px`));
+  pinCovers();
+  if ("ResizeObserver" in window) {
+    const sizes = new ResizeObserver(pinCovers);
+    covers.forEach(({ el }) => sizes.observe(el));
+  }
+  addEventListener("resize", pinCovers);
+  const drawCovers = () => {
+    covers.forEach(({ el, start }) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      if (bottom < 0) start(true); // jumped over
+      else if (top <= innerHeight * 0.01) start();
+    });
   };
 
   // ── drawing ──
@@ -325,8 +333,8 @@ export const detailPage = () => {
   let goneTimer = 0;
   const draw = () => {
     drawBars();
-    drawOpener();
-    if (scripted) drawPictures(), drawPop();
+    drawCovers();
+    if (scripted) drawPictures();
     const height = stage.offsetHeight;
     const width = stage.offsetWidth;
     const p = progress();
@@ -433,9 +441,9 @@ export const detailPage = () => {
   // ── texts of the article appear when they are reached ──
   const a = (names) => names.split(" ").map((name) => `.detail-article__${name}`).join(", ");
   reveal(article, {
-    words: `${a("title heading quote")}, .detail-article__facts h4, .detail-article__banner p`,
-    lines: `${a("kicker lead")}, .detail-article__text p`,
-    blocks: ".detail-article__facts li, .detail-article__banner footer, .detail-article__press h3, .detail-article__press li"
+    words: `${a("heading quote")}, .detail-article__facts h4`,
+    lines: ".detail-article__text p",
+    blocks: ".detail-article__facts li, .detail-article__press h3, .detail-article__press li"
   });
 
   const others = document.querySelector(".detail-others");
