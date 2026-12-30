@@ -6823,6 +6823,20 @@ html:has(.detail-page) {
 .detail-article img {
   display: block;
 }
+.detail-article__edge {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  z-index: 98;
+  width: 100%;
+  height: 12px;
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .detail-article__edge {
+    display: none;
+  }
+}
 .detail-article__hold::after {
   content: "";
   display: block;
