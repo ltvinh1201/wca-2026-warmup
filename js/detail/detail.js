@@ -7,7 +7,7 @@ import { loader } from "../shared/intro-state.js";
 import { lockScroll } from "../shared/opening.js";
 import { reveal } from "../shared/reveal.js";
 import { onPageScroll } from "../shared/util.js";
-import { colorsOf, prepareOpening } from "./opening.js";
+import { colorsOf, lengthOf, prepareOpening, speedOf } from "./opening.js";
 
 // ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
 // Opening: a black screen opens from the line of the preloader, the mosaic plays and turns into the photo (./opening.js),
@@ -513,6 +513,7 @@ export const detailPage = () => {
     lenis?.stop();
     bg.append(veil);
     await loader.full;
+    clearTimeout(window.WCA_INTRO_LIMIT); // safety net of detail.html: from here on nothing has to be waited for
     let wait = 850; // the texts come in while the light is still opening
     if (mosaic) {
       root.classList.add("is-mosaic");
@@ -526,7 +527,6 @@ export const detailPage = () => {
     runSlogan();
     drawBars();
     await pause(1850);
-    clearTimeout(window.WCA_INTRO_LIMIT);
     root.classList.remove("is-intro", "is-hero-open", "is-mosaic");
     veil.remove();
     unlock();
@@ -546,7 +546,7 @@ export const detailPage = () => {
   const startEditor = async () => {
     if (!window.WCA_OPENING_EDITOR && !/[?&]intro=edit\b/.test(location.search)) return null;
     const start = window.WCA_OPENING_EDITOR || (await import(new URL(`js/detail/opening-editor.js?v=${window.WCA_VERSION}`, document.baseURI).href)).default;
-    return start({ bg, photo, replay, colorsOf });
+    return start({ bg, photo, replay, colorsOf, lengthOf, speedOf });
   };
 
   photo.decode().catch(() => {}).then(() => loader.step("data"));

@@ -5,7 +5,8 @@
  */
 
 const [W, H] = [720, 810];
-const KEY = "wca-opening";
+const KEY = "wca-opening-2";
+const OLD_KEY = "wca-opening"; // first version: saved a text that nobody had asked for
 const MIN = 2;
 const MAX = 10;
 
@@ -43,6 +44,8 @@ const CSS = `
 .opening-editor__tools label, .opening-editor__tools .is-wide { grid-column: 1 / -1; }
 .opening-editor__tools button { padding: 10px 4px; white-space: nowrap; }
 .opening-editor__tools input { width: 100%; accent-color: #191919; }
+.opening-editor__kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opening-editor__pace { display: block; width: 100%; height: 24px; margin: 0; accent-color: #191919; }
 .opening-editor__text { width: 100%; height: 40px; padding: 0 12px; border: 1px solid #aaa; border-radius: 0; background: #fff; color: inherit; font: inherit; font-size: 16px; }
 .opening-editor__add { width: 100%; margin-top: 12px; }
 .opening-editor footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px; border-top: 1px solid #e4e4e4; }
@@ -52,6 +55,8 @@ const CSS = `
 @media (max-width: 767px) {
   .opening-editor { inset: auto 0 0; width: auto; max-height: 72vh; max-height: 72dvh; }
 }`;
+
+const STYLES = { mosaic: "Ghép khối", pixel: "Vỡ pixel", bands: "Dải ngang", slices: "Lát dọc" };
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -84,11 +89,12 @@ const encode = (canvas) => {
   return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85); // Safari cannot write webp
 };
 
-export default async ({ bg, photo, replay, colorsOf }) => {
-  const defaults = { color: bg.dataset.openingColor || "auto", text: bg.dataset.openingText || "", images: (bg.dataset.opening || "").split(/\s+/).filter(Boolean) };
+export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
+  const defaults = { color: bg.dataset.openingColor || "auto", text: bg.dataset.openingText || "", speed: speedOf(bg.dataset.openingSpeed), style: bg.dataset.openingStyle || "mosaic", images: (bg.dataset.opening || "").split(/\s+/).filter(Boolean) };
   const read = () => {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
+      const old = JSON.parse(localStorage.getItem(OLD_KEY));
+      const saved = JSON.parse(localStorage.getItem(KEY)) || (old && { ...old, text: "" });
       return saved?.images?.length >= MIN ? saved : null;
     } catch {
       return null;
@@ -97,6 +103,8 @@ export default async ({ bg, photo, replay, colorsOf }) => {
 
   let color;
   let text;
+  let speed;
+  let style;
   let items;
   let chosen = -1;
   let found = [];
@@ -104,6 +112,8 @@ export default async ({ bg, photo, replay, colorsOf }) => {
   const take = async (config) => {
     color = config.color;
     text = config.text ?? defaults.text;
+    speed = speedOf(config.speed ?? defaults.speed);
+    style = STYLES[config.style] ? config.style : defaults.style;
     items = (await Promise.all(config.images.map((src) => toItem(src).catch(() => null)))).filter(Boolean);
   };
   await take(read() || defaults);
@@ -117,7 +127,7 @@ export default async ({ bg, photo, replay, colorsOf }) => {
     paint(item, canvas);
     return (item.cut = encode(canvas));
   };
-  const config = () => ({ color, text, images: items.map(output) });
+  const config = () => ({ color, text, speed, style, images: items.map(output) });
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(config()));
@@ -130,7 +140,29 @@ export default async ({ bg, photo, replay, colorsOf }) => {
   const own = make("input", { type: "color", value: "#bbd085" });
   const ownLabel = make("label", { className: "opening-editor__own" }, own, "Màu khác");
   const colors = make("div", { className: "opening-editor__colors" });
-  const words = make("input", { type: "text", className: "opening-editor__text", maxLength: 40, placeholder: "Để trống là không có chữ", ariaLabel: "Chữ trong intro" });
+  const kinds = make("div", { className: "opening-editor__kinds" });
+  const drawKinds = () =>
+    kinds.replaceChildren(
+      ...Object.entries(STYLES).map(([key, name]) => {
+        const el = make("button", { type: "button", textContent: name, onclick: () => ((style = key), drawKinds(), save()) });
+        el.setAttribute("aria-pressed", key === style);
+        el.classList.toggle("is-chosen", key === style);
+        return el;
+      })
+    );
+  const pace = make("input", { type: "range", min: 0.5, max: 2, step: 0.1, className: "opening-editor__pace", ariaLabel: "Tốc độ" });
+  const paceNote = make("p");
+  const number = (n) => n.toLocaleString("vi", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const drawPace = () => {
+    pace.value = speed;
+    paceNote.textContent = `Nhanh gấp ${number(speed)} lần, intro dài khoảng ${number(lengthOf(items.length, speed))} giây.`;
+  };
+  pace.oninput = () => {
+    speed = speedOf(pace.value);
+    drawPace();
+  };
+  pace.onchange = save;
+  const words = make("input", { type: "text", className: "opening-editor__text", maxLength: 40, placeholder: "Không có chữ", ariaLabel: "Chữ trong intro" });
   words.oninput = () => {
     text = words.value.replace(/["<>&]/g, "");
     save();
@@ -152,11 +184,13 @@ export default async ({ bg, photo, replay, colorsOf }) => {
     make(
       "div",
       { className: "opening-editor__body" },
+      make("h3", { textContent: "Kiểu chuyển động" }),
+      kinds,
+      make("h3", { textContent: "Tốc độ" }),
+      pace,
+      paceNote,
       make("h3", { textContent: "Màu khối" }),
       colors,
-      make("h3", { textContent: "Chữ trên ảnh số 2" }),
-      words,
-      make("p", { textContent: "Gõ dấu / để xuống dòng." }),
       make("h3", { textContent: "Ảnh trong intro" }),
       grid,
       tools,
@@ -164,7 +198,10 @@ export default async ({ bg, photo, replay, colorsOf }) => {
       add,
       file,
       make("h3", { textContent: "Ảnh có sẵn trong bài" }),
-      library
+      library,
+      make("h3", { textContent: "Chữ trên ảnh số 2 (không bắt buộc)" }),
+      words,
+      make("p", { textContent: "Để trống là không có chữ. Gõ dấu / để xuống dòng." })
     ),
     make("footer", {}, view, download, reset)
   );
@@ -203,6 +240,7 @@ export default async ({ bg, photo, replay, colorsOf }) => {
     found = colorsOf([...items.map((item) => item.img), photo]);
     drawColors();
     drawItems();
+    drawPace();
     save();
   };
   const move = (step) => {
@@ -299,7 +337,7 @@ export default async ({ bg, photo, replay, colorsOf }) => {
   view.onclick = async () => {
     if (panel.classList.contains("is-away")) return;
     panel.classList.add("is-away");
-    await replay({ urls: items.map(output), color, text, onColor }).catch((e) => console.warn(e));
+    await replay({ urls: items.map(output), color, text, speed, style, onColor }).catch((e) => console.warn(e));
     panel.classList.remove("is-away");
   };
   download.onclick = () => {
@@ -311,13 +349,16 @@ export default async ({ bg, photo, replay, colorsOf }) => {
     await take(defaults);
     chosen = -1;
     words.value = text;
+    drawKinds();
     changed();
   };
 
   words.value = text;
+  drawKinds();
+  drawPace();
   await photo.decode().catch(() => {});
   found = colorsOf([...items.map((item) => item.img), photo]);
   drawColors();
   drawItems();
-  return { urls: items.map(output), color, text, onColor, onReady: () => panel.classList.remove("is-away") };
+  return { urls: items.map(output), color, text, speed, style, onColor, onReady: () => panel.classList.remove("is-away") };
 };

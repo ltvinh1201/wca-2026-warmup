@@ -6,6 +6,11 @@
  * Pictures: data-opening on .detail-page__bg (detail.html), 720 × 810, the face in the middle.
  * Colour of the blocks, also of every second picture: data-opening-color, "auto" = on every visit another colour found in the
  * pictures, or a fixed one ("#bbd085"). Text on the second picture: data-opening-text, " / " = new line, none = no text.
+ * data-opening-speed: 1 = as designed, 0.5 … 2. data-opening-style, how a picture comes in:
+ *   mosaic  blocks: flat colour → coarse pixels → picture (the reference)
+ *   pixel   the whole picture at once, from a few big pixels to sharp
+ *   bands   horizontal strips, from the left and right in turn, colour first
+ *   slices  vertical strips, from above and below in turn, colour first
  * All of it can be chosen by eye on detail.html?intro=edit (./opening-editor.js).
  */
 
@@ -21,10 +26,16 @@ const TEXT_CARD = 1; // the text stands on the second picture and is put togethe
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const out = (v) => 1 - (1 - clamp(v)) ** 3;
+export const STYLES = ["mosaic", "pixel", "bands", "slices"];
+const FINE = 0.08; // s: "pixel" shows each fineness that long
+const DELAY = 0.1; // s: "bands", "slices": the picture runs that far behind the colour
+export const speedOf = (value) => Math.min(2, Math.max(0.5, parseFloat(value) || 1));
+/** s from the opening black screen to the resting photo */
+export const lengthOf = (count, speed) => LEAD + (count * BEAT + SPREAD + SETTLE) / speed;
+
 // Size of a card, 1 = when it comes in. It only ever gets smaller: with every new card it drops by a sixth at once and
 // then sinks a little further.
-const shrink = (age) => {
-  const step = Math.max(0, Math.floor(age * FPS + 1e-6) / FPS);
+const shrink = (step) => {
   const turns = Math.floor(step / BEAT + 1e-6);
   return 0.8 ** turns * (turns ? mix(1.04, 1, out((step - turns * BEAT) / 0.4)) : mix(1, 0.97, step / BEAT));
 };
@@ -90,7 +101,7 @@ const print = (img, accent, text) => {
     });
   }
   if (text) write(art, text);
-  return { art, pixels: coarse(art, (COLS + 2) * 2, (ROWS + 2) * 2) };
+  return { art, pixels: Object.fromEntries([1, 2, 4, 8].map((n) => [n, coarse(art, (COLS + 2) * n, (ROWS + 2) * n)])) };
 };
 
 // blocks in the order in which they appear: a walk that starts at one edge and always goes on next to what is there
@@ -181,7 +192,7 @@ const anyColor = (images) => {
 
 /**
  * Loads the pictures; resolves with a function that plays the opening (its .color = colour of the blocks), or with null if
- * there is nothing to play. setup = { urls, color, text } of the editor instead of the attributes in the page.
+ * there is nothing to play. setup = { urls, color, text, speed, style } of the editor instead of the attributes in the page.
  */
 export const prepareOpening = async ({ bg, photo }, setup) => {
   const urls = setup?.urls || (bg.dataset.opening || "").split(/\s+/).filter(Boolean);
@@ -202,10 +213,17 @@ export const prepareOpening = async ({ bg, photo }, setup) => {
   const text = lines.length ? { lines, family } : null;
   const wish = setup?.color || bg.dataset.openingColor || "auto";
   const color = (wish === "auto" ? anyColor([...pictures, photo]) : wish) || getComputedStyle(bg).getPropertyValue("--accent").trim() || "#bbd085";
-  return Object.assign(() => play({ bg, photo, pictures, accent: color, text }), { color });
+  const speed = speedOf(setup?.speed ?? bg.dataset.openingSpeed);
+  const asked = setup?.style || bg.dataset.openingStyle;
+  const style = STYLES.includes(asked) ? asked : STYLES[0];
+  return Object.assign(() => play({ bg, photo, pictures, accent: color, text, speed, style }), { color });
 };
 
-const play = ({ bg, photo, pictures, accent, text }) => {
+const play = ({ bg, photo, pictures, accent, text, speed, style }) => {
+  const strips = style === "bands" || style === "slices";
+  // the clock below runs faster or slower, the steps keep their pace for the eye; strips glide, they do not jump
+  const fps = Math.max(8, FPS / speed);
+  const steps = (age) => (strips ? Math.max(0, age) : Math.max(0, Math.floor(age * fps + 1e-6) / fps));
   const cards = pictures.map((img, i) => makeCard(print(img, i % 2 ? accent : "", i === TEXT_CARD && text), i));
   const spreadAt = LEAD + cards.length * BEAT;
   const end = spreadAt + SPREAD + SETTLE;
@@ -254,13 +272,40 @@ const play = ({ bg, photo, pictures, accent, text }) => {
     const g = grid.getContext("2d");
     if (full.width * k < grid.width - 1) g.drawImage(full, full.width - 2, 0, 1, full.height, full.width * k - 1, 0, grid.width - full.width * k + 1, full.height * k);
     if (full.height * k < grid.height - 1) g.drawImage(grid, 0, full.height * k - 2, grid.width, 1, 0, full.height * k - 1, grid.width, grid.height - full.height * k + 1);
-    fullPixels = coarse(grid, cols * 2, rows * 2);
+    fullPixels = Object.fromEntries([1, 2, 4, 8].map((n) => [n, coarse(grid, cols * n, rows * n)]));
+  };
+
+  // what a block shows: "flat", a number of coarse pixels per side, or 0 = the picture itself
+  const look = (own, flat) => {
+    if (style === "pixel") return [1, 2, 4, 8][Math.floor(own / FINE)] || 0;
+    return own < flat ? "flat" : own < flat + 0.125 ? 2 : 0;
+  };
+
+  // strips of an area, colour ahead of the picture; paint(x, y, w, h) draws that part of the picture, all in shares of the area
+  const drawStrips = (age, count, spread, time, area, paint) => {
+    const across = style === "bands";
+    for (let i = 0; i < count; i++) {
+      const own = age - spread(i);
+      const run = (v) => inOut(v / time);
+      const [color, picture] = [run(own), run(own - DELAY)];
+      const part = (share) => {
+        const start = i % 2 ? 1 - share : 0;
+        return across ? [start, i / count, share, 1 / count] : [i / count, start, 1 / count, share];
+      };
+      if (color > 0 && picture < 1) {
+        const [px, py, pw, ph] = part(color);
+        const [x0, y0] = [Math.round(area.x + px * area.w), Math.round(area.y + py * area.h)];
+        c.fillStyle = accent;
+        c.fillRect(x0, y0, Math.round(area.x + (px + pw) * area.w) - x0, Math.round(area.y + (py + ph) * area.h) - y0);
+      }
+      if (picture > 0) paint(...part(picture));
+    }
   };
 
   const drawCard = (card, t, x, y, h) => {
     const age = t - card.start;
     if (age < 0) return;
-    const step = Math.floor(age * FPS) / FPS;
+    const step = steps(age);
     const bw = (h * 0.8) / COLS;
     const bh = h / ROWS;
     const left = x - (bw * COLS) / 2;
@@ -272,30 +317,32 @@ const play = ({ bg, photo, pictures, accent, text }) => {
       const v = ((b.y - ROWS / 2) / zoom + ROWS / 2 + 1) / (ROWS + 2);
       return [source, u * source.width, v * source.height, (b.w / zoom / (COLS + 2)) * source.width, (b.h / zoom / (ROWS + 2)) * source.height];
     };
-    const put = (b) => {
+    const put = (b, now) => {
       const own = step - b.at;
       if (own < 0 || own > (b.until ?? 99) - b.at) return;
       // whole device pixels, otherwise hairlines show between the blocks
       const [x0, y0] = [Math.round(left + b.x * bw), Math.round(top + b.y * bh)];
       const [x1, y1] = [Math.round(left + (b.x + b.w) * bw), Math.round(top + (b.y + b.h) * bh)];
-      const flat = b.flat ? 0.085 : 0;
-      if (b === card.edge || own < flat) {
+      const as = now === "sharp" ? 0 : look(own, b.flat ? 0.085 : 0);
+      if (b === card.edge || as === "flat") {
         c.fillStyle = accent;
         c.fillRect(x0, y0, x1 - x0, y1 - y0);
         return;
       }
-      const rough = own < flat + 0.125;
-      if (rough) {
-        // 2 × 2 colours
-        const { pixels } = card;
+      if (as) {
         c.imageSmoothingEnabled = false;
-        c.drawImage(pixels, (Math.max(-1, b.x) + 1) * 2, (Math.max(-1, b.y) + 1) * 2, 2, 2, x0, y0, x1 - x0, y1 - y0);
+        c.drawImage(card.pixels[as], (Math.max(-1, b.x) + 1) * as, (Math.max(-1, b.y) + 1) * as, as, as, x0, y0, x1 - x0, y1 - y0);
         c.imageSmoothingEnabled = true;
       } else c.drawImage(...from(card.art, b), x0, y0, x1 - x0, y1 - y0);
     };
+    if (strips) {
+      const area = { x: left, y: top, w: bw * COLS, h: bh * ROWS };
+      return drawStrips(age, style === "bands" ? 6 : 5, (i) => i * 0.045, 0.32, area, (px, py, pw, ph) => put({ x: px * COLS, y: py * ROWS, w: pw * COLS, h: ph * ROWS, at: 0 }, "sharp"));
+    }
+    if (style === "pixel") return card.blocks.forEach((b) => put({ ...b, at: b.at * 0.2 }));
     put(card.edge);
-    card.blocks.forEach(put);
-    card.spill.forEach(put);
+    card.blocks.forEach((b) => put(b));
+    card.spill.forEach((b) => put(b));
     // flat block that runs ahead of the walk
     const next = card.blocks[Math.floor((step / BUILD) * card.blocks.length) + 2];
     if (next) {
@@ -307,25 +354,35 @@ const play = ({ bg, photo, pictures, accent, text }) => {
   const drawFull = (t) => {
     const age = t - spreadAt;
     if (age < 0) return;
-    const step = Math.floor(age * FPS) / FPS;
+    const step = steps(age);
     const zoom = mix(1.14, 1, out(age / (SPREAD + SETTLE)));
     const unit = size * ratio;
     const [fx, fy] = [canvas.width * 0.48, canvas.height * 0.35];
+    const sharp = (x0, y0, w, h) => w > 0 && h > 0 && c.drawImage(full, fx + (x0 - fx) / zoom, fy + (y0 - fy) / zoom, w / zoom, h / zoom, x0, y0, w, h);
+    if (strips) {
+      // from the middle outwards
+      const count = Math.max(5, Math.round((style === "bands" ? H : W) / (size * 1.2)));
+      const area = { x: 0, y: 0, w: canvas.width, h: canvas.height };
+      return drawStrips(age, count, (i) => (Math.abs(i + 0.5 - count / 2) / (count / 2)) * 0.4, 0.62, area, (px, py, pw, ph) => {
+        const [x0, y0] = [Math.round(px * area.w), Math.round(py * area.h)];
+        sharp(x0, y0, Math.round((px + pw) * area.w) - x0, Math.round((py + ph) * area.h) - y0);
+      });
+    }
     cells.forEach((b) => {
       const own = step - b.at;
       if (own < 0) return;
       const [x0, y0] = [Math.round(b.x * unit), Math.round(b.y * unit)];
       const w = Math.min(canvas.width, Math.round((b.x + 1) * unit)) - x0;
       const h = Math.min(canvas.height, Math.round((b.y + 1) * unit)) - y0;
-      const flat = b.flat ? 0.125 : 0;
-      if (own < flat) {
+      const as = look(own, b.flat ? 0.125 : 0);
+      if (as === "flat") {
         c.fillStyle = accent;
         c.fillRect(x0, y0, w, h);
-      } else if (own < flat + 0.125) {
+      } else if (as) {
         c.imageSmoothingEnabled = false;
-        c.drawImage(fullPixels, b.x * 2, b.y * 2, 2 * (w / unit), 2 * (h / unit), x0, y0, w, h);
+        c.drawImage(fullPixels[as], b.x * as, b.y * as, as * (w / unit), as * (h / unit), x0, y0, w, h);
         c.imageSmoothingEnabled = true;
-      } else c.drawImage(full, fx + (x0 - fx) / zoom, fy + (y0 - fy) / zoom, w / zoom, h / zoom, x0, y0, w, h);
+      } else sharp(x0, y0, w, h);
     });
   };
 
@@ -342,7 +399,7 @@ const play = ({ bg, photo, pictures, accent, text }) => {
       cards.forEach((card, i) => {
         if (i > current || i < current - 2) return; // two stand, the third lies under the new one until that is complete
         // both keep touching in the middle
-        const scale = shrink(t - card.start);
+        const scale = shrink(steps(t - card.start));
         const x = canvas.width / 2 + card.side * w * scale * 0.498 * pair;
         drawCard(card, t, x, canvas.height / 2, h * scale);
       });
@@ -372,7 +429,9 @@ const play = ({ bg, photo, pictures, accent, text }) => {
       resolve();
     };
     const frame = () => {
-      last = (performance.now() - begin) / 1000 + ahead;
+      // the black screen opens at its own pace, the speed counts from the first card on
+      const real = (performance.now() - begin) / 1000;
+      last = (real < LEAD ? real : LEAD + (real - LEAD) * speed) + ahead;
       if (last >= end) return finish();
       draw(last);
       requestAnimationFrame(frame);
