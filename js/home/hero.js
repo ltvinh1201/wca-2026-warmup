@@ -782,7 +782,7 @@ export const heroVote = () => {
       })
       .filter(({ seen, k }) => seen || (k >= i && k < i + 5 && places[k]))
       .reverse();
-    setTimeout(() => slider.release(), 450);
+    setTimeout(() => slider.release(), 600); // the banner has closed
     await fly(flights);
     ghosts.remove();
     finish();

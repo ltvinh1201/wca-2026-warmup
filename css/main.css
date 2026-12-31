@@ -4847,7 +4847,6 @@ html:not(.is-frame-scroll) .home-layout {
 }
 .hero-vote__stage.is-flying .hero-vote__head {
   border-color: transparent;
-  transition: border-color 0.25s;
 }
 .hero-vote__stage.is-flying .hero-vote__views {
   visibility: hidden;
@@ -4856,6 +4855,9 @@ html:not(.is-frame-scroll) .home-layout {
 .hero-vote__stage.is-back .hero-vote__label,
 .hero-vote__stage.is-back .hero-vote__more {
   animation: hero-in 0.5s 0.4s backwards;
+}
+.hero-vote__stage.is-back .hero-vote__head {
+  animation: hero-line 0.3s 0.65s backwards;
 }
 .hero-vote__stage.is-back .hero-vote__cards {
   pointer-events: none;
@@ -5716,6 +5718,11 @@ html:not(.is-frame-scroll) .home-layout {
     opacity: 0;
   }
 }
+@keyframes hero-line {
+  from {
+    border-color: transparent;
+  }
+}
 @keyframes vote-banner {
   from {
     clip-path: inset(0 0 100%);
@@ -5737,6 +5744,9 @@ html:not(.is-frame-scroll) .home-layout {
 }
 .vote-grid__section {
   padding-bottom: calc(var(--u) * 100);
+}
+.vote-grid__section:last-child {
+  padding-bottom: 0;
 }
 .vote-grid__banner {
   position: relative;

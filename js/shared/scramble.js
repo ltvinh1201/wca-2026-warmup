@@ -66,6 +66,7 @@ const HOVER = {
   ".about-page__choice": ".about-page__choice-label",
   ".hero-vote__all": "span",
   ".hero-vote__more": "span",
+  ".vote-grid__more": "",
   ".nomination-filter__link": "",
   ".nomination-feed__more-btn": "",
   ".site-nominee__vote": "span",

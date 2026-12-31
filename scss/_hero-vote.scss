@@ -207,10 +207,9 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       transition: opacity 0.25s;
     }
 
-    // the grid has the same in the same place
+    // the grid has the same in the same place, but no line under it
     .hero-vote__head {
       border-color: transparent;
-      transition: border-color 0.25s;
     }
 
     .hero-vote__views {
@@ -224,6 +223,11 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     .hero-vote__label,
     .hero-vote__more {
       animation: hero-in 0.5s 0.4s backwards;
+    }
+
+    // the line only once the banner is gone
+    .hero-vote__head {
+      animation: hero-line 0.3s 0.65s backwards;
     }
 
     .hero-vote__cards {
@@ -1261,6 +1265,12 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 }
 
+@keyframes hero-line {
+  from {
+    border-color: transparent;
+  }
+}
+
 @keyframes vote-banner {
   from {
     clip-path: inset(0 0 100%);
@@ -1286,6 +1296,11 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   &__section {
     padding-bottom: calc(var(--u) * 100);
+
+    // ends on the same line as the ranking next to it
+    &:last-child {
+      padding-bottom: 0;
+    }
   }
 
   &__banner {
