@@ -36,7 +36,7 @@ const shrink = (step) => {
 const inOut = (v) => ((v = clamp(v)), v < 0.5 ? 4 * v ** 3 : 1 - (2 - 2 * v) ** 3 / 2);
 const mix = (a, b, t) => a + (b - a) * t;
 
-// same "random" pattern on every visit
+// a row of "random" numbers that can be repeated
 const random = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -93,13 +93,35 @@ const print = (img, inks) => {
   return { art, pixels: Object.fromEntries([1, 2, 4, 8].map((n) => [n, coarse(art, (COLS + 2) * n, (ROWS + 2) * n)])) };
 };
 
-// blocks in the order in which they appear: a walk that starts at one edge and always goes on next to what is there
+// An area of w × h blocks cut into wide, tall and square pieces at random. They end on half blocks, so that the coarse pixels
+// inside them stay whole. size = usual surface, long = longest side.
+const cutUp = (rnd, w, h, size, long) => {
+  const done = [];
+  const split = (b) => {
+    const surface = b.w * b.h;
+    if (Math.max(b.w, b.h) <= long && surface <= size * mix(0.4, 1.9, rnd())) return done.push(b);
+    // mostly across the longer side; the other way makes the long narrow ones
+    const upright = rnd() < 0.7 ? b.w >= b.h : b.w < b.h;
+    for (const [at, len, other] of upright ? [["x", "w", "h"], ["y", "h", "w"]] : [["y", "h", "w"], ["x", "w", "h"]]) {
+      const least = b[other] < 1 ? 1 : 0.5; // nothing smaller than half a block
+      if (b[len] < least * 2) continue;
+      const first = Math.min(b[len] - least, Math.max(least, Math.round(b[len] * mix(0.2, 0.8, rnd()) * 2) / 2));
+      split({ ...b, [len]: first });
+      return split({ ...b, [at]: b[at] + first, [len]: b[len] - first });
+    }
+    done.push(b);
+  };
+  split({ x: 0, y: 0, w, h });
+  return done;
+};
+
+// blocks in the order in which they appear: a walk that starts somewhere and always goes on next to what is there
 const walk = (rnd) => {
-  const left = [];
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) left.push({ x, y });
+  const left = cutUp(rnd, COLS, ROWS, 1.3, 2.5);
+  const touch = (a, b) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
   const done = left.splice(Math.floor(rnd() * left.length), 1);
   while (left.length) {
-    const near = left.filter((a) => done.some((b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1));
+    const near = left.filter((a) => done.some((b) => touch(a, b)));
     const next = near[Math.floor(rnd() * near.length)];
     left.splice(left.indexOf(next), 1);
     done.push(next);
@@ -107,20 +129,22 @@ const walk = (rnd) => {
   return done;
 };
 
-const makeCard = (picture, index) => {
-  const rnd = random(index * 97 + 11);
-  const blocks = walk(rnd).map((b, i, all) => ({ ...b, w: 1, h: 1, at: (i / all.length) * BUILD, flat: rnd() < 0.4 }));
-  // blocks that stick out for a moment, some of them only as a narrow strip
+const makeCard = (picture, index, seed) => {
+  const rnd = random(seed + index * 97);
+  const blocks = walk(rnd).map((b, i, all) => ({ ...b, tile: Math.floor(rnd() * 6), at: (i / all.length) * BUILD, flat: rnd() < 0.4 }));
+  // blocks that stick out for a moment, wide, tall or only a narrow strip
+  const some = (from, to) => Math.round(mix(from, to, rnd()) * 2) / 2;
   const spill = [0, 1, 2, 3].map((side) => {
-    const thin = rnd() < 0.5 ? 0.34 : 1;
-    const x = Math.floor(rnd() * COLS);
-    const y = Math.floor(rnd() * ROWS);
-    const place = [{ x, y: -thin, w: 1, h: thin }, { x: COLS, y, w: thin, h: 1 }, { x, y: ROWS, w: 1, h: thin }, { x: -thin, y, w: thin, h: 1 }][side];
+    const thin = rnd() < 0.4 ? 0.34 : some(0.5, 1);
+    const long = some(0.5, 2.5);
+    const x = some(0, COLS - long);
+    const y = some(0, ROWS - long);
+    const place = [{ x, y: -thin, w: long, h: thin }, { x: COLS, y, w: thin, h: long }, { x, y: ROWS, w: long, h: thin }, { x: -thin, y, w: thin, h: long }][side];
     const at = BUILD * mix(0.25, 0.9, rnd());
-    return { ...place, at, until: at + mix(0.16, 0.4, rnd()), flat: rnd() < 0.5 };
+    return { ...place, tile: side, at, until: at + mix(0.16, 0.4, rnd()), flat: rnd() < 0.5 };
   });
   // strip of flat colour that stays at the outer edge
-  const edge = { x: index % 2 ? COLS : -0.3, y: 1 + Math.floor(rnd() * 2), w: 0.3, h: 1, at: BUILD * 0.8 };
+  const edge = { x: index % 2 ? COLS : -0.3, y: some(0.5, 2), w: 0.3, h: some(0.5, 2), tile: 4, at: BUILD * 0.8 };
   return { ...picture, index, blocks, spill, edge, start: LEAD + index * BEAT, side: index % 2 ? 1 : -1 };
 };
 
@@ -278,11 +302,12 @@ export const prepareOpening = async ({ bg, photo }, setup) => {
 };
 
 const play = ({ bg, photo, pictures, accent, speed, tones }) => {
+  const seed = Math.floor(Math.random() * 1e9); // other blocks every time
   const tiles = tones && tilesOf(tones);
   // the clock below runs faster or slower, the steps keep their pace for the eye
   const fps = Math.max(8, FPS / speed);
   const steps = (age) => Math.max(0, Math.floor(age * fps + 1e-6) / fps);
-  const cards = pictures.map((img, i) => makeCard(print(img, i % 2 ? (tones ? brightest(tones[i]) : [accent]) : null), i));
+  const cards = pictures.map((img, i) => makeCard(print(img, i % 2 ? (tones ? brightest(tones[i]) : [accent]) : null), i, seed));
   const spreadAt = LEAD + cards.length * BEAT;
   const end = spreadAt + SPREAD + SETTLE;
 
@@ -312,16 +337,11 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
     size = Math.max(W, H) / 12;
     const cols = Math.ceil(W / size);
     const rows = Math.ceil(H / size);
-    const rnd = random(5);
-    const noise = Array.from({ length: (cols + 2) * (rows + 2) }, rnd);
-    cells = [];
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const far = Math.max(Math.abs((x + 0.5) / cols - 0.5), Math.abs((y + 0.5) / rows - 0.5)) * 2;
-        const lump = noise[(y >> 1) * cols + (x >> 1)]; // neighbours come together
-        cells.push({ x, y, at: SPREAD * 0.86 * clamp(far * 0.72 + lump * 0.28), flat: tiles ? (lump * 7) % 1 < 0.6 : rnd() < 0.45, lump });
-      }
-    }
+    const rnd = random(seed); // the same blocks again when the window changes
+    cells = cutUp(rnd, cols, rows, 2.4, 5).map((b) => {
+      const far = Math.max(Math.abs((b.x + b.w / 2) / cols - 0.5), Math.abs((b.y + b.h / 2) / rows - 0.5)) * 2;
+      return { ...b, at: SPREAD * 0.86 * clamp(far * 0.72 + rnd() * 0.28), flat: rnd() < (tiles ? 0.6 : 0.45), tile: Math.floor(rnd() * 6) };
+    });
     // whole pixels per block, so that the grid of colours fits the grid of blocks
     const grid = sheet(cols * 32, rows * 32);
     const k = 32 / (size * ratio);
@@ -336,16 +356,14 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
   // what a block shows: "flat", a number of coarse pixels per side, or 0 = the picture itself
   const look = (own, flat) => (own < flat ? "flat" : own < flat + 0.125 ? 2 : 0);
 
-  // block of plain colour or a gradient; part = [column, row] of a gradient that spreads over 2 × 2 blocks
-  const plain = (set, tile, x, y, w, h, part) => {
+  // block of plain colour or a gradient
+  const plain = (set, tile, x, y, w, h) => {
     if (w <= 0 || h <= 0) return;
     if (!tiles) {
       c.fillStyle = accent;
       return c.fillRect(x, y, w, h);
     }
-    const from = tiles[set][tile % 6];
-    if (part) c.drawImage(from, part[0] * 48, part[1] * 32, 48, 32, x, y, w, h);
-    else c.drawImage(from, x, y, w, h);
+    c.drawImage(tiles[set][tile], x, y, w, h);
   };
   // gradients stay a little longer, otherwise the eye only sees a flash
   const HOLD = tiles ? 2 : 1;
@@ -373,12 +391,12 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
       const [x1, y1] = [Math.round(left + (b.x + b.w) * bw), Math.round(top + (b.y + b.h) * bh)];
       const as = look(own, b.flat ? 0.085 * HOLD : 0);
       if (b === card.edge || as === "flat") {
-        plain(card.index, Math.abs(Math.round(b.x * 5 + b.y * 3)), x0, y0, x1 - x0, y1 - y0);
+        plain(card.index, b.tile, x0, y0, x1 - x0, y1 - y0);
         return;
       }
       if (as) {
         c.imageSmoothingEnabled = false;
-        c.drawImage(card.pixels[as], (Math.max(-1, b.x) + 1) * as, (Math.max(-1, b.y) + 1) * as, as, as, x0, y0, x1 - x0, y1 - y0);
+        c.drawImage(card.pixels[as], (Math.max(-1, b.x) + 1) * as, (Math.max(-1, b.y) + 1) * as, b.w * as, b.h * as, x0, y0, x1 - x0, y1 - y0);
         c.imageSmoothingEnabled = true;
       } else c.drawImage(...from(card.art, b), x0, y0, x1 - x0, y1 - y0);
     };
@@ -388,7 +406,7 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
     // flat block that runs ahead of the walk
     const next = card.blocks[Math.floor((step / BUILD) * card.blocks.length) + 2];
     if (next) {
-      plain(card.index, next.x + next.y, Math.round(left + (next.x - (card.side < 0 ? 0.6 : 0)) * bw), Math.round(top + next.y * bh), Math.round(bw * 1.6), Math.round(bh));
+      plain(card.index, next.tile, Math.round(left + (next.x - (card.side < 0 ? 0.6 : 0)) * bw), Math.round(top + next.y * bh), Math.round(bw * (next.w + 0.6)), Math.round(bh * next.h));
     }
   };
 
@@ -404,11 +422,11 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
       const own = step - b.at;
       if (own < 0) return;
       const [x0, y0] = [Math.round(b.x * unit), Math.round(b.y * unit)];
-      const w = Math.min(canvas.width, Math.round((b.x + 1) * unit)) - x0;
-      const h = Math.min(canvas.height, Math.round((b.y + 1) * unit)) - y0;
+      const w = Math.min(canvas.width, Math.round((b.x + b.w) * unit)) - x0;
+      const h = Math.min(canvas.height, Math.round((b.y + b.h) * unit)) - y0;
       const as = look(own, b.flat ? 0.125 * HOLD : 0);
       if (as === "flat") {
-        plain(cards.length, Math.floor(b.lump * 60), x0, y0, w, h, [b.x & 1, b.y & 1]);
+        plain(cards.length, b.tile, x0, y0, w, h);
       } else if (as) {
         c.imageSmoothingEnabled = false;
         c.drawImage(fullPixels[as], b.x * as, b.y * as, as * (w / unit), as * (h / unit), x0, y0, w, h);
