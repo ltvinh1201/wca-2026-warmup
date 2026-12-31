@@ -7,7 +7,7 @@ import { loader } from "../shared/intro-state.js";
 import { lockScroll } from "../shared/opening.js";
 import { reveal } from "../shared/reveal.js";
 import { onPageScroll } from "../shared/util.js";
-import { colorsOf, lengthOf, prepareOpening, speedOf, unevenOf } from "./opening.js";
+import { colorsOf, lengthOf, prepareOpening, speedOf, tilesOf, tonesOf } from "./opening.js";
 
 // ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
 // Opening: a black screen opens from the line of the preloader, the mosaic plays and turns into the photo (./opening.js),
@@ -557,7 +557,8 @@ export const detailPage = () => {
   const startEditor = async () => {
     if (!window.WCA_OPENING_EDITOR && !/[?&]intro=edit\b/.test(location.search)) return null;
     const start = window.WCA_OPENING_EDITOR || (await import(new URL(`js/detail/opening-editor.js?v=${window.WCA_VERSION}`, document.baseURI).href)).default;
-    return start({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf, unevenOf });
+    const pictures = [...new Set([...document.querySelectorAll(".detail-article img")].map((img) => img.currentSrc || img.src))].filter((src) => src && !/\.svg(\?|$)|^data:image\/svg/.test(src));
+    return start({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf, tilesOf, tonesOf, pictures });
   };
 
   photo.decode().catch(() => {}).then(() => loader.step("data"));

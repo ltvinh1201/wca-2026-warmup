@@ -1,12 +1,10 @@
 /**
- * opening-editor.js — Panel to choose the pictures and the colour of the mosaic opening: detail.html?intro=edit.
- * Loaded by js/detail/detail.js only with that address. Nothing is sent anywhere: the choice stays in this browser until it is
+ * opening-editor.js — Panel to choose the pictures and the colour of the mosaic opening: detail.html?intro=edit (saves a
+ * configuration) and intro/edit.html (saves the finished intro as a zip, see js/intro/edit.js). Never loaded for visitors. Nothing is sent anywhere: the choice stays in this browser until it is
  * saved as a file ("Tải cấu hình"), which scripts/apply-opening.js puts into the page.
  */
 
 const [W, H] = [720, 810];
-const KEY = "wca-opening-2";
-const OLD_KEY = "wca-opening"; // first version: saved a text that nobody had asked for
 const MIN = 2;
 const MAX = 10;
 
@@ -29,6 +27,9 @@ const CSS = `
 .opening-editor__colors { display: flex; flex-wrap: wrap; gap: 8px; }
 .opening-editor__colors button, .opening-editor__colors label { height: 40px; }
 .opening-editor__auto { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.opening-editor__blend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; height: auto !important; text-align: left; }
+.opening-editor__blend span { grid-column: 1 / -1; }
+.opening-editor__blend canvas { display: block; width: 100%; height: auto; }
 .opening-editor__auto i { width: 20px; height: 20px; background: #ccc; }
 .opening-editor__swatch { width: 40px; padding: 0 !important; background: var(--c) !important; }
 .opening-editor__own { display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #eee; cursor: pointer; }
@@ -47,9 +48,7 @@ const CSS = `
 .opening-editor__final { display: block; width: 100%; height: auto; margin-top: 8px; cursor: crosshair; }
 .opening-editor__final.is-fixed { cursor: default; }
 .opening-editor__grid--final { margin-top: 8px; }
-.opening-editor__kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .opening-editor__pace { display: block; width: 100%; height: 24px; margin: 0; accent-color: #191919; }
-.opening-editor__text { width: 100%; height: 40px; padding: 0 12px; border: 1px solid #aaa; border-radius: 0; background: #fff; color: inherit; font: inherit; font-size: 16px; }
 .opening-editor__add { width: 100%; margin-top: 12px; }
 .opening-editor footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px; border-top: 1px solid #e4e4e4; }
 .opening-editor .is-main { background: #191919; color: #fff; }
@@ -58,9 +57,6 @@ const CSS = `
 @media (max-width: 767px) {
   .opening-editor { inset: auto 0 0; width: auto; max-height: 72vh; max-height: 72dvh; }
 }`;
-
-const STYLES = { mosaic: "Ghép khối", pixel: "Vỡ pixel", bands: "Dải ngang", slices: "Lát dọc", weave: "Ngang và dọc" };
-const STRIPS = ["bands", "slices", "weave"];
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -93,12 +89,11 @@ const encode = (canvas) => {
   return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85); // Safari cannot write webp
 };
 
-export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf, unevenOf }) => {
-  const defaults = { color: bg.dataset.openingColor || "auto", text: bg.dataset.openingText || "", speed: speedOf(bg.dataset.openingSpeed), uneven: unevenOf(bg.dataset.openingUneven), style: bg.dataset.openingStyle || "mosaic", images: (bg.dataset.opening || "").split(/\s+/).filter(Boolean) };
+export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf, tilesOf, tonesOf, key = "wca-opening-2", earlier, pictures, pack }) => {
+  const defaults = { color: bg.dataset.openingColor || "auto", speed: speedOf(bg.dataset.openingSpeed), images: (bg.dataset.opening || "").split(/\s+/).filter(Boolean) };
   const read = () => {
     try {
-      const old = JSON.parse(localStorage.getItem(OLD_KEY));
-      const saved = JSON.parse(localStorage.getItem(KEY)) || (old && { ...old, text: "" });
+      const saved = JSON.parse(localStorage.getItem(key)) || earlier?.();
       return saved?.images?.length >= MIN ? saved : null;
     } catch {
       return null;
@@ -106,22 +101,16 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
   };
 
   let color;
-  let text;
   let speed;
-  let uneven; // thickness of the strips, 0 = all the same
   let final; // photo at the end = first photo of the page: null = the one in the page, or { desk, mob, w, h, x, y }, x/y = place of the face
-  let style;
   let items;
   let chosen = -1;
   let found = [];
   const toItem = async (src) => ({ img: await load(src), src, x: 0.5, y: 0.5, zoom: 1 });
   const take = async (config) => {
     color = config.color;
-    text = config.text ?? defaults.text;
     speed = speedOf(config.speed ?? defaults.speed);
-    uneven = unevenOf(config.uneven ?? defaults.uneven);
     final = config.final || null;
-    style = STYLES[config.style] ? config.style : defaults.style;
     items = (await Promise.all(config.images.map((src) => toItem(src).catch(() => null)))).filter(Boolean);
   };
   await take(read() || defaults);
@@ -135,44 +124,20 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     paint(item, canvas);
     return (item.cut = encode(canvas));
   };
-  const config = () => ({ color, text, speed, style, uneven, final, images: items.map(output) });
+  const config = () => ({ color, speed, final, images: items.map(output) });
   const save = () => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(config()));
+      localStorage.setItem(key, JSON.stringify(config()));
     } catch {} // full or not allowed: the choice then only lasts until the page is closed
   };
 
   // ── panel ──
   document.head.append(make("style", { textContent: CSS }));
-  const auto = make("button", { type: "button", className: "opening-editor__auto" }, make("i"), "Ngẫu nhiên, lấy từ ảnh");
+  const auto = make("button", { type: "button", className: "opening-editor__auto" }, make("i"), "Một màu, lấy ngẫu nhiên từ ảnh");
+  const blend = make("button", { type: "button", className: "opening-editor__auto opening-editor__blend", onclick: () => setColor("gradient") });
   const own = make("input", { type: "color", value: "#bbd085" });
   const ownLabel = make("label", { className: "opening-editor__own" }, own, "Màu khác");
   const colors = make("div", { className: "opening-editor__colors" });
-  const kinds = make("div", { className: "opening-editor__kinds" });
-  const unevenBar = make("input", { type: "range", min: 0, max: 1, step: 0.05, className: "opening-editor__pace", ariaLabel: "Độ chênh kích thước dải" });
-  const unevenNote = make("p");
-  const unevenBox = make("div", {}, make("h3", { textContent: "Độ chênh kích thước dải" }), unevenBar, unevenNote);
-  const drawUneven = () => {
-    unevenBar.value = uneven;
-    unevenNote.textContent = uneven ? `Dải to nhỏ khác nhau ${Math.round(uneven * 100)}%. Kéo về 0 là đều nhau.` : "Các dải đều nhau. Kéo sang phải để to nhỏ khác nhau.";
-  };
-  unevenBar.oninput = () => {
-    uneven = unevenOf(unevenBar.value);
-    drawUneven();
-  };
-  unevenBar.onchange = save;
-  const drawKinds = () => {
-    unevenBox.hidden = !STRIPS.includes(style);
-    drawUneven();
-    kinds.replaceChildren(
-      ...Object.entries(STYLES).map(([key, name]) => {
-        const el = make("button", { type: "button", textContent: name, onclick: () => ((style = key), drawKinds(), save()) });
-        el.setAttribute("aria-pressed", key === style);
-        el.classList.toggle("is-chosen", key === style);
-        return el;
-      })
-    );
-  };
   const pace = make("input", { type: "range", min: 0.5, max: 2, step: 0.1, className: "opening-editor__pace", ariaLabel: "Tốc độ" });
   const paceNote = make("p");
   const number = (n) => n.toLocaleString("vi", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -185,11 +150,6 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     drawPace();
   };
   pace.onchange = save;
-  const words = make("input", { type: "text", className: "opening-editor__text", maxLength: 40, placeholder: "Không có chữ", ariaLabel: "Chữ trong intro" });
-  words.oninput = () => {
-    text = words.value.replace(/["<>&]/g, "");
-    save();
-  };
   const grid = make("div", { className: "opening-editor__grid" });
   const tools = make("div", { className: "opening-editor__tools", hidden: true });
   const file = make("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
@@ -214,7 +174,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
   const finalNote = make("p", { role: "status" });
   const finalFile = make("input", { type: "file", accept: "image/*", hidden: true });
   const finalAdd = make("button", { type: "button", className: "opening-editor__add", textContent: "Chọn ảnh cuối từ máy", onclick: () => finalFile.click() });
-  const finalBack = make("button", { type: "button", className: "opening-editor__add", textContent: "Dùng lại ảnh gốc của trang" });
+  const finalBack = make("button", { type: "button", className: "opening-editor__add", textContent: "Dùng lại ảnh gốc" });
   const finalGrid = make("div", { className: "opening-editor__grid opening-editor__grid--final" });
   let finalImg = null;
   const drawFinal = () => {
@@ -226,7 +186,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     c.drawImage(img, 0, 0, finalView.width, finalView.height);
     finalBack.hidden = !final;
     finalView.classList.toggle("is-fixed", !final);
-    if (!final) return void (finalNote.textContent = "Đang dùng ảnh gốc của trang.");
+    if (!final) return void (finalNote.textContent = "Đang dùng ảnh gốc.");
     const [x, y] = [final.x * finalView.width, final.y * finalView.height];
     [["#000", 10], ["#fff", 5]].forEach(([line, width]) => {
       c.strokeStyle = line;
@@ -280,7 +240,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
   const note = make("p", { role: "status" });
   const fold = make("button", { type: "button", textContent: "Thu gọn" });
   const view = make("button", { type: "button", className: "is-main", textContent: "Xem intro" });
-  const download = make("button", { type: "button", textContent: "Tải cấu hình" });
+  const download = make("button", { type: "button", textContent: pack ? "Tải file zip" : "Tải cấu hình" });
   const reset = make("button", { type: "button", className: "is-reset", textContent: "Về mặc định" });
   const panel = make(
     "aside",
@@ -289,9 +249,6 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     make(
       "div",
       { className: "opening-editor__body" },
-      make("h3", { textContent: "Kiểu chuyển động" }),
-      kinds,
-      unevenBox,
       make("h3", { textContent: "Tốc độ" }),
       pace,
       paceNote,
@@ -303,20 +260,15 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
       note,
       add,
       file,
-      make("h3", { textContent: "Ảnh có sẵn trong bài" }),
-      library,
+      ...(pictures.length ? [make("h3", { textContent: "Ảnh có sẵn trong bài" }), library] : []),
       make("h3", { textContent: "Ảnh cuối cùng" }),
-      make("p", { textContent: "Intro kết thúc bằng ảnh này. Nó cũng là ảnh đầu trang." }),
+      make("p", { textContent: `Intro kết thúc bằng ảnh này.${pack ? "" : " Nó cũng là ảnh đầu trang."}` }),
       finalView,
       finalNote,
       finalAdd,
       finalFile,
       finalBack,
-      make("p", { textContent: "Hoặc lấy một ảnh có sẵn trong bài:" }),
-      finalGrid,
-      make("h3", { textContent: "Chữ trên ảnh số 2 (không bắt buộc)" }),
-      words,
-      make("p", { textContent: "Để trống là không có chữ. Gõ dấu / để xuống dòng." })
+      ...(pictures.length ? [make("p", { textContent: "Hoặc lấy một ảnh có sẵn trong bài:" }), finalGrid] : [])
     ),
     make("footer", {}, view, download, reset)
   );
@@ -333,10 +285,13 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
       el.classList.toggle("is-chosen", c === color);
       return el;
     });
+    const tiles = tilesOf(tonesOf([...items.map((item) => item.img), photo]));
+    blend.replaceChildren(make("span", { textContent: "Gradient, lấy từ từng ảnh" }), ...tiles.flatMap((set) => set.slice(0, 2)).filter((_, i) => i % 3 !== 2).slice(0, 8));
+    blend.classList.toggle("is-chosen", color === "gradient");
     auto.classList.toggle("is-chosen", color === "auto");
-    ownLabel.classList.toggle("is-chosen", color !== "auto" && !found.includes(color));
-    if (color !== "auto") own.value = color;
-    colors.replaceChildren(auto, ...swatches, ownLabel);
+    ownLabel.classList.toggle("is-chosen", !["auto", "gradient"].includes(color) && !found.includes(color));
+    if (color[0] === "#") own.value = color;
+    colors.replaceChildren(blend, auto, ...swatches, ownLabel);
   };
   const setColor = (value) => {
     color = value;
@@ -441,12 +396,11 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     file.value = "";
   };
 
-  const pictures = new Set([...document.querySelectorAll(".detail-article img")].map((img) => img.currentSrc || img.src).filter((src) => src && !/\.svg(\?|$)|^data:image\/svg/.test(src)));
   finalGrid.append(
-    ...[...pictures].map((src, i) => make("button", { type: "button", className: "opening-editor__item", ariaLabel: `Dùng ảnh trong bài ${i + 1} làm ảnh cuối`, onclick: () => setFinal(src, `ảnh ${i + 1}`) }, make("img", { src, alt: "" })))
+    ...pictures.map((src, i) => make("button", { type: "button", className: "opening-editor__item", ariaLabel: `Dùng ảnh trong bài ${i + 1} làm ảnh cuối`, onclick: () => setFinal(src, `ảnh ${i + 1}`) }, make("img", { src, alt: "" })))
   );
   library.append(
-    ...[...pictures].map((src, i) => make("button", { type: "button", className: "opening-editor__item", ariaLabel: `Thêm ảnh trong bài ${i + 1}`, onclick: () => append([{ src, name: `ảnh ${i + 1}` }]) }, make("img", { src, alt: "" })))
+    ...pictures.map((src, i) => make("button", { type: "button", className: "opening-editor__item", ariaLabel: `Thêm ảnh trong bài ${i + 1}`, onclick: () => append([{ src, name: `ảnh ${i + 1}` }]) }, make("img", { src, alt: "" })))
   );
 
   fold.onclick = () => (fold.textContent = panel.classList.toggle("is-small") ? "Mở ra" : "Thu gọn");
@@ -455,13 +409,25 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
   view.onclick = async () => {
     if (panel.classList.contains("is-away")) return;
     panel.classList.add("is-away");
-    await replay({ urls: items.map(output), color, text, speed, style, uneven, onColor }).catch((e) => console.warn(e));
+    await replay({ urls: items.map(output), color, speed, onColor }).catch((e) => console.warn(e));
     panel.classList.remove("is-away");
   };
-  download.onclick = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(config())], { type: "application/json" }));
-    make("a", { href: url, download: "intro-config.json" }).click();
+  const give = (blob, name) => {
+    const url = URL.createObjectURL(blob);
+    make("a", { href: url, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+  download.onclick = async () => {
+    if (!pack) return give(new Blob([JSON.stringify(config())], { type: "application/json" }), "intro-config.json");
+    download.disabled = true;
+    try {
+      give(await pack({ ...config(), final: final || { desk: page.desk, mob: page.mob }, colors: found, tones: tonesOf([...items.map((item) => item.img), photo]) }), "intro.zip");
+    } catch (e) {
+      console.warn(e);
+      note.textContent = "Chưa tạo được file zip. Kiểm tra mạng rồi bấm lại.";
+      note.scrollIntoView({ block: "center" });
+    }
+    download.disabled = false;
   };
   reset.onclick = async () => {
     await take(defaults);
@@ -469,18 +435,14 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     await applyFinal();
     drawFinal();
     chosen = -1;
-    words.value = text;
-    drawKinds();
     changed();
   };
 
-  words.value = text;
-  drawKinds();
   drawPace();
   await photo.decode().catch(() => {});
   found = colorsOf([...items.map((item) => item.img), photo]);
   drawColors();
   drawItems();
   drawFinal();
-  return { urls: items.map(output), color, text, speed, style, uneven, onColor, onReady: () => panel.classList.remove("is-away") };
+  return { urls: items.map(output), color, speed, onColor, onReady: () => panel.classList.remove("is-away") };
 };

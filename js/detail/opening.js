@@ -5,14 +5,11 @@
  *
  * Pictures: data-opening on .detail-page__bg (detail.html), 720 × 810, the face in the middle.
  * Colour of the blocks, also of every second picture: data-opening-color, "auto" = on every visit another colour found in the
- * pictures, or a fixed one ("#bbd085"). Text on the second picture: data-opening-text, " / " = new line, none = no text.
- * data-opening-speed: 1 = as designed, 0.5 … 2. data-opening-style, how a picture comes in:
- *   mosaic  blocks: flat colour → coarse pixels → picture (the reference)
- *   pixel   the whole picture at once, from a few big pixels to sharp
- *   bands   horizontal strips, from the left and right in turn, colour first
- *   slices  vertical strips, from above and below in turn, colour first
- *   weave   both: areas with horizontal and areas with vertical strips next to each other
- * data-opening-uneven: how much the strips of the last three differ in thickness, 0 = all the same … 1.
+ * pictures, or a fixed one ("#bbd085"). data-opening-colors = list to pick from, for pictures of another server or a page opened
+ * from disk: there the browser does not let a script look at their colours. data-opening-speed: 1 = as designed, 0.5 … 2.
+ * data-opening-color="gradient": instead of one colour every block is a soft gradient made of the colours of the picture that it
+ * turns into. data-opening-gradients = those colours, for the same case as data-opening-colors: one group per picture and one
+ * for the photo, "#…,#…,#… #…,#…".
  * All of it can be chosen by eye on detail.html?intro=edit (./opening-editor.js).
  */
 
@@ -24,15 +21,9 @@ const SETTLE = 0.45; // s: the photo comes to rest afterwards
 const FPS = 12; // blocks and zoom of the cards jump in steps, like in a film
 const COLS = 3; // blocks of a card; the picture reaches one block further on every side
 const ROWS = 4;
-const TEXT_CARD = 1; // the text stands on the second picture and is put together out of the same blocks
-
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const out = (v) => 1 - (1 - clamp(v)) ** 3;
-export const STYLES = ["mosaic", "pixel", "bands", "slices", "weave"];
-const FINE = 0.08; // s: "pixel" shows each fineness that long
-const DELAY = 0.1; // s: strips: the picture runs that far behind the colour
 export const speedOf = (value) => Math.min(2, Math.max(0.5, parseFloat(value) || 1));
-export const unevenOf = (value) => clamp(Number.isNaN(parseFloat(value)) ? 0.7 : parseFloat(value));
 /** s from the opening black screen to the resting photo */
 export const lengthOf = (count, speed) => LEAD + (count * BEAT + SPREAD + SETTLE) / speed;
 
@@ -74,36 +65,31 @@ const fitted = (img) => {
   return small;
 };
 
-// text over the lower part of a card, as wide as the card allows
-const write = (art, { lines, family }) => {
-  const c = art.getContext("2d");
-  const card = { w: (art.width * COLS) / (COLS + 2), h: (art.height * ROWS) / (ROWS + 2) };
-  c.font = `100px ${family}`;
-  const widest = Math.max(...lines.map((line) => c.measureText(line).width));
-  const size = Math.min((card.w * 0.86 * 100) / widest, (card.h * 0.4) / lines.length);
-  c.font = `${size}px ${family}`;
-  c.globalCompositeOperation = "source-over"; // the picture below may have been tinted
-  c.fillStyle = "#f1ece0";
-  c.textAlign = "center";
-  c.textBaseline = "alphabetic";
-  const bottom = (art.height + card.h) / 2 - card.h * 0.1;
-  lines.forEach((line, i) => c.fillText(line, art.width / 2, bottom - (lines.length - 1 - i) * size * 1.08));
+// the strongest of these colours and the one that differs most from it, bright enough to print a picture with
+const brightest = (group) => {
+  const all = group.map((hex) => {
+    const [h, s, l] = toHsl(...toRgb(hex));
+    return toRgb(toHex(h, s, Math.min(0.82, Math.max(0.62, l))));
+  });
+  const first = all.reduce((a, b) => (chroma(b) > chroma(a) ? b : a));
+  const second = all.reduce((a, b) => (distance(b, first) > distance(a, first) ? b : a));
+  return [first, second].map((c) => `rgb(${c.join(" ")})`);
 };
 
-// picture of a card, every second one in black + accent
-const print = (img, accent, text) => {
-  const scale = text ? 2 : 1; // letters need more pixels than the picture has
-  const art = sheet(img.naturalWidth * scale, img.naturalHeight * scale);
+// picture of a card, every second one in black + accent, or black + gradient
+const print = (img, inks) => {
+  const art = sheet(img.naturalWidth, img.naturalHeight);
   const c = art.getContext("2d");
   c.drawImage(img, 0, 0, art.width, art.height);
-  if (accent) {
-    [["saturation", "#808080"], ["overlay", "rgba(128, 128, 128, 0.35)"], ["multiply", accent]].forEach(([mode, color]) => {
+  if (inks) {
+    const ink = c.createLinearGradient(0, 0, 0, art.height);
+    inks.forEach((color, i) => ink.addColorStop(inks.length > 1 ? 0.2 + 0.6 * i : 0, color));
+    [["saturation", "#808080"], ["overlay", "rgba(128, 128, 128, 0.35)"], ["multiply", ink]].forEach(([mode, color]) => {
       c.globalCompositeOperation = mode;
       c.fillStyle = color;
       c.fillRect(0, 0, art.width, art.height);
     });
   }
-  if (text) write(art, text);
   return { art, pixels: Object.fromEntries([1, 2, 4, 8].map((n) => [n, coarse(art, (COLS + 2) * n, (ROWS + 2) * n)])) };
 };
 
@@ -121,41 +107,7 @@ const walk = (rnd) => {
   return done;
 };
 
-// 0 … 1 cut into pieces: uneven = 1 gives thin and thick ones in one row, about 1 : 8
-const cuts = (rnd, count, uneven) => {
-  const sizes = Array.from({ length: count }, (_, i) => (i + rnd() * 0.6) / Math.max(1, count - 0.4));
-  for (let i = count - 1; i > 0; i--) {
-    const k = Math.floor(rnd() * (i + 1));
-    [sizes[i], sizes[k]] = [sizes[k], sizes[i]];
-  }
-  const weights = sizes.map((v) => Math.exp(v * 2.1 * uneven));
-  const sum = weights.reduce((a, b) => a + b);
-  let at = 0;
-  return [0, ...weights.map((w, i) => (i === count - 1 ? 1 : (at += w / sum)))];
-};
-
-// The strips that fill an area of w × h, about "thick" wide each; places in shares of the area.
-// weave: the area is first cut into a few parts, neighbours get the other direction.
-const layout = (rnd, { style, w, h, thick, parts, uneven }) => {
-  const areas = [{ x0: 0, y0: 0, x1: 1, y1: 1, across: style === "weave" ? rnd() < 0.5 : style === "bands" }];
-  while (style === "weave" && areas.length < parts) {
-    const surface = (a) => (a.x1 - a.x0) * (a.y1 - a.y0);
-    const a = areas.splice(areas.indexOf(areas.reduce((x, y) => (surface(y) > surface(x) ? y : x))), 1)[0];
-    const share = 0.5 + (rnd() < 0.5 ? -1 : 1) * mix(0, 0.08 + rnd() * 0.12, uneven);
-    const wide = (a.x1 - a.x0) * w > (a.y1 - a.y0) * h;
-    const [from, to] = wide ? ["x0", "x1"] : ["y0", "y1"];
-    const middle = mix(a[from], a[to], share);
-    areas.push({ ...a, [to]: middle }, { ...a, [from]: middle, across: !a.across });
-  }
-  return areas.flatMap((a) => {
-    const [from, to] = a.across ? ["y0", "y1"] : ["x0", "x1"];
-    const count = Math.max(2, Math.round(((a[to] - a[from]) * (a.across ? h : w)) / thick));
-    const edges = cuts(rnd, count, uneven).map((v) => (v === 1 ? a[to] : mix(a[from], a[to], v)));
-    return edges.slice(1).map((edge, i) => ({ ...a, [from]: edges[i], [to]: edge, back: i % 2 === 1 }));
-  });
-};
-
-const makeCard = (picture, index, strips) => {
+const makeCard = (picture, index) => {
   const rnd = random(index * 97 + 11);
   const blocks = walk(rnd).map((b, i, all) => ({ ...b, w: 1, h: 1, at: (i / all.length) * BUILD, flat: rnd() < 0.4 }));
   // blocks that stick out for a moment, some of them only as a narrow strip
@@ -169,10 +121,7 @@ const makeCard = (picture, index, strips) => {
   });
   // strip of flat colour that stays at the outer edge
   const edge = { x: index % 2 ? COLS : -0.3, y: 1 + Math.floor(rnd() * 2), w: 0.3, h: 1, at: BUILD * 0.8 };
-  // card of 0.8 × 1
-  const parts = strips ? layout(random(index * 53 + 7), { ...strips, w: 0.8, h: 1, thick: strips.style === "weave" ? 0.115 : 1 / 6, parts: 2 }) : [];
-  parts.forEach((part, i) => (part.at = (i / parts.length) * 0.24));
-  return { ...picture, parts, blocks, spill, edge, start: LEAD + index * BEAT, side: index % 2 ? 1 : -1 };
+  return { ...picture, index, blocks, spill, edge, start: LEAD + index * BEAT, side: index % 2 ? 1 : -1 };
 };
 
 // ── colours that are really in the pictures ──
@@ -223,16 +172,84 @@ export const colorsOf = (images) => {
   return found.sort((a, b) => b.n - a.n).slice(0, 8).map(({ h, s, l }) => toHex(h, s, l));
 };
 
+// ── gradients out of a picture: soft horizontal bands with a glow, now and then clouds ──
+const TONES = 6;
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const distance = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+const chroma = (c) => Math.max(...c) - Math.min(...c);
+
+/** The main colours of every picture, dark and light ones too: [["#…", …], …] */
+export const tonesOf = (images) =>
+  images.map((img) => {
+    const data = coarse(fitted(img), 24, 27).getContext("2d").getImageData(0, 0, 24, 27).data;
+    const points = [];
+    for (let i = 0; i < data.length; i += 4) points.push([data[i], data[i + 1], data[i + 2]]);
+    // k-means that starts with colours far apart
+    let centers = [points[0]];
+    const near = (p) => Math.min(...centers.map((c) => distance(p, c)));
+    while (centers.length < TONES) centers.push(points.reduce((a, b) => (near(b) > near(a) ? b : a)));
+    for (let round = 0; round < 6; round++) {
+      const groups = centers.map(() => []);
+      points.forEach((p) => groups[centers.reduce((best, c, i) => (distance(p, c) < distance(p, centers[best]) ? i : best), 0)].push(p));
+      centers = groups.map((group, i) => (group.length ? [0, 1, 2].map((k) => group.reduce((sum, p) => sum + p[k], 0) / group.length) : centers[i]));
+    }
+    // averages are paler than the picture looks
+    return centers.map((c) => {
+      const [h, s, l] = toHsl(...c);
+      return toHex(h, Math.min(0.9, s * 1.35), l);
+    });
+  });
+
+const makeTile = (rnd, tones, cloudy) => {
+  const [w, h] = [96, 64];
+  const all = tones.map(toRgb);
+  const vivid = all.reduce((a, b) => (chroma(b) > chroma(a) ? b : a));
+  const light = all.reduce((a, b) => (b[0] + b[1] + b[2] > a[0] + a[1] + a[2] ? b : a));
+  const mixed = (list) => list.map((v) => [rnd(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  const bands = mixed([vivid, ...mixed(all.filter((c) => c !== vivid)).slice(0, 3)]);
+  const sizes = bands.map((c) => (c === vivid ? 0.9 : 0.3) + rnd() * 0.7);
+  const sum = sizes.reduce((a, b) => a + b);
+  let at = 0;
+  const edges = sizes.slice(0, -1).map((v) => ({ at: (at += v / sum), soft: cloudy ? 0.22 : rnd() < 0.4 ? 0.06 : 0.1 + rnd() * 0.12 }));
+  const glows = Array.from({ length: cloudy ? 5 : 1 }, (_, i) => ({ x: rnd() * (cloudy ? 1 : 0.6), y: rnd(), rx: cloudy ? 0.16 + rnd() * 0.16 : 0.4, ry: cloudy ? 0.1 + rnd() * 0.08 : 0.05, color: i % 2 ? vivid : light, power: cloudy ? 0.75 : 0.4 }));
+  const canvas = sheet(w, h);
+  const c = canvas.getContext("2d");
+  const image = c.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    const v = (y + 0.5) / h;
+    const row = edges.reduce((color, edge, i) => {
+      const t = clamp((v - edge.at + edge.soft) / (edge.soft * 2));
+      return color.map((a, k) => mix(a, bands[i + 1][k], t * t * (3 - 2 * t)));
+    }, bands[0]);
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w;
+      const grain = (rnd() - 0.5) * 5;
+      const color = glows.reduce((under, g) => {
+        const t = g.power * Math.exp(-(((u - g.x) / g.rx) ** 2) - ((v - g.y) / g.ry) ** 2);
+        return under.map((a, k) => mix(a, g.color[k], t));
+      }, row);
+      image.data.set([color[0] + grain, color[1] + grain, color[2] + grain, 255], (y * w + x) * 4);
+    }
+  }
+  c.putImageData(image, 0, 0);
+  return canvas;
+};
+/** Six gradients per group of colours. */
+export const tilesOf = (tones) => tones.map((group, i) => Array.from({ length: 6 }, (_, k) => makeTile(random(i * 41 + k * 7 + 3), group, k % 4 === 3)));
+
 let lastColor = "";
-const anyColor = (images) => {
-  const all = colorsOf(images);
+const anyColor = (images, given) => {
+  let all = given;
+  try {
+    if (!all.length) all = colorsOf(images);
+  } catch {} // pictures of another server: their colours cannot be read
   const list = all.length > 1 ? all.filter((color) => color !== lastColor) : all;
   return (lastColor = list[Math.floor(Math.random() * list.length)] || "");
 };
 
 /**
  * Loads the pictures; resolves with a function that plays the opening (its .color = colour of the blocks), or with null if
- * there is nothing to play. setup = { urls, color, text, speed, style, uneven } of the editor instead of the attributes in the page.
+ * there is nothing to play. setup = { urls, color, speed } of the editor instead of the attributes in the page.
  */
 export const prepareOpening = async ({ bg, photo }, setup) => {
   const urls = setup?.urls || (bg.dataset.opening || "").split(/\s+/).filter(Boolean);
@@ -246,33 +263,33 @@ export const prepareOpening = async ({ bg, photo }, setup) => {
   const [images] = await Promise.all([Promise.all(urls.map((src) => Promise.race([load(src), late]))), photo.decode().catch(() => {})]);
   const pictures = images.filter(Boolean);
   if (pictures.length < 2 || !photo.naturalWidth) return null;
-  const lines = (setup?.text ?? bg.dataset.openingText ?? "").split("/").map((line) => line.trim().toLocaleUpperCase("vi")).filter(Boolean);
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim();
-  // the letters are drawn once, so the font has to be there by then
-  if (lines.length) await Promise.race([document.fonts.load(`100px ${family}`, lines.join("")).catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3000))]);
-  const text = lines.length ? { lines, family } : null;
   const wish = setup?.color || bg.dataset.openingColor || "auto";
-  const color = (wish === "auto" ? anyColor([...pictures, photo]) : wish) || getComputedStyle(bg).getPropertyValue("--accent").trim() || "#bbd085";
+  let tones = null;
+  if (wish === "gradient") {
+    const given = (setup ? "" : bg.dataset.openingGradients || "").split(/\s+/).filter(Boolean).map((group) => group.split(","));
+    try {
+      // a picture that did not load leaves no gap: the groups are counted like the pictures
+      tones = given.length === images.length + 1 ? given.filter((_, i) => i === images.length || images[i]) : tonesOf([...pictures, photo]);
+    } catch {} // pictures of another server and no colours given: one colour then
+  }
+  const color = (wish === "auto" || wish === "gradient" ? anyColor([...pictures, photo], setup ? [] : (bg.dataset.openingColors || "").split(/\s+/).filter(Boolean)) : wish) || getComputedStyle(bg).getPropertyValue("--accent").trim() || "#bbd085";
   const speed = speedOf(setup?.speed ?? bg.dataset.openingSpeed);
-  const asked = setup?.style || bg.dataset.openingStyle;
-  const style = STYLES.includes(asked) ? asked : STYLES[0];
-  const uneven = unevenOf(setup?.uneven ?? bg.dataset.openingUneven);
-  return Object.assign(() => play({ bg, photo, pictures, accent: color, text, speed, style, uneven }), { color });
+  return Object.assign(() => play({ bg, photo, pictures, accent: color, speed, tones }), { color });
 };
 
-const play = ({ bg, photo, pictures, accent, text, speed, style, uneven }) => {
-  const strips = ["bands", "slices", "weave"].includes(style) && { style, uneven };
-  // the clock below runs faster or slower, the steps keep their pace for the eye; strips glide, they do not jump
+const play = ({ bg, photo, pictures, accent, speed, tones }) => {
+  const tiles = tones && tilesOf(tones);
+  // the clock below runs faster or slower, the steps keep their pace for the eye
   const fps = Math.max(8, FPS / speed);
-  const steps = (age) => (strips ? Math.max(0, age) : Math.max(0, Math.floor(age * fps + 1e-6) / fps));
-  const cards = pictures.map((img, i) => makeCard(print(img, i % 2 ? accent : "", i === TEXT_CARD && text), i, strips));
+  const steps = (age) => Math.max(0, Math.floor(age * fps + 1e-6) / fps);
+  const cards = pictures.map((img, i) => makeCard(print(img, i % 2 ? (tones ? brightest(tones[i]) : [accent]) : null), i));
   const spreadAt = LEAD + cards.length * BEAT;
   const end = spreadAt + SPREAD + SETTLE;
 
   const canvas = sheet(1, 1);
   canvas.className = "detail-page__mosaic";
   const c = canvas.getContext("2d", { alpha: false });
-  let W, H, ratio, full, fullPixels, fullParts, cells, size, rest;
+  let W, H, ratio, full, fullPixels, cells, size, rest;
 
   // the photo as css shows it (object-fit: cover + object-position), drawn once at the size of the screen
   const measure = () => {
@@ -293,12 +310,6 @@ const play = ({ bg, photo, pictures, accent, text, speed, style, uneven }) => {
 
     rest = Math.min(H * 0.58, (W * 0.5) / 0.8); // height of a card when it comes in
     size = Math.max(W, H) / 12;
-    if (strips) {
-      const small = Math.min(W, H) < 600;
-      fullParts = layout(random(23), { ...strips, w: W, h: H, thick: size * (style === "weave" ? 0.72 : 1.2), parts: small ? 3 : 4 });
-      // from the middle outwards
-      fullParts.forEach((p) => (p.at = Math.min(1, Math.hypot(p.x0 + p.x1 - 1, p.y0 + p.y1 - 1)) * 0.4));
-    }
     const cols = Math.ceil(W / size);
     const rows = Math.ceil(H / size);
     const rnd = random(5);
@@ -308,7 +319,7 @@ const play = ({ bg, photo, pictures, accent, text, speed, style, uneven }) => {
       for (let x = 0; x < cols; x++) {
         const far = Math.max(Math.abs((x + 0.5) / cols - 0.5), Math.abs((y + 0.5) / rows - 0.5)) * 2;
         const lump = noise[(y >> 1) * cols + (x >> 1)]; // neighbours come together
-        cells.push({ x, y, at: SPREAD * 0.86 * clamp(far * 0.72 + lump * 0.28), flat: rnd() < 0.45 });
+        cells.push({ x, y, at: SPREAD * 0.86 * clamp(far * 0.72 + lump * 0.28), flat: tiles ? (lump * 7) % 1 < 0.6 : rnd() < 0.45, lump });
       }
     }
     // whole pixels per block, so that the grid of colours fits the grid of blocks
@@ -323,30 +334,21 @@ const play = ({ bg, photo, pictures, accent, text, speed, style, uneven }) => {
   };
 
   // what a block shows: "flat", a number of coarse pixels per side, or 0 = the picture itself
-  const look = (own, flat) => {
-    if (style === "pixel") return [1, 2, 4, 8][Math.floor(own / FINE)] || 0;
-    return own < flat ? "flat" : own < flat + 0.125 ? 2 : 0;
-  };
+  const look = (own, flat) => (own < flat ? "flat" : own < flat + 0.125 ? 2 : 0);
 
-  // strips of an area, colour ahead of the picture; paint(x0, y0, x1, y1) draws that part of the picture, all in shares of the area
-  const drawStrips = (age, parts, time, area, paint) => {
-    parts.forEach((part) => {
-      const run = (v) => inOut(v / time);
-      const [color, picture] = [run(age - part.at), run(age - part.at - DELAY)];
-      const cut = (share) => {
-        const edge = { ...part };
-        const [from, to] = part.across ? ["x0", "x1"] : ["y0", "y1"];
-        if (share < 1) edge[part.back ? from : to] = part.back ? mix(part[to], part[from], share) : mix(part[from], part[to], share);
-        return [edge.x0, edge.y0, edge.x1, edge.y1];
-      };
-      if (color > 0 && picture < 1) {
-        const [x0, y0, x1, y1] = cut(color).map((v, i) => Math.round(i % 2 ? area.y + v * area.h : area.x + v * area.w));
-        c.fillStyle = accent;
-        c.fillRect(x0, y0, x1 - x0, y1 - y0);
-      }
-      if (picture > 0) paint(...cut(picture));
-    });
+  // block of plain colour or a gradient; part = [column, row] of a gradient that spreads over 2 × 2 blocks
+  const plain = (set, tile, x, y, w, h, part) => {
+    if (w <= 0 || h <= 0) return;
+    if (!tiles) {
+      c.fillStyle = accent;
+      return c.fillRect(x, y, w, h);
+    }
+    const from = tiles[set][tile % 6];
+    if (part) c.drawImage(from, part[0] * 48, part[1] * 32, 48, 32, x, y, w, h);
+    else c.drawImage(from, x, y, w, h);
   };
+  // gradients stay a little longer, otherwise the eye only sees a flash
+  const HOLD = tiles ? 2 : 1;
 
   const drawCard = (card, t, x, y, h) => {
     const age = t - card.start;
@@ -363,16 +365,15 @@ const play = ({ bg, photo, pictures, accent, text, speed, style, uneven }) => {
       const v = ((b.y - ROWS / 2) / zoom + ROWS / 2 + 1) / (ROWS + 2);
       return [source, u * source.width, v * source.height, (b.w / zoom / (COLS + 2)) * source.width, (b.h / zoom / (ROWS + 2)) * source.height];
     };
-    const put = (b, now) => {
+    const put = (b) => {
       const own = step - b.at;
       if (own < 0 || own > (b.until ?? 99) - b.at) return;
       // whole device pixels, otherwise hairlines show between the blocks
       const [x0, y0] = [Math.round(left + b.x * bw), Math.round(top + b.y * bh)];
       const [x1, y1] = [Math.round(left + (b.x + b.w) * bw), Math.round(top + (b.y + b.h) * bh)];
-      const as = now === "sharp" ? 0 : look(own, b.flat ? 0.085 : 0);
+      const as = look(own, b.flat ? 0.085 * HOLD : 0);
       if (b === card.edge || as === "flat") {
-        c.fillStyle = accent;
-        c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        plain(card.index, Math.abs(Math.round(b.x * 5 + b.y * 3)), x0, y0, x1 - x0, y1 - y0);
         return;
       }
       if (as) {
@@ -381,19 +382,13 @@ const play = ({ bg, photo, pictures, accent, text, speed, style, uneven }) => {
         c.imageSmoothingEnabled = true;
       } else c.drawImage(...from(card.art, b), x0, y0, x1 - x0, y1 - y0);
     };
-    if (strips) {
-      const area = { x: left, y: top, w: bw * COLS, h: bh * ROWS };
-      return drawStrips(age, card.parts, 0.32, area, (px, py, qx, qy) => put({ x: px * COLS, y: py * ROWS, w: (qx - px) * COLS, h: (qy - py) * ROWS, at: 0 }, "sharp"));
-    }
-    if (style === "pixel") return card.blocks.forEach((b) => put({ ...b, at: b.at * 0.2 }));
     put(card.edge);
     card.blocks.forEach((b) => put(b));
     card.spill.forEach((b) => put(b));
     // flat block that runs ahead of the walk
     const next = card.blocks[Math.floor((step / BUILD) * card.blocks.length) + 2];
     if (next) {
-      c.fillStyle = accent;
-      c.fillRect(Math.round(left + (next.x - (card.side < 0 ? 0.6 : 0)) * bw), Math.round(top + next.y * bh), Math.round(bw * 1.6), Math.round(bh));
+      plain(card.index, next.x + next.y, Math.round(left + (next.x - (card.side < 0 ? 0.6 : 0)) * bw), Math.round(top + next.y * bh), Math.round(bw * 1.6), Math.round(bh));
     }
   };
 
@@ -405,23 +400,15 @@ const play = ({ bg, photo, pictures, accent, text, speed, style, uneven }) => {
     const unit = size * ratio;
     const [fx, fy] = [canvas.width * 0.48, canvas.height * 0.35];
     const sharp = (x0, y0, w, h) => w > 0 && h > 0 && c.drawImage(full, fx + (x0 - fx) / zoom, fy + (y0 - fy) / zoom, w / zoom, h / zoom, x0, y0, w, h);
-    if (strips) {
-      const area = { x: 0, y: 0, w: canvas.width, h: canvas.height };
-      return drawStrips(age, fullParts, 0.62, area, (px, py, qx, qy) => {
-        const [x0, y0] = [Math.round(px * area.w), Math.round(py * area.h)];
-        sharp(x0, y0, Math.round(qx * area.w) - x0, Math.round(qy * area.h) - y0);
-      });
-    }
     cells.forEach((b) => {
       const own = step - b.at;
       if (own < 0) return;
       const [x0, y0] = [Math.round(b.x * unit), Math.round(b.y * unit)];
       const w = Math.min(canvas.width, Math.round((b.x + 1) * unit)) - x0;
       const h = Math.min(canvas.height, Math.round((b.y + 1) * unit)) - y0;
-      const as = look(own, b.flat ? 0.125 : 0);
+      const as = look(own, b.flat ? 0.125 * HOLD : 0);
       if (as === "flat") {
-        c.fillStyle = accent;
-        c.fillRect(x0, y0, w, h);
+        plain(cards.length, Math.floor(b.lump * 60), x0, y0, w, h, [b.x & 1, b.y & 1]);
       } else if (as) {
         c.imageSmoothingEnabled = false;
         c.drawImage(fullPixels[as], b.x * as, b.y * as, as * (w / unit), as * (h / unit), x0, y0, w, h);

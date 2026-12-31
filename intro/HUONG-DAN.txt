@@ -1,0 +1,27 @@
+INTRO GHÉP KHỐI
+
+Xem thử: mở index.html.
+
+GHÉP VÀO WEB KHÁC
+1. Chép intro.css, intro.js và thư mục images vào web.
+2. Mở index.html, chép đoạn "CHÉP 1" vào <head> và đoạn "CHÉP 2" vào đầu trang.
+3. Nếu để file ở thư mục khác thì sửa lại các đường dẫn trong hai đoạn đó
+   (href, src, srcset và data-opening).
+
+CHỈNH TAY (trên thẻ class="mosaic-intro")
+data-opening            các ảnh chạy trong intro, cách nhau bằng dấu cách, khổ 720 x 810
+data-opening-color      gradient = khối gradient lấy màu từ từng ảnh
+                        auto = mỗi lần mở lấy ngẫu nhiên một màu; hoặc mã màu, ví dụ #bbd085
+data-opening-gradients  màu lấy sẵn cho gradient, mỗi ảnh một nhóm, nhóm cuối là ảnh cuối
+data-opening-colors     màu lấy sẵn cho auto
+                        Đổi ảnh bằng tay thì xóa trống hai mục này để intro tự lấy màu lại
+                        (chỉ tự lấy được khi ảnh nằm cùng tên miền với web)
+data-opening-speed      tốc độ, 0.5 đến 2
+--photo-x, --photo-y    vị trí khuôn mặt trong ảnh cuối, để không bị cắt
+<img> và <source>       ảnh cuối cho máy tính và cho điện thoại
+
+Khi intro chạy xong, thẻ này phát sự kiện "mosaic-intro-end":
+document.addEventListener("mosaic-intro-end", () => { /* hiện menu, chữ... */ });
+
+Người xem bấm, cuộn hoặc gõ phím thì intro nhảy tới ảnh cuối.
+Máy tắt hiệu ứng chuyển động thì hiện thẳng ảnh cuối.

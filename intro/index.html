@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Intro</title>
+    <!-- CHÉP 1: vào <head> của web -->
+    <link rel="stylesheet" href="intro.css" />
+    <!-- HẾT CHÉP 1 -->
+    <style>
+      body { margin: 0; background: #000; }
+    </style>
+    <!-- Chỉ để xem thử: chạy cả khi máy tắt hiệu ứng chuyển động. Đừng chép dòng này sang web thật. -->
+    <script>window.MOSAIC_INTRO_ALWAYS = true;</script>
+  </head>
+  <body>
+    <!-- CHÉP 2: vào chỗ cần đặt intro -->
+    <div class="mosaic-intro" style="--photo-x: 48%; --photo-y: 40%" data-opening="images/1.webp images/2.webp images/3.webp images/4.webp images/5.webp images/6.webp" data-opening-color="gradient" data-opening-colors="#97e01f #7294be #adb946 #b7b5dd #bcd0e6" data-opening-gradients="#698abf,#35251b,#dddcee,#8c9c57,#575457,#9fb1c7 #858489,#cecfde,#51362a,#a4a9a7,#6c5749,#b1673d #4e6e12,#acabc8,#6b6fa3,#2b3c09,#93995b,#759d0a #bdbaac,#5d453d,#f1f0ef,#a45a40,#847b79,#d3895d #555a20,#eceef2,#b49b70,#c0562b,#859c31,#bbbfd8 #7c873d,#efe7ea,#34451a,#ce9764,#a1b450,#c7c4ab #464527,#ddeaf8,#c4bd4a,#8e9b9d,#b3bad5,#7b7d47" data-opening-speed="1">
+      <picture>
+        <source media="(max-width: 767px)" srcset="images/final-mob.webp" />
+        <img src="images/final.webp" width="2400" height="1435" alt="" fetchpriority="high" />
+      </picture>
+    </div>
+    <script src="intro.js" defer></script>
+    <!-- HẾT CHÉP 2 -->
+  </body>
+</html>

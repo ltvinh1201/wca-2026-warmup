@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "434a997d3d";
+      window.WCA_VERSION = "11de390744";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -57,8 +57,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=434a997d3d" />
-    <script type="module" src="js/importHtml.js?v=434a997d3d"></script>
+    <link rel="stylesheet" href="css/main.css?v=11de390744" />
+    <script type="module" src="js/importHtml.js?v=11de390744"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -86,8 +86,8 @@
           <!-- scenes 1–2; in scene 3 the whole panel shrinks into the top left corner -->
           <div class="detail-page__panel">
             <!-- data-opening = small pictures of the mosaic that plays before the photo (js/detail/opening.js); leave it out for an opening without mosaic.
-                 data-opening-color = auto (another colour out of the pictures on every visit) or a fixed one, #bbd085. data-opening-text = text on the second picture, "/" starts a new line, empty = none. data-opening-speed = 0.5 … 2, data-opening-style = mosaic, pixel, bands, slices or weave, data-opening-uneven = how much the strips differ in thickness, 0 … 1. Choose all of it by eye: detail.html?intro=edit -->
-            <div class="detail-page__bg" style="--focus-x: 47%; --focus-y: 32%" data-opening="assets/images/detail/opening/1.webp assets/images/detail/opening/2.webp assets/images/detail/opening/3.webp assets/images/detail/opening/4.webp assets/images/detail/opening/5.webp assets/images/detail/opening/6.webp" data-opening-color="auto" data-opening-text="" data-opening-speed="1" data-opening-style="mosaic" data-opening-uneven="0.7">
+                 data-opening-color = gradient (out of the colours of each picture), auto (one, another colour out of the pictures on every visit) or a fixed one, #bbd085. data-opening-speed = 0.5 … 2. Choose all of it by eye: detail.html?intro=edit -->
+            <div class="detail-page__bg" style="--focus-x: 47%; --focus-y: 32%" data-opening="assets/images/detail/opening/1.webp assets/images/detail/opening/2.webp assets/images/detail/opening/3.webp assets/images/detail/opening/4.webp assets/images/detail/opening/5.webp assets/images/detail/opening/6.webp" data-opening-color="gradient" data-opening-speed="1">
               <!-- For another nominee only these two pictures change (hero-mob is optional). --focus-x / --focus-y above = where the face is, in % of the screen: the light starts there,
                    and that point stays in the middle when the photo makes room for the block. --photo-x / --photo-y = where the face is in the picture itself. -->
               <picture>
@@ -399,10 +399,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=434a997d3d"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=434a997d3d"></script>
-    <script src="js/swiper-bundle.min.js?v=434a997d3d"></script>
-    <script src="js/fancybox.umd.js?v=434a997d3d"></script>
-    <script type="module" src="js/init-dist.js?v=434a997d3d"></script>
+    <script src="js/loader.js?v=11de390744"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=11de390744"></script>
+    <script src="js/swiper-bundle.min.js?v=11de390744"></script>
+    <script src="js/fancybox.umd.js?v=11de390744"></script>
+    <script type="module" src="js/init-dist.js?v=11de390744"></script>
   </body>
 </html>
