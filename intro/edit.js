@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="intro.css" />
     <!-- HẾT CHÉP 1 -->
     <style>
-      body { margin: 0; background: #000; }
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #000; }
     </style>
     <!-- Chỉ để xem thử: chạy cả khi máy tắt hiệu ứng chuyển động. Đừng chép dòng này sang web thật. -->
     <script>window.MOSAIC_INTRO_ALWAYS = true;<\/script>
