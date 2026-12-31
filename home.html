@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "2c903a1d25";
+      window.WCA_VERSION = "5dd6213eda";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -61,8 +61,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=2c903a1d25" />
-    <script type="module" src="js/importHtml.js?v=2c903a1d25"></script>
+    <link rel="stylesheet" href="css/main.css?v=5dd6213eda" />
+    <script type="module" src="js/importHtml.js?v=5dd6213eda"></script>
   </head>
 
   <body data-page="home" data-stage="vote">
@@ -85,16 +85,17 @@
       <!-- Hero of the voting stage: Figma 907:8018 (js/home/hero.js, data in js/home/nominees.js, scss/_hero-vote.scss) -->
       <section class="hero-vote" aria-label="Bình chọn WeChoice Awards 2026">
         <h1 class="sr-only">WeChoice Awards 2026 - Làm điều trái tim hát</h1>
-        <!-- stays on the left (phones: on top) for the hero and the grid below it -->
+        <!-- stays on the left (phones: at the bottom) for the hero and the grid below it -->
         <div class="hero-vote__side">
+          <!-- phones: dims the page behind the open list -->
+          <div class="hero-vote__veil"></div>
           <div class="hero-vote__side-in">
             <!-- zone 1: ranking -->
             <aside class="hero-vote__rank" id="hero-rank" aria-label="Bảng xếp hạng">
               <div class="hero-vote__rank-inner">
+                <!-- always in view: the category that the list below has reached. Desktop: leads to it · phones: opens the list -->
                 <div class="hero-vote__rank-head">
-                  <p class="hero-vote__rank-label">Bảng xếp hạng</p>
-                  <!-- phones: "BXH" + the category in view -->
-                  <p class="hero-vote__rank-now">BXH <span class="hero-vote__rank-now-name"></span></p>
+                  <button class="hero-vote__rank-now" type="button"></button>
                   <button class="hero-vote__icon-btn hero-vote__fold-btn" type="button" aria-expanded="true" aria-controls="hero-rank">
                     <!-- drawn by js/home/fold-icon.js -->
                     <svg class="hero-vote__fold-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"></svg>
@@ -102,14 +103,8 @@
                 </div>
                 <div class="hero-vote__rank-body">
                   <div class="hero-vote__rank-list"></div>
+                  <i class="hero-vote__rank-thumb" aria-hidden="true"></i>
                 </div>
-                <a class="hero-vote__all" href="#tat-ca-de-cu">
-                  <i class="hero-vote__corner" aria-hidden="true"></i>
-                  <i class="hero-vote__corner" aria-hidden="true"></i>
-                  <i class="hero-vote__corner" aria-hidden="true"></i>
-                  <i class="hero-vote__corner" aria-hidden="true"></i>
-                  <span>Xem tất cả đề cử</span>
-                </a>
               </div>
               <!-- what is left of a folded zone 1: the whole strip opens it again -->
               <button class="hero-vote__unfold" type="button" aria-label="Mở bảng xếp hạng" aria-controls="hero-rank" inert></button>
@@ -154,9 +149,14 @@
               <p class="hero-vote__desc"></p>
               <div class="hero-vote__cta line">
                 <div class="hero-vote__cta-in line__in">
-                <a class="wca-btn wca-btn--pill hero-vote__detail" href="detail.html">
+                <a class="wca-btn hero-vote__detail" href="detail.html">
                   <span class="wca-btn__icon"><img src="skin/cta-arrow-white.svg" width="24" height="24" alt="" /></span>
                   <span class="wca-btn__label">Xem chi tiết</span>
+                </a>
+                <!-- phones: instead of the one above; the photo opens the nominee -->
+                <a class="wca-btn hero-vote__to-grid" href="#tat-ca-de-cu" data-leave>
+                  <span class="wca-btn__icon"><img src="skin/cta-arrow-white.svg" width="24" height="24" alt="" /></span>
+                  <span class="wca-btn__label">Xem thêm đề cử</span>
                 </a>
                 <p class="hero-vote__vote-count">
                   <img src="skin/hero-vote/heart.svg" width="24" height="24" alt="Lượt bình chọn" /><span class="hero-vote__votes"></span>
@@ -595,10 +595,10 @@
       <div data-html-module="assets/html-modules/nominee-detail-popup.html"></div>
     </main>
 
-    <script src="js/loader.js?v=2c903a1d25"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=2c903a1d25"></script>
-    <script src="js/swiper-bundle.min.js?v=2c903a1d25"></script>
-    <script src="js/fancybox.umd.js?v=2c903a1d25"></script>
-    <script type="module" src="js/init-dist.js?v=2c903a1d25"></script>
+    <script src="js/loader.js?v=5dd6213eda"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=5dd6213eda"></script>
+    <script src="js/swiper-bundle.min.js?v=5dd6213eda"></script>
+    <script src="js/fancybox.umd.js?v=5dd6213eda"></script>
+    <script type="module" src="js/init-dist.js?v=5dd6213eda"></script>
   </body>
 </html>

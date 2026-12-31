@@ -5,15 +5,14 @@
  * `at` = position in the list (0 = first nominee), follows the scroll softly. A card sits at slot = its index − at:
  * Phones ("narrow") have no scroll track: while the hero stands at the top, every swipe moves on by exactly one nominee,
  * and the page only scrolls on after the last one.
- * Zone 1 (ranking) stands on its own: scrolling the page leaves it alone, and scrolling in it leaves the other two zones alone.
- * Only a click on one of its rows brings that nominee (and its category) to zones 2 and 3.
+ * Zone 1 (ranking, js/home/ranking.js) has a scroll of its own that leaves the other two zones alone. It opens at the category
+ * that the page shows, and a click on a category in it leads the page there.
  * Section 2 (js/home/grid.js) shows the same nominees as a grid; zone 1 stays next to both. "Kiểu trình bày" puts the grid in the
  * place of the hero (.is-grid-view) and back, while the photos fly from their old places to the new ones.
  *   slot 0 = zone 2 (active) · 1…4 = the staircase in zone 3 · 5 = waiting off the right edge · −1 = gone to the left, under zone 1
  */
 import { heroDone, loader } from "../shared/intro-state.js";
 import { LEAVE_HERO, scrollToTop, sectionTop } from "../shared/menu.js";
-import { scramble } from "../shared/scramble.js";
 import { nextFrame, onPageScroll, pageScrollY } from "../shared/util.js";
 import { foldIcon } from "./fold-icon.js";
 import { cardPainter } from "./hero-cards.js";
@@ -21,6 +20,7 @@ import { nomineeGrid } from "./grid.js";
 import { cardHover, lean, stepHover } from "./hero-hover.js";
 import { lineSlider, splitLines } from "./hero-text.js";
 import { CATEGORIES, nomineesOf } from "./nominees.js";
+import { nomineeRanking } from "./ranking.js";
 
 const FOLLOW = 6.5; // how quickly the cards catch up with the scroll (1/s)
 const TOP_SPEED = 16; // cards per second at most, for jumps across the list
@@ -48,10 +48,7 @@ const STAIRS_MOBILE = [
   [0.06, 0.52, 0.89]
 ];
 
-const TOP = 5; // nominees shown per category of the ranking; the rest comes with "Xem thêm"
-
 const two = (n) => String(n).padStart(2, "0");
-const short = (n) => (n < 1000 ? String(n) : `${+(n / 1000).toFixed(1)}k`);
 const make = (tag, className, props = {}) => Object.assign(document.createElement(tag), { className, ...props });
 
 export const heroVote = () => {
@@ -75,7 +72,6 @@ export const heroVote = () => {
   let items = []; // zones 2 and 3
   let stageCategory = "";
   let cards = []; // { el, img, hover }
-  let sections = []; // zone 1: { category, el }
   let active = -1;
   let painter = null;
 
@@ -157,6 +153,7 @@ export const heroVote = () => {
   let hovered = null; // card under the mouse
   let gridView = false; // the grid stands in for the hero
   let flying = false; // the photos are on their way between the two views
+  let run = 0; // the page is on its way to a category of the grid
 
   const draw = () => {
     if (flying) return;
@@ -319,105 +316,11 @@ export const heroVote = () => {
   };
 
   // ── zone 1: ranking ──
-  // Figma 924:14591: one list with all categories. Each shows its top 5 (Figma 1240:5025); its title leads to
-  // the category in the grid
-  const makeRow = (nominee, i) => {
-    const el = make("a", "hero-vote__row", { href: nominee.link });
-    const info = make("span", "hero-vote__row-info");
-    const votes = make("span", "hero-vote__row-votes", { textContent: `${short(nominee.votes)} VOTE` });
-    votes.append(make("img", "", { src: `skin/hero-vote/rank-${nominee.trend}.svg`, alt: nominee.trend === "up" ? "tăng hạng" : "giảm hạng" }));
-    info.append(make("span", "hero-vote__row-name", { textContent: nominee.name }), votes);
-    el.append(make("span", "hero-vote__row-no", { textContent: i + 1 }), info);
-    return el;
-  };
-
-  // the rows after the top 5 roll open and shut: height in _hero-vote.scss, out of reach for keyboard and screen readers while shut
-  const makeRoll = (...content) => {
-    const el = make("div", "hero-vote__roll");
-    const inner = make("div", "");
-    inner.append(...content);
-    el.append(inner);
-    return el;
-  };
-  const roll = (el, on) => {
-    el.classList.toggle("is-open", on);
-    el.inert = !on;
-  };
-  const makeSection = (category) => {
-    const section = { category, el: make("section", "hero-vote__rank-section") };
-    const nominees = nomineesOf(category);
-    const rows = (list, from, className) => {
-      const ol = make("ol", className, { start: from + 1 });
-      ol.append(
-        ...list.map((nominee, i) => {
-          const li = make("li", "");
-          li.append(makeRow(nominee, from + i));
-          return li;
-        })
-      );
-      return ol;
-    };
-    // what closes above the view would leave the reader somewhere further down: back to the title
-    const backToTitle = () => {
-      const top = section.el.offsetTop;
-      if (rankList.scrollTop > top) rankList.scrollTo({ top, behavior: still ? "auto" : "smooth" });
-    };
-
-    const content = [rows(nominees.slice(0, TOP), 0, "hero-vote__top-rows")];
-    if (nominees.length > TOP) {
-      const rest = makeRoll(rows(nominees.slice(TOP), TOP, ""));
-      const more = make("button", "hero-vote__row hero-vote__rank-more", { type: "button" });
-      const label = make("span", "hero-vote__row-name");
-      const box = make("span", "hero-vote__row-no");
-      box.append(make("img", "", { src: "skin/hero-vote/chevron-more.svg", alt: "" }));
-      more.append(box, label);
-      const showAll = (on) => {
-        roll(rest, on);
-        more.setAttribute("aria-expanded", on);
-        label.textContent = on ? "Thu gọn" : "Xem thêm";
-        more.setAttribute("aria-label", on ? `Chỉ xem top ${TOP}: ${category}` : `Xem thêm ${nominees.length - TOP} đề cử: ${category}`);
-      };
-      more.addEventListener("click", () => {
-        const on = more.getAttribute("aria-expanded") !== "true";
-        showAll(on);
-        if (!on) backToTitle();
-      });
-      showAll(false);
-      content.push(rest, more);
-    }
-
-    const body = make("div", "hero-vote__rank-rows");
-    body.append(...content);
-    const title = make("h3", "hero-vote__rank-title");
-    const link = make("button", "hero-vote__rank-link", { type: "button", textContent: category });
-    link.setAttribute("aria-label", `Tới hạng mục ${category}`);
-    link.addEventListener("click", () => goToCategory(category));
-    title.append(link);
-    section.el.append(title, body);
-    return section;
-  };
-
-  // phones: the bar names the category in view while the list is open, otherwise the one that zones 2 and 3 show
-  let named = "";
-  const nameRanking = () => {
-    let name = grid.current()?.category || stageCategory;
-    if (hero.classList.contains("is-rank-open")) {
-      const line = rankList.getBoundingClientRect().top + 2; // the title that sticks to the top
-      name = sections.findLast(({ el }) => el.getBoundingClientRect().top <= line)?.category || CATEGORIES[0];
-    }
-    if (name === named) return;
-    const first = !named;
-    named = name;
-    const el = $("rank-now-name");
-    if (first) el.textContent = name;
-    else scramble([{ el, to: name }], { hold: 80, settle: 260, step: 35 });
-  };
-  rankList.addEventListener("scroll", nameRanking, { passive: true });
-
-  const fillRanking = () => {
-    sections = CATEGORIES.map(makeSection);
-    rankList.replaceChildren(...sections.map((section) => section.el));
-    nameRanking();
+  const ranking = nomineeRanking({ list: rankList, name: $("rank-now"), thumb: $("rank-thumb") }, CATEGORIES, nomineesOf, (category) => goToCategory(category));
+  // it follows when the page comes to another category
+  const syncCategory = () => {
+    if (run || hero.classList.contains("is-rank-open")) return;
+    ranking.go(grid.current()?.category || stageCategory);
   };
 
   // the wheel over zone 1 scrolls its list and never the nominees
@@ -425,7 +328,7 @@ export const heroVote = () => {
     "wheel",
     (e) => {
       if (e.ctrlKey || hero.classList.contains("is-folded") || (narrow.matches && !hero.classList.contains("is-rank-open"))) return;
-      if (rankList.contains(e.target) && rankList.scrollHeight > rankList.clientHeight) return; // scrolls by itself, see overscroll-behavior
+      if (rankList.contains(e.target)) return; // scrolls by itself, see overscroll-behavior
       e.preventDefault();
       rankList.scrollTop += e.deltaY * (e.deltaMode ? 40 : 1);
     },
@@ -497,7 +400,7 @@ export const heroVote = () => {
     );
   };
 
-  // ── zone 1: folds to a strip on desktop, rolls down over the hero on phones ──
+  // ── zone 1: folds to a strip on desktop, a sheet that comes up from the bottom of the screen on phones ──
   const foldButton = $("fold-btn");
   const unfoldButton = $("unfold");
   const drawFoldIcon = foldIcon($("fold-icon"));
@@ -506,19 +409,17 @@ export const heroVote = () => {
     const open = narrow.matches ? hero.classList.contains("is-rank-open") : !folded;
     foldButton.setAttribute("aria-expanded", open);
     foldButton.setAttribute("aria-label", open ? "Thu gọn bảng xếp hạng" : "Mở bảng xếp hạng");
-    drawFoldIcon(open, atOnce === true);
+    drawFoldIcon(open || narrow.matches, atOnce === true); // phones: the same icon turns over
     foldButton.inert = folded;
     unfoldButton.inert = !folded;
     $("rank-body").inert = !open;
-    $("all").inert = !open;
   };
   const openRanking = (on) => {
-    if (!narrow.matches) return;
-    // the list reaches down to the edge of the screen, wherever its bar stands
-    if (on) hero.style.setProperty("--rank-top", `${rank.getBoundingClientRect().top - (document.querySelector(".site-header")?.offsetHeight || 0)}px`);
+    if (!narrow.matches || on === hero.classList.contains("is-rank-open")) return;
     hero.classList.toggle("is-rank-open", on);
+    document.documentElement.classList.toggle("is-rank-open", on); // dims the nav as well
     syncRank();
-    nameRanking();
+    if (!on) syncCategory();
   };
   const fold = (on) => {
     grid.setColumns(on ? 5 : 4, () => hero.classList.toggle("is-folded", on));
@@ -528,7 +429,11 @@ export const heroVote = () => {
   };
   foldButton.addEventListener("click", () => (narrow.matches ? openRanking(!hero.classList.contains("is-rank-open")) : fold(true)));
   unfoldButton.addEventListener("click", () => fold(false));
-  $("rank-now").addEventListener("click", () => openRanking(!hero.classList.contains("is-rank-open")));
+  $("rank-now").addEventListener("click", () => (narrow.matches ? openRanking(!hero.classList.contains("is-rank-open")) : goToCategory(ranking.current())));
+  $("veil").addEventListener("click", () => openRanking(false));
+  document.querySelector(".site-header")?.addEventListener("click", () => openRanking(false));
+  // nothing moves behind the open list
+  ["wheel", "touchmove"].forEach((type) => [$("veil"), $("rank-head")].forEach((el) => el.addEventListener(type, (e) => narrow.matches && e.cancelable && e.preventDefault(), { passive: false })));
 
   const isPinned = () => {
     if (gridView) return false;
@@ -654,7 +559,7 @@ export const heroVote = () => {
 
   const setViews = () => {
     hero.classList.toggle("is-grid", !!grid.current());
-    nameRanking();
+    syncCategory();
   };
   const setGridView = (on) => {
     gridView = on;
@@ -796,17 +701,21 @@ export const heroVote = () => {
   // The page runs to a category of the grid. It always takes the same time: of a long way it only shows the start and the end,
   // the part between them is skipped at full speed.
   const RUN = { time: 1100, screens: 4 };
-  let run = 0;
-  const stopRun = () => (run = cancelAnimationFrame(run) || 0);
+  const stopRun = () => {
+    if (!run) return;
+    cancelAnimationFrame(run);
+    run = 0;
+    syncCategory();
+  };
   ["wheel", "touchstart", "pointerdown", "keydown"].forEach((type) => addEventListener(type, stopRun, { passive: true, capture: true }));
   const goToCategory = (category) => {
     if (flying) return;
+    ranking.go(category);
     openRanking(false);
     leave(); // from the hero: past the rest of its nominees
     const target = grid.sections.find((one) => one.category === category);
-    const bar = narrow.matches ? $("rank-head").offsetHeight : 0; // phones: the ranking bar stays on top
     // the first one with "Kiểu trình bày" above it
-    const place = () => (gridView && target === section ? sectionTop(hero) : sectionTop(target.el) - bar);
+    const place = () => (gridView && target === section ? sectionTop(hero) : sectionTop(target.el));
     if (still) return scrollToTop(place(), "instant");
     stopRun();
     const from = pageScrollY();
@@ -817,30 +726,23 @@ export const heroVote = () => {
       const t = Math.min(1, Math.max(0, (now - start) / RUN.time));
       const done = shown * curve(t);
       scrollToTop(t < 0.5 ? from + done : place() - (shown - done), "instant");
-      run = t < 1 ? requestAnimationFrame(step) : 0;
+      if (t < 1) run = requestAnimationFrame(step);
+      else stopRun();
     };
     run = requestAnimationFrame(step);
   };
 
   hero.addEventListener("click", (e) => {
     const button = e.target.closest("[data-view]");
-    const all = e.target.closest(".hero-vote__all");
-    if (!button && !all) return;
-    e.preventDefault();
-    const now = grid.current();
-    if (all && now) {
-      openRanking(false);
-      return scrollToTop(sectionTop(grid.root), still ? "instant" : "smooth");
-    }
-    const view = all ? "grid" : button.dataset.view;
-    if (view === (button?.closest(".vote-grid") ? "grid" : "ribbon")) return;
+    if (!button) return;
+    const view = button.dataset.view;
+    if (view === (button.closest(".vote-grid") ? "grid" : "ribbon")) return;
     if (view === "grid") toGrid();
     else toRibbon();
   });
 
   // ── start ──
   fillStage(CATEGORIES[0]);
-  fillRanking();
   syncRank(true);
   if (!still) painter = cardPainter($("canvas"));
   stage.classList.toggle("is-soft", !!painter);
@@ -860,13 +762,15 @@ export const heroVote = () => {
   new ResizeObserver(relayout).observe(stage);
   // zone 1 folds: only the photo grows, the texts and zone 3 are left alone
   new ResizeObserver(() => {
+    if (photo.offsetHeight) hero.style.setProperty("--photo-h", `${photo.offsetHeight}px`); // phones: the banners of the grid are as high
     measure();
     draw();
   }).observe(photo);
   narrow.addEventListener("change", () => {
     grid.setColumns(4, () => hero.classList.remove("is-folded", "is-rank-open"));
+    document.documentElement.classList.remove("is-rank-open");
     syncRank(true);
-    nameRanking();
+    ranking.refresh();
     relayout();
     if (visible && !gridView) goTo(Math.round(goal), true);
   });

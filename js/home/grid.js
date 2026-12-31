@@ -28,7 +28,7 @@ const makeCard = (nominee, i) => {
   const name = make("h3", "vote-card__name");
   name.append(make("a", "", { href: nominee.link, textContent: nominee.name }));
   const cta = make("div", "vote-card__cta");
-  cta.innerHTML = `<a class="wca-btn wca-btn--pill" href="${nominee.link}">
+  cta.innerHTML = `<a class="wca-btn" href="${nominee.link}">
       <span class="wca-btn__icon"><img src="skin/cta-arrow-white.svg" width="24" height="24" alt="" /></span>
       <span class="wca-btn__label">Bình chọn</span>
     </a>

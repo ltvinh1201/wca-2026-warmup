@@ -1,9 +1,9 @@
 @use "mixins" as *;
 
-// ── Hero of the voting stage (home.html) ── Figma 907:8018 · zone 1 924:14591, folded 907:10793
+// ── Hero of the voting stage (home.html) ── Figma 907:8018 · zone 1 1240:5025, folded 907:10793
 // Behaviour: js/home/hero.js. --u = 1 px of the 1920 × 1025 design. The whole hero is built on it, so every desktop size
 // shows the proportions of 1920; it also shrinks on low windows, because the hero is pinned and has to fit the screen.
-// Phones and upright tablets ("narrow", same query as in hero.js): Figma 924:15335, ranking open 924:15612.
+// Phones and upright tablets ("narrow", same query as in hero.js): Figma 1293:11668, ranking open 1294:17308, grid 1293:15439.
 $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
 // small text follows the design but stays readable on small laptops
@@ -64,19 +64,54 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
+  // one low grey row: menu, logo, user icon in squares of 50
   @media (max-width: 767px) {
+    --nav-h: calc(var(--m) * 50);
+
     .site-header {
-      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+      background: rgba(248, 248, 248, 0.996);
     }
 
     .site-header__stats {
       display: none;
     }
 
+    .site-header__start,
+    .site-header__right {
+      height: 100%;
+    }
+
+    .site-header__start {
+      gap: calc(var(--m) * 15);
+      padding-left: calc(var(--m) * 16);
+    }
+
+    .site-header__action {
+      padding: 0;
+    }
+
     .site-header__avatar {
       width: calc(var(--m) * 50);
       height: calc(var(--m) * 50);
-      background: #f8f8f8;
+      background: none;
+    }
+  }
+
+  // the list of the ranking is open (phones): the nav is dimmed with the page
+  @media #{$narrow} {
+    .site-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+
+    :root.is-rank-open & .site-header::after {
+      opacity: 1;
+      pointer-events: auto;
     }
   }
 
@@ -100,6 +135,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   --fold: 0.8s;
   --rank-w: calc(var(--u) * 340);
   --strip: calc(var(--u) * 58);
+  --rank-row: max(var(--u) * 40, 32px); // bar and names of the ranking
+  --bar: calc(var(--u) * 56); // phones: height of the ranking bar
   --foot: calc(var(--u) * 169); // height of the block under the photo
 
   position: relative;
@@ -156,7 +193,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     pointer-events: none;
   }
 
-  // zone 1 next to the hero and the grid; phones: the ranking bar on top of both
+  // zone 1 next to the hero and the grid; phones: a bar at the bottom of the screen for both
   &__side {
     position: absolute;
     inset: 0 auto 0 0;
@@ -326,22 +363,17 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     width: var(--rank-w);
     height: 100%;
     overflow: hidden;
-    background: linear-gradient(#f8f8f8, #f8f8f8) top / 100% calc(100% - var(--foot)) no-repeat #fff;
+    background: #fff;
     transition: width var(--fold) var(--ease), background-color 0.4s;
 
     .is-folded & {
       width: var(--strip);
-    }
-
-    // the foot only has to be as high as the caption next to the photo
-    .is-grid & {
-      --foot: calc(var(--u) * 96);
-    }
-
-    // folded next to the grid: no photo edge to end at
-    .is-grid.is-folded & {
       background-color: #f8f8f8;
     }
+  }
+
+  &__veil {
+    display: none;
   }
 
   &__rank-inner {
@@ -353,20 +385,32 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   &__rank-head {
     position: relative;
+    z-index: 1;
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    height: calc(var(--u) * 74);
-    box-sizing: border-box;
-    padding: calc(var(--u) * 26) calc(var(--u) * 24) calc(var(--u) * 16) calc(var(--u) * 17); // the text stands as high as the label row of zone 3
+    height: var(--rank-row);
+    background: #fff;
   }
 
-  &__rank-label {
-    font-size: text(14);
-    line-height: 1;
-    letter-spacing: -0.06em;
+  .hero-vote__rank-now {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    margin-right: calc(var(--u) * 46);
+    padding-left: calc(var(--u) * 20);
+    overflow: hidden;
+    color: #000;
+    font-size: text(13);
+    line-height: 1.4;
+    letter-spacing: -0.03em;
+    text-overflow: ellipsis;
     text-transform: uppercase;
     white-space: nowrap;
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
 
   &__icon-btn {
@@ -397,8 +441,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   &__fold-btn {
     position: absolute;
-    top: calc(var(--u) * 26);
-    right: calc(var(--u) * 24);
+    top: calc(var(--rank-row) / 2 - var(--u) * 16);
+    right: calc(var(--u) * 10);
   }
 
   &__fold-icon {
@@ -428,11 +472,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  // phones only
-  &__rank-now {
-    display: none;
-  }
-
   // Folding: everything in zone 1 slides out to the left together with its edge, and comes back the same way.
   // Only the icon stops in the middle of the strip that is left, redrawn on the way as the one that opens zone 1 again.
   &__rank-inner {
@@ -447,7 +486,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     transition: translate var(--fold) var(--ease);
 
     .is-folded & {
-      translate: calc(var(--u) * 40 + var(--strip) / 2) 0; // against the slide: from its place in the head to the middle of the strip
+      translate: calc(var(--u) * 26 + var(--strip) / 2) 0; // against the slide: from its place in the head to the middle of the strip
     }
   }
 
@@ -464,49 +503,79 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     flex: 1 1 0;
     min-height: 0;
     background: #fff;
+
+    // track of the scrollbar
+    &::after {
+      content: "";
+      position: absolute;
+      top: calc(var(--rank-row) * -1);
+      right: 0;
+      bottom: 0;
+      z-index: 1;
+      width: calc(var(--u) * 6);
+      background: #f8f8f8;
+      pointer-events: none;
+    }
   }
 
+  &__rank-thumb {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    width: calc(var(--u) * 6);
+    height: calc(var(--u) * 144);
+    background: rgba(0, 0, 0, 0.2);
+    pointer-events: none;
+  }
+
+  // Starts behind the bar: the name of the category in view lies under it. A name counts as reached when half of it is there.
   &__rank-list {
     position: absolute;
-    inset: calc(var(--u) * 8);
-    overflow-y: auto;
+    inset: calc(var(--rank-row) * -1) calc(var(--u) * 6) 0 0;
+    overflow: hidden auto;
     overscroll-behavior: contain;
     overflow-anchor: none;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
+  // each one covers the one before while they move
   &__rank-section {
-    margin-right: calc(var(--u) * 10); // up to the scrollbar
-    padding-bottom: calc(var(--u) * 4);
+    position: relative;
+    background: #fff;
   }
 
-  // stays at the top of the list while its nominees scroll by; leads to the category in the grid
   &__rank-title {
-    position: sticky;
-    top: 0;
-    z-index: 1;
     margin: 0;
     font: inherit;
+
+    .is-open > & {
+      visibility: hidden;
+    }
   }
 
   .hero-vote__rank-link {
     display: block;
     width: 100%;
-    min-height: max(calc(var(--u) * 52), 44px);
-    padding: calc(var(--u) * 16);
-    box-sizing: border-box;
-    background: #ededed;
-    color: rgba(0, 0, 0, 0.8);
-    font-family: var(--font-title);
-    font-size: text(14);
-    font-weight: 400;
+    height: var(--rank-row);
+    padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 20);
+    overflow: hidden;
+    color: rgba(0, 0, 0, 0.6);
+    font-size: text(13);
     line-height: 1.32;
-    letter-spacing: 0.02em;
-    text-align: left;
+    letter-spacing: -0.07em;
+    text-overflow: ellipsis;
     text-transform: uppercase;
-    transition: background-color 0.2s;
+    white-space: nowrap;
+    transition: color 0.2s, background-color 0.2s;
 
     @include hover {
-      background: #e2e2e2;
+      background: #f8f8f8;
+      color: #000;
     }
 
     &:focus-visible {
@@ -536,33 +605,14 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  // 10px + the 6px that a row is taller than its content = 16px
-  &__top-rows {
-    padding-top: calc(var(--u) * 10);
-  }
-
+  // the 10px of the design less the 2px that a row is taller on both sides
   &__rank-rows {
-    padding-bottom: calc(var(--u) * 10);
-  }
+    display: none;
+    padding-block: calc(var(--u) * 8);
+    background: #f8f8f8;
 
-  &__rank-list {
-    &::-webkit-scrollbar {
-      width: calc(var(--u) * 6);
-    }
-
-    &::-webkit-scrollbar-track {
-      border-radius: 99px;
-      background: #ededed;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      border-radius: 99px;
-      background: rgba(0, 0, 0, 0.2);
-    }
-
-    @supports not selector(::-webkit-scrollbar) {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(0, 0, 0, 0.2) #ededed;
+    .is-open > & {
+      display: block;
     }
   }
 
@@ -571,8 +621,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     align-items: center;
     gap: calc(var(--u) * 10);
     width: 100%;
-    height: max(calc(var(--u) * 52), 40px);
-    padding: 0 calc(var(--u) * 5) 0 calc(var(--u) * 16);
+    height: max(calc(var(--u) * 44.6), 38px);
+    padding: 0 calc(var(--u) * 20);
     box-sizing: border-box;
     transition: background-color 0.2s;
 
@@ -591,7 +641,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     place-items: center;
     width: calc(var(--u) * 32);
     height: calc(var(--u) * 32);
-    background: #f8f8f8;
+    background: #fff;
     font-size: text(14);
     letter-spacing: -0.05em;
 
@@ -613,7 +663,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   // last row of an open category: all nominees, then back to the top 5
   .hero-vote__rank-more {
-    height: max(calc(var(--u) * 44), 40px);
+    height: max(calc(var(--u) * 36), 36px);
     text-align: left;
 
     .hero-vote__row-name {
@@ -670,76 +720,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     img[src*="down"] {
       transform: scaleY(-1);
-    }
-  }
-
-  // hover: the four corners draw in a little towards the middle
-  &__all {
-    position: relative;
-    display: grid;
-    flex: 0 0 var(--foot);
-    place-items: center;
-    overflow: hidden;
-    background: #f8f8f8;
-    color: #000;
-    font-size: text(14);
-    letter-spacing: -0.08em;
-    text-transform: uppercase;
-    transition: background-color 0.35s, flex-basis 0.6s var(--ease);
-
-    @include hover {
-      background: #ededed;
-
-      .hero-vote__corner {
-        translate: calc(var(--x) * var(--u) * -10) calc(var(--y) * var(--u) * -10);
-      }
-    }
-
-    &:focus-visible {
-      outline-offset: -3px !important;
-    }
-  }
-
-  &__corner {
-    --x: 1;
-    --y: -1;
-    --turn: 0deg;
-
-    position: absolute;
-    width: calc(var(--u) * 13.964);
-    height: calc(var(--u) * 13.964);
-    background: url("../skin/hero-vote/corner.svg") center / 100% 100% no-repeat;
-    rotate: var(--turn);
-    transition: translate 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
-
-    &:nth-of-type(1) {
-      --x: -1;
-      --turn: -90deg;
-
-      top: calc(var(--u) * 24);
-      left: calc(var(--u) * 24);
-    }
-
-    &:nth-of-type(2) {
-      top: calc(var(--u) * 24);
-      right: calc(var(--u) * 24);
-    }
-
-    &:nth-of-type(3) {
-      --y: 1;
-      --turn: 90deg;
-
-      right: calc(var(--u) * 24);
-      bottom: calc(var(--u) * 24);
-    }
-
-    &:nth-of-type(4) {
-      --x: -1;
-      --y: 1;
-      --turn: 180deg;
-
-      bottom: calc(var(--u) * 24);
-      left: calc(var(--u) * 24);
     }
   }
 
@@ -899,9 +879,16 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   .hero-vote__view {
     width: calc(var(--u) * 28);
     height: calc(var(--u) * 28);
-    background: #000;
-    mask: var(--icon) center / var(--size) var(--size) no-repeat;
-    transition: opacity 0.25s;
+
+    &::before {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      mask: var(--icon) center / var(--size) var(--size) no-repeat;
+      transition: opacity 0.25s;
+    }
 
     &--ribbon {
       --icon: url("../skin/hero-vote/view-ribbon.svg");
@@ -916,15 +903,15 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     &[aria-pressed="false"] {
-      opacity: 0.3;
+      &::before {
+        opacity: 0.3;
+      }
 
       @include hover {
-        opacity: 1;
+        &::before {
+          opacity: 1;
+        }
       }
-    }
-
-    &:disabled {
-      cursor: default;
     }
   }
 
@@ -979,6 +966,10 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     gap: calc(var(--u) * 10);
   }
 
+  .hero-vote__to-grid {
+    display: none;
+  }
+
   // windows of the sliding lines (js/home/hero-text.js); the extra room is for Vietnamese accents
   .line,
   .line__in {
@@ -1021,7 +1012,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     gap: calc(var(--u) * 2);
     color: rgba(0, 0, 0, 0.4);
     font-family: var(--font-title);
-    font-size: text(16, 12px);
+    font-size: text(14, 12px);
 
     img {
       width: calc(var(--u) * 24);
@@ -1057,35 +1048,55 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  // ── phones, upright tablets ── view modes → ranking bar → photo with the staircase → progress → name, description, button
+  // ── phones, upright tablets ── photo with the staircase, view modes on its corner → progress → name, description, button → ranking
   @media #{$narrow} {
     &__main,
     &__info {
       display: contents;
     }
 
-    // it stands below "Kiểu trình bày" and stays on top once that has scrolled away
+    // sticks to the bottom of the screen as long as the hero or the grid is there
     &__side {
-      top: calc(var(--u) * 48);
       right: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
     }
 
     &__side-in {
+      top: auto;
+      bottom: 0;
       height: auto;
       opacity: 0.999; // not quite solid: Chrome cuts the canvas below it off at the bottom by as much as solid bars cover at the top
     }
 
-    &__gap {
-      order: 2;
-      flex: 0 0 calc(var(--u) * 56);
+    &__veil {
+      position: fixed;
+      inset: 0;
+      display: block;
+      background: rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity var(--fold) var(--ease), visibility 0s var(--fold);
+
+      .is-rank-open & {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity var(--fold) var(--ease), visibility 0s;
+      }
     }
 
+    // room for the ranking bar
+    &__gap {
+      order: 6;
+      flex: 0 0 var(--bar);
+    }
+
+    // view modes: two squares on the lower left corner of the photo, on the banner of the grid as well
     &__head {
-      order: 1;
-      flex: 0 0 auto;
-      height: calc(var(--u) * 48);
-      padding: 0 calc(var(--u) * 20);
-      border-bottom: 0;
+      position: static;
+      display: contents;
     }
 
     &__label,
@@ -1095,30 +1106,40 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     &__views {
-      flex: 1;
-      justify-content: space-between;
+      position: absolute;
+      top: calc(var(--photo-h, 80vw) - var(--u) * 100);
+      left: 0;
+      z-index: 6;
+
+      > span:first-child {
+        display: none;
+      }
     }
 
     &__views-icons {
-      gap: calc(var(--u) * 6);
-      margin-right: calc(var(--u) * -4);
+      flex-direction: column;
+      gap: 0;
 
       &::before {
-        height: calc(var(--u) * 14);
+        display: none;
       }
     }
 
     .hero-vote__view {
-      width: calc(var(--u) * 32);
-      height: calc(var(--u) * 32);
+      width: calc(var(--u) * 50);
+      height: calc(var(--u) * 50);
+      background: #fff;
+
+      &[aria-pressed="false"] {
+        background: #f4f4f4;
+      }
     }
 
-    // list and "Xem tất cả" roll down from under it over the rest of the hero
+    // the bar; the list belongs to it and comes up from the bottom of the screen
     &__rank {
       --rank-w: 100%;
-      --bar: calc(var(--u) * 56);
-      --rank-h: calc(var(--screen) - var(--rank-top, var(--u) * 48));
-      --foot: calc(var(--u) * 96);
+      --rank-row: calc(var(--u) * 40);
+      --rank-h: calc(100dvh - var(--nav-h) - var(--u) * 48);
 
       width: 100%;
       height: var(--bar);
@@ -1127,6 +1148,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       pointer-events: none;
     }
 
+    // moves up while its lower edge opens: that one stays at the bottom of the screen
     &__rank-inner {
       position: absolute;
       top: 0;
@@ -1134,65 +1156,55 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       height: var(--rank-h);
       clip-path: inset(0 0 calc(100% - var(--bar)));
       pointer-events: auto;
-      transition: clip-path var(--fold) var(--ease);
+      transition: transform var(--fold) var(--ease), clip-path var(--fold) var(--ease);
 
       .is-rank-open & {
         clip-path: inset(0);
+        transform: translateY(calc(var(--bar) - var(--rank-h)));
       }
     }
 
     &__rank-head {
-      z-index: 1;
       height: var(--bar);
-      padding: 0 calc(var(--u) * 20);
-      background: #f8f8f8;
+      box-sizing: border-box;
+      border-block: 1px solid rgba(0, 0, 0, 0.1);
     }
 
-    // as on desktop: the contents move together with the edge, here up under the bar
-    &__rank-body,
-    &__all {
-      transform: translateY(calc(var(--bar) - var(--rank-h)));
+    &__rank-body {
       visibility: hidden;
-      transition: transform var(--fold) var(--ease), visibility 0s var(--fold);
+      transition: visibility 0s var(--fold);
 
       .is-rank-open & {
-        transform: none;
         visibility: visible;
-        transition: transform var(--fold) var(--ease), visibility 0s;
+        transition: visibility 0s;
+      }
+
+      &::after {
+        display: none;
       }
     }
 
-    &__rank-label {
+    &__rank-thumb {
       display: none;
     }
 
-    &__rank-now {
-      display: block;
-      flex: 1;
-      min-width: 0;
-      margin-right: calc(var(--u) * 36);
-      overflow: hidden;
-      font-size: text(14);
-      line-height: 1.4;
-      letter-spacing: -0.06em;
-      text-overflow: ellipsis;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    &__all {
-      box-shadow: 0 -1px #f8f8f8; // no seam to the list while both move
+    &__rank-list {
+      right: 0;
     }
 
     &__fold-btn {
-      top: calc(var(--u) * 12);
-      right: calc(var(--u) * 14); // the drawing ends 20px from the edge
+      top: calc(var(--bar) / 2 - var(--u) * 17);
+      right: calc(var(--u) * 20);
     }
 
-    // the list folds up here
-    &__icon-fold {
+    // up to open, turned over to close
+    &__fold-icon {
       transform: rotate(90deg);
-      transform-origin: 10px 10px;
+      transition: transform var(--fold) var(--ease);
+
+      .is-rank-open & {
+        transform: rotate(-90deg);
+      }
     }
 
     &__photo {
@@ -1204,7 +1216,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     &__caption {
       order: 4;
       flex: 0 0 auto;
-      padding: calc(var(--u) * 16) calc(var(--u) * 20) 0;
+      padding: calc(var(--u) * 20) calc(var(--u) * 20) 0;
     }
 
     &__count {
@@ -1214,7 +1226,9 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     &__text {
       order: 5;
+      display: flex;
       flex: 1 0 auto;
+      flex-direction: column;
       margin-top: calc(var(--u) * 14);
       padding: 0 calc(var(--u) * 20) calc(var(--u) * 20);
     }
@@ -1237,14 +1251,18 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       font-size: text(14, 12px);
     }
 
+    // at the bottom of the block, whatever the text above it needs
     &__cta {
-      margin-top: calc(var(--u) * 14);
+      margin-top: auto;
     }
 
-    &__vote-count {
-      font-size: text(17.5, 12px);
+    .hero-vote__detail {
+      display: none;
     }
 
+    .hero-vote__to-grid {
+      display: inline-flex;
+    }
   }
 }
 
@@ -1393,25 +1411,22 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   @media #{$narrow} {
     padding-left: 0;
+    padding-bottom: calc(var(--bar) + var(--u) * 20); // the ranking bar lies over the end
 
     &__section {
       padding-bottom: calc(var(--u) * 48);
     }
 
+    // as high as the photo of the hero
     &__banner {
       aspect-ratio: auto;
-      height: calc(var(--u) * 180);
+      height: var(--photo-h, 80vw);
     }
 
-    // with room for the ranking bar
+    // only holds the view modes, which stand on the first banner and scroll away with it
     &__bar {
-      height: calc(var(--u) * 104);
+      height: 0;
       padding: 0;
-
-      .hero-vote__views {
-        height: calc(var(--u) * 48);
-        padding: 0 calc(var(--u) * 20);
-      }
     }
 
     &__title {
@@ -1431,7 +1446,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     &__list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      margin: calc(var(--u) * 20) calc(var(--u) * 20) 0;
+      margin: calc(var(--u) * 11) 0 0;
     }
 
     .vote-grid__more {
@@ -1558,7 +1573,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   // two columns: no vote count, as on the other cards for phones
   @media #{$narrow} {
     &__info {
-      padding: calc(var(--u) * 14) calc(var(--u) * 12) calc(var(--u) * 20);
+      padding: calc(var(--u) * 16) calc(var(--u) * 20);
     }
 
     &__no {
@@ -1567,17 +1582,15 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     &__name {
-      font-size: text(15, 13px);
-      letter-spacing: 0.01em;
+      font-size: text(16, 13px);
     }
 
     &__desc {
-      margin-top: calc(var(--u) * 6);
-      font-size: text(12.5, 11px);
+      font-size: text(12, 11px);
     }
 
     &__cta {
-      padding-top: calc(var(--u) * 16);
+      padding-top: calc(var(--u) * 20);
     }
 
     &__count {
@@ -1643,7 +1656,41 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 }
 
-// "Bình chọn": round icon inside a grey pill (Figma CTA type=pri)
+// ── buttons of the home page ── Figma 1294:20736: black circle, plain text next to it (white on dark grounds, --light)
+[data-page="home"][data-stage="vote"] .wca-btn {
+  --u: min(100vw / 1920, 100vh / 860);
+  --btn-h: max(var(--u) * 32, 26px);
+  --btn-gap: 0px;
+  --btn-bg: #191919;
+  --btn-fg: #000;
+
+  font-size: text(14, 12px);
+  letter-spacing: 0.01em;
+
+  @media #{$narrow} {
+    --u: min(100vw / 402, 100svh / 720);
+    --btn-h: calc(var(--u) * 32);
+  }
+
+  .wca-btn__icon img {
+    width: calc(var(--btn-h) * 0.625);
+    height: calc(var(--btn-h) * 0.625);
+  }
+
+  .wca-btn__label {
+    flex: none;
+    padding: 0 calc(var(--u) * 10);
+    border-radius: 0;
+    background: none;
+  }
+
+  &.wca-btn--light {
+    --btn-bg: #fff;
+    --btn-fg: #fff;
+  }
+}
+
+// "Bình chọn" on the nominee page: round icon inside a grey pill
 .wca-btn--pill {
   --u: min(100vw / 1920, 100vh / 860);
   --btn-h: calc(var(--u) * 40);
