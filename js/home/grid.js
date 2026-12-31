@@ -1,12 +1,13 @@
 /**
- * grid.js — Home: section 2 of the voting stage = the same nominees as a grid, all categories one below the other (Figma 907:11106).
- * It is what follows the hero when the page scrolls on, and also the second view of "Kiểu trình bày": the flight of the photos
- * between the two views is in js/home/hero.js.
+ * grid.js — Home: the nominees as a grid, all categories one below the other (Figma 907:11106).
+ * It is section 2, reached when the page scrolls past the last nominee of the hero, and also the second view of "Kiểu trình bày":
+ * then it takes the place of the hero at the top of the page, with the view bar above it (hero.js, .is-grid-view).
  */
 import { onPageScroll } from "../shared/util.js";
-import { foldIcon } from "./fold-icon.js";
 
-export const SHOWN = 8; // two rows on desktop; the rest comes with "Xem thêm đề cử"
+const ROWS = 2; // shown per category; the rest comes with "Xem thêm đề cử"
+const COLUMNS = 4; // next to the ranking; 5 when it is folded; phones: 2 columns with the same number of cards (_hero-vote.scss)
+const FOLD = { duration: 800, easing: "cubic-bezier(0.65, 0, 0.35, 1)" }; // as the ranking folds: --fold and --ease
 const TOP = 3; // places with a number on the photo
 
 // Banner artwork per category. Only this one is designed so far; the others show their name on black until theirs arrive.
@@ -51,21 +52,20 @@ const makeBanner = (category) => {
   return el;
 };
 
-// "Kiểu trình bày" above the first banner, in the same place as in the hero; it scrolls away with the page.
-// Phones: room for the ranking bar below it, which stays on top from there on. Until it takes its place, a picture of it stands in.
-const makeBar = (category) => {
+// "Kiểu trình bày", in the same place as in the hero. Only in the grid view, not when the page has scrolled down to the grid.
+const makeBar = () => {
   const el = make("div", "vote-grid__bar");
   el.innerHTML = `<div class="hero-vote__views" role="group" aria-label="Kiểu trình bày"><span>Kiểu trình bày</span><span class="hero-vote__views-icons">
       <button class="hero-vote__view hero-vote__view--ribbon" type="button" data-view="ribbon" aria-label="Dạng ribbon" aria-pressed="false"></button>
       <button class="hero-vote__view hero-vote__view--list" type="button" data-view="grid" aria-label="Dạng lưới" aria-pressed="true"></button>
-    </span></div>
-    <div class="vote-grid__stand-in" aria-hidden="true"><p class="hero-vote__rank-now">BXH ${category}</p><svg class="hero-vote__fold-icon" viewBox="0 0 20 20"></svg></div>`;
-  foldIcon(el.querySelector("svg"))(false, true);
+    </span></div>`;
   return el;
 };
 
 export const nomineeGrid = (root, categories, nomineesOf) => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let columns = COLUMNS;
+  const shown = () => ROWS * columns;
   const sections = categories.map((category) => {
     const el = make("section", "vote-grid__section");
     const banner = makeBanner(category);
@@ -78,16 +78,16 @@ export const nomineeGrid = (root, categories, nomineesOf) => {
     const button = make("button", "vote-grid__more", { type: "button" });
     section.expand = (on, animate) => {
       section.open = on;
-      cards.forEach((card, i) => (card.el.hidden = !on && i >= SHOWN));
+      cards.forEach((card, i) => (card.el.hidden = !on && i >= shown()));
       button.textContent = on ? "Thu gọn" : "Xem thêm đề cử";
       button.setAttribute("aria-expanded", on);
       if (!on || !animate || still.matches) return;
-      cards.slice(SHOWN).forEach((card, i) => {
+      cards.slice(shown()).forEach((card, i) => {
         card.el.classList.add("is-in");
         card.el.animate([{ opacity: 0, transform: "translateY(48px)" }, { opacity: 1, transform: "none" }], { duration: 700, delay: i * 45, easing: "cubic-bezier(0.19, 1, 0.22, 1)", fill: "backwards" });
       });
     };
-    if (cards.length > SHOWN) {
+    if (cards.length > shown()) {
       el.append(button);
       button.addEventListener("click", () => {
         const before = button.getBoundingClientRect().top;
@@ -99,7 +99,7 @@ export const nomineeGrid = (root, categories, nomineesOf) => {
     section.expand(false);
     return section;
   });
-  root.replaceChildren(makeBar(categories[0]), ...sections.map((section) => section.el));
+  root.replaceChildren(makeBar(), ...sections.map((section) => section.el));
 
   // cards rise into place when the page scrolls to them
   if (!still.matches) {
@@ -130,5 +130,79 @@ export const nomineeGrid = (root, categories, nomineesOf) => {
     watchers.forEach((tell) => tell(now));
   };
   onPageScroll(look);
-  return { root, sections, current, onChange: (tell) => watchers.push(tell) };
+
+  // Folding the ranking makes room for one more column. The widths grow with the page (padding-left in _hero-vote.scss); on top of
+  // that every card moves from its old place to the new one: along its row, or, when it changes rows, out on one side and in on the other.
+  // What the visitor was looking at stays at the same height. apply(): folds the ranking.
+  const setColumns = (next, apply) => {
+    const before = columns;
+    const live = current() && !still.matches && next !== before;
+    const top = document.querySelector(".site-header")?.offsetHeight || 0;
+    const seen = ({ top: t, bottom }) => bottom > top && t < innerHeight;
+    const all = sections.flatMap(({ cards }) => cards.map((card, k) => ({ el: card.el, k })));
+    const old = new Map();
+    let anchor = null;
+    if (live) {
+      all.forEach(({ el }) => {
+        const box = !el.hidden && el.getBoundingClientRect();
+        if (box && seen(box)) old.set(el, box);
+      });
+      if (root.firstElementChild.getBoundingClientRect().bottom <= top)
+        anchor = sections.flatMap(({ banner, cards }) => [banner, ...cards.map(({ el }) => el)]).find((el) => !el.hidden && el.getBoundingClientRect().bottom > top + 1);
+    }
+    // a banner that is partly gone: its lower edge
+    const height = () => anchor.getBoundingClientRect()[anchor.matches(".vote-card") ? "top" : "bottom"];
+    const place = anchor && height();
+
+    columns = next;
+    root.style.setProperty("--columns", columns);
+    sections.forEach((section) => section.open || section.expand(false));
+    apply();
+    if (!live) return;
+
+    // keep the place while the heights above change
+    let base = place;
+    let last = scrollY;
+    const hold = () => {
+      if (!anchor) return;
+      base -= scrollY - last; // scrolled by the visitor
+      scrollBy({ top: height() - base, behavior: "instant" });
+      last = scrollY;
+    };
+    hold();
+    const end = performance.now() + FOLD.duration + 60;
+    const follow = () => {
+      hold();
+      if (performance.now() < end) requestAnimationFrame(follow);
+      else root.classList.remove("is-moving");
+    };
+    requestAnimationFrame(follow);
+
+    root.classList.add("is-moving");
+    const way = next > before ? 1 : -1;
+    const moves = all
+      .filter(({ el }) => !el.hidden)
+      .map(({ el, k }) => ({ el, k, from: old.get(el), to: el.getBoundingClientRect() }))
+      .filter(({ from, to }) => from || seen(to));
+    moves.forEach(({ el, k, from, to }) => {
+      el.classList.add("is-in");
+      const stays = from && Math.floor(k / before) === Math.floor(k / next);
+      // changes rows: a copy leaves the old place on the other side
+      if (from && !stays) {
+        const list = el.parentElement;
+        const box = list.getBoundingClientRect();
+        const copy = el.cloneNode(true);
+        copy.inert = true;
+        copy.style.cssText = `position:absolute;left:${from.left - box.left}px;top:${from.top - box.top}px;width:${from.width}px;height:${from.height}px`;
+        list.append(copy);
+        copy.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-way * from.width * 1.1}px)` }], { ...FOLD, fill: "forwards" }).finished.finally(() => copy.remove());
+      }
+      const start = stays
+        ? { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }
+        : { transform: `translateX(${way * to.width * 1.1}px)`, opacity: 0 };
+      el.animate([{ transformOrigin: "0 0", ...start }, { transformOrigin: "0 0", transform: "none", opacity: 1 }], FOLD);
+    });
+  };
+
+  return { root, sections, setColumns, shown, current, onChange: (tell) => watchers.push(tell) };
 };

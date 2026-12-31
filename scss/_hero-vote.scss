@@ -142,6 +142,20 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     height: calc(var(--screen) + (var(--n, 21) - 1) * var(--step));
   }
 
+  // the grid stands in for the hero: the stage only waits, unseen, for its photos to fly back
+  .is-grid-view &__track {
+    height: 0;
+    visibility: hidden;
+  }
+
+  .is-grid-view &__stage:not(.is-flying) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
   // zone 1 next to the hero and the grid; phones: the ranking bar on top of both
   &__side {
     position: absolute;
@@ -177,6 +191,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   // changing the view: the stage stays in the window above the grid and shows nothing but the photos (toGrid in hero.js)
   &__stage.is-flying {
     position: fixed;
+    visibility: visible;
     right: 0;
     left: 0;
     z-index: 3;
@@ -219,7 +234,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   &__ghosts {
     position: absolute;
     inset: 0;
-    z-index: 2;
+    z-index: 3; // over the texts that come in
     overflow: hidden;
     pointer-events: none;
 
@@ -1056,18 +1071,10 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       display: contents;
     }
 
-    // it stands below "Kiểu trình bày", first in the hero, then in the grid, and stays on top once that has scrolled away
+    // it stands below "Kiểu trình bày" and stays on top once that has scrolled away
     &__side {
       top: calc(var(--u) * 48);
       right: 0;
-      bottom: auto;
-      height: calc(var(--screen) - var(--u) * 48);
-
-      .is-grid & {
-        top: calc(var(--screen) + var(--u) * 48);
-        bottom: 0;
-        height: auto;
-      }
     }
 
     &__side-in {
@@ -1270,6 +1277,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   z-index: 1;
   padding-left: var(--rank-w);
   background: #fff;
+  overflow-anchor: none; // grid.js keeps the place itself
   transition: padding-left var(--fold) var(--ease);
 
   .is-folded > & {
@@ -1288,9 +1296,9 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     color: #fff;
   }
 
-  // as high as the head of the ranking next to it
+  // grid view only; as high as the head of the ranking next to it
   &__bar {
-    display: flex;
+    display: none;
     align-items: flex-start;
     justify-content: flex-end;
     box-sizing: border-box;
@@ -1300,11 +1308,10 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     font-size: text(14);
     line-height: 1.4;
     text-transform: uppercase;
-  }
 
-  // phones only
-  &__stand-in {
-    display: none;
+    .is-grid-view & {
+      display: flex;
+    }
   }
 
   &__art {
@@ -1342,11 +1349,25 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   &__list {
     --gap: calc(var(--u) * 8);
 
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr)); // 5 while the ranking is folded, set in grid.js
     column-gap: var(--gap);
     margin: calc(var(--u) * 24) calc(var(--u) * 24) 0;
     overflow: hidden; // the strip after the last column
+  }
+
+  // cards on their way to another column
+  &.is-moving {
+    overflow: clip;
+
+    .vote-grid__list {
+      overflow: visible;
+    }
+
+    .vote-card__info::after {
+      opacity: 0;
+    }
   }
 
   .vote-grid__more {
@@ -1378,24 +1399,15 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       height: calc(var(--u) * 180);
     }
 
+    // with room for the ranking bar
     &__bar {
-      display: block;
-      height: auto;
+      height: calc(var(--u) * 104);
       padding: 0;
 
       .hero-vote__views {
         height: calc(var(--u) * 48);
         padding: 0 calc(var(--u) * 20);
       }
-    }
-
-    &__stand-in {
-      display: flex;
-      align-items: center;
-      height: calc(var(--u) * 56);
-      padding: 0 calc(var(--u) * 20);
-      background: #f8f8f8;
-      color: #000;
     }
 
     &__title {
@@ -1488,6 +1500,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       inset: 0 calc(var(--u) * -8) 0 auto;
       width: calc(var(--u) * 8);
       background: #e4e4e4;
+      transition: opacity 0.3s;
     }
   }
 
@@ -1658,5 +1671,10 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   .hero-vote *::before {
     animation: none !important;
     transition-duration: 0.01s !important;
+  }
+
+  // changes at once: the script measures right after it
+  .hero-vote__track {
+    transition: none !important;
   }
 }

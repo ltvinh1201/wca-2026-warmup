@@ -2533,6 +2533,10 @@ img {
   padding-top: var(--nav-h);
 }
 
+html:not(.is-frame-scroll) .home-layout {
+  overflow-x: clip;
+}
+
 .is-frame-scroll {
   height: 100%;
   overflow: hidden;
@@ -4786,6 +4790,17 @@ img {
 .hero-vote__track {
   height: calc(var(--screen) + (var(--n, 21) - 1) * var(--step));
 }
+.is-grid-view .hero-vote__track {
+  height: 0;
+  visibility: hidden;
+}
+.is-grid-view .hero-vote__stage:not(.is-flying) {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
 .hero-vote__side {
   position: absolute;
   inset: 0 auto 0 0;
@@ -4816,6 +4831,7 @@ img {
 }
 .hero-vote__stage.is-flying {
   position: fixed;
+  visibility: visible;
   right: 0;
   left: 0;
   z-index: 3;
@@ -4847,7 +4863,7 @@ img {
 .hero-vote__ghosts {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   overflow: hidden;
   pointer-events: none;
 }
@@ -5553,13 +5569,6 @@ img {
   .hero-vote__side {
     top: calc(var(--u) * 48);
     right: 0;
-    bottom: auto;
-    height: calc(var(--screen) - var(--u) * 48);
-  }
-  .is-grid .hero-vote__side {
-    top: calc(var(--screen) + var(--u) * 48);
-    bottom: 0;
-    height: auto;
   }
   .hero-vote__side-in {
     height: auto;
@@ -5720,6 +5729,7 @@ img {
   z-index: 1;
   padding-left: var(--rank-w);
   background: #fff;
+  overflow-anchor: none;
   transition: padding-left var(--fold) var(--ease);
 }
 .is-folded > .vote-grid {
@@ -5736,7 +5746,7 @@ img {
   color: #fff;
 }
 .vote-grid__bar {
-  display: flex;
+  display: none;
   align-items: flex-start;
   justify-content: flex-end;
   box-sizing: border-box;
@@ -5747,8 +5757,8 @@ img {
   line-height: 1.4;
   text-transform: uppercase;
 }
-.vote-grid__stand-in {
-  display: none;
+.is-grid-view .vote-grid__bar {
+  display: flex;
 }
 .vote-grid__art {
   width: 100%;
@@ -5779,11 +5789,21 @@ img {
 }
 .vote-grid__list {
   --gap: calc(var(--u) * 8);
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
   column-gap: var(--gap);
   margin: calc(var(--u) * 24) calc(var(--u) * 24) 0;
   overflow: hidden;
+}
+.vote-grid.is-moving {
+  overflow: clip;
+}
+.vote-grid.is-moving .vote-grid__list {
+  overflow: visible;
+}
+.vote-grid.is-moving .vote-card__info::after {
+  opacity: 0;
 }
 .vote-grid .vote-grid__more {
   display: block;
@@ -5817,21 +5837,12 @@ img {
     height: calc(var(--u) * 180);
   }
   .vote-grid__bar {
-    display: block;
-    height: auto;
+    height: calc(var(--u) * 104);
     padding: 0;
   }
   .vote-grid__bar .hero-vote__views {
     height: calc(var(--u) * 48);
     padding: 0 calc(var(--u) * 20);
-  }
-  .vote-grid__stand-in {
-    display: flex;
-    align-items: center;
-    height: calc(var(--u) * 56);
-    padding: 0 calc(var(--u) * 20);
-    background: #f8f8f8;
-    color: #000;
   }
   .vote-grid__title {
     flex-direction: column;
@@ -5914,6 +5925,7 @@ img {
   inset: 0 calc(var(--u) * -8) 0 auto;
   width: calc(var(--u) * 8);
   background: #e4e4e4;
+  transition: opacity 0.3s;
 }
 .vote-card__name {
   display: -webkit-box;
@@ -6059,6 +6071,9 @@ img {
   .hero-vote *::before {
     animation: none !important;
     transition-duration: 0.01s !important;
+  }
+  .hero-vote__track {
+    transition: none !important;
   }
 }
 .about-page {

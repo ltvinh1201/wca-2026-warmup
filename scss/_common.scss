@@ -80,6 +80,11 @@ img {
   padding-top: var(--nav-h);
 }
 
+// nothing may push the page sideways (arrow keys, trackpads); clip keeps position: sticky working
+html:not(.is-frame-scroll) .home-layout {
+  overflow-x: clip;
+}
+
 // ── iPhone: the page scrolls inside its own frame ──
 // In-app browsers (Telegram…) let window-scrolled content show behind their translucent address bar, above the nav, and
 // nothing fixed gets painted there. A frame that starts at the top of the nav clips the content natively, at any speed.

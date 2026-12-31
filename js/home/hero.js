@@ -7,8 +7,8 @@
  * and the page only scrolls on after the last one.
  * Zone 1 (ranking) stands on its own: scrolling the page leaves it alone, and scrolling in it leaves the other two zones alone.
  * Only a click on one of its rows brings that nominee (and its category) to zones 2 and 3.
- * Section 2 (js/home/grid.js) shows the same nominees as a grid; zone 1 stays next to both. Changing the view ("Kiểu trình bày")
- * moves the page from one to the other while the photos fly from their old places to the new ones.
+ * Section 2 (js/home/grid.js) shows the same nominees as a grid; zone 1 stays next to both. "Kiểu trình bày" puts the grid in the
+ * place of the hero (.is-grid-view) and back, while the photos fly from their old places to the new ones.
  *   slot 0 = zone 2 (active) · 1…4 = the staircase in zone 3 · 5 = waiting off the right edge · −1 = gone to the left, under zone 1
  */
 import { heroDone, loader } from "../shared/intro-state.js";
@@ -17,7 +17,7 @@ import { scramble } from "../shared/scramble.js";
 import { nextFrame, onPageScroll, pageScrollY } from "../shared/util.js";
 import { foldIcon } from "./fold-icon.js";
 import { cardPainter } from "./hero-cards.js";
-import { SHOWN, nomineeGrid } from "./grid.js";
+import { nomineeGrid } from "./grid.js";
 import { cardHover, lean, stepHover } from "./hero-hover.js";
 import { lineSlider, splitLines } from "./hero-text.js";
 import { CATEGORIES, nomineesOf } from "./nominees.js";
@@ -155,6 +155,7 @@ export const heroVote = () => {
   let frozen = false; // on the way to a section below: the cards stay as they are
   let touching = false;
   let hovered = null; // card under the mouse
+  let gridView = false; // the grid stands in for the hero
   let flying = false; // the photos are on their way between the two views
 
   const draw = () => {
@@ -242,7 +243,7 @@ export const heroVote = () => {
   let snapTimer = 0;
   let settled = 0;
   const snap = () => {
-    if (narrow.matches || touching || frozen || flying || document.documentElement.classList.contains("is-scroll-locked")) return;
+    if (narrow.matches || touching || frozen || flying || gridView || document.documentElement.classList.contains("is-scroll-locked")) return;
     const { start, step } = track();
     const pos = (pageScrollY() - start) / step;
     if (pos <= 0 || pos >= items.length - 1 || Math.abs(pos - Math.round(pos)) * step < 1) {
@@ -254,7 +255,7 @@ export const heroVote = () => {
   };
   const onScroll = (e) => {
     if (e && e.target !== document && !e.target.classList?.contains("home-layout")) return; // the ranking scrolls too
-    if (frozen || flying || narrow.matches) return;
+    if (frozen || flying || gridView || narrow.matches) return;
     const { start, step } = track();
     goal = Math.max(0, Math.min(items.length - 1, (pageScrollY() - start) / step));
     clearTimeout(snapTimer);
@@ -265,7 +266,7 @@ export const heroVote = () => {
 
   // Links to a section below: skip the rest of the nominees instead of running through all of them
   const leave = () => {
-    if (narrow.matches) return;
+    if (gridView || narrow.matches) return;
     const { start, step } = track();
     const end = start + (items.length - 1) * step;
     if (pageScrollY() >= end) return;
@@ -528,7 +529,7 @@ export const heroVote = () => {
     nameRanking();
   };
   const fold = (on) => {
-    hero.classList.toggle("is-folded", on);
+    grid.setColumns(on ? 5 : 4, () => hero.classList.toggle("is-folded", on));
     syncRank();
     moving = performance.now() + 900;
     wake();
@@ -538,6 +539,7 @@ export const heroVote = () => {
   $("rank-now").addEventListener("click", () => openRanking(!hero.classList.contains("is-rank-open")));
 
   const isPinned = () => {
+    if (gridView) return false;
     const { start, step } = track();
     const y = pageScrollY();
     if (narrow.matches) return Math.abs(y - start) < 3;
@@ -658,10 +660,13 @@ export const heroVote = () => {
       step();
     });
 
-  // zone 1 follows into the view that is on screen
   const setViews = () => {
     hero.classList.toggle("is-grid", !!grid.current());
     nameRanking();
+  };
+  const setGridView = (on) => {
+    gridView = on;
+    hero.classList.toggle("is-grid-view", on);
   };
   grid.onChange(setViews);
 
@@ -687,22 +692,22 @@ export const heroVote = () => {
   const toGrid = async () => {
     if (flying) return;
     const i = Math.max(0, Math.round(goal));
-    const landing = () => sectionTop(grid.root);
-    if (!painter) {
-      frozen = true;
-      return scrollToTop(landing(), "instant");
-    }
+    const land = () => {
+      setGridView(true);
+      scrollToTop(sectionTop(hero), "instant");
+      setViews();
+    };
+    if (!painter) return land();
     begin();
     const boxes = section.cards.map((_, k) => boxAt(Math.max(-0.999, Math.min(slots.length - 1, k - at))));
     section.el.classList.add("is-landing");
     section.cards.forEach((card) => card.el.classList.add("is-in"));
     // the stage stays in the window while the page moves on below it
     stage.classList.add("is-flying");
-    scrollToTop(landing(), "instant");
-    setViews();
+    land();
     await nextFrame();
     // far down the list: its photos drop out below, the first ones come in from the left, where they had gone
-    const far = i >= SHOWN;
+    const far = i >= grid.shown();
     const flights = section.cards
       .map((card, k) => {
         const from = boxes[k];
@@ -719,7 +724,6 @@ export const heroVote = () => {
     section.el.classList.remove("is-landing");
     await nextFrame();
     painter?.clear();
-    frozen = true; // the ribbon waits at its end, see the observer of the stage
     finish();
     setTimeout(() => section.el.classList.remove("is-landing-run"), 900);
   };
@@ -733,8 +737,10 @@ export const heroVote = () => {
       return r.top + r.height * 0.5 > (document.querySelector(".site-header")?.offsetHeight || 0);
     }));
     if (!painter) {
+      setGridView(false);
       active = -1;
       goTo(i, true);
+      setViews();
       return draw();
     }
     begin();
@@ -758,6 +764,7 @@ export const heroVote = () => {
     at = goal = settled = i;
     runIn = bend = bendSpeed = 0;
     stage.classList.add("is-back");
+    setGridView(false);
     const { start, step } = track();
     scrollToTop(narrow.matches ? start : start + i * step, "instant");
     setViews();
@@ -825,11 +832,11 @@ export const heroVote = () => {
     draw();
   }).observe(photo);
   narrow.addEventListener("change", () => {
-    hero.classList.remove("is-folded", "is-rank-open");
+    grid.setColumns(4, () => hero.classList.remove("is-folded", "is-rank-open"));
     syncRank(true);
     nameRanking();
     relayout();
-    if (visible) goTo(Math.round(goal), true);
+    if (visible && !gridView) goTo(Math.round(goal), true);
   });
   document.fonts.ready.then(relayout);
   new IntersectionObserver(([entry]) => {
