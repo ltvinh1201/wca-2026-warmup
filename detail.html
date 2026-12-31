@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "9f7855c65e";
+      window.WCA_VERSION = "09e39c7cf1";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -47,7 +47,8 @@
     </script>
     <script>
       // preloader (js/loader.js), then the opening sequence (js/detail/detail.js detailPage): the mosaic turns into the photo, then the text comes in
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // people who have switched animations off on their device see the photo at once; ?intro=1 and ?intro=edit play it all the same
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]intro=/.test(location.search) || window.WCA_OPENING_EDITOR) {
         document.documentElement.classList.add("is-intro", "is-loading");
         window.WCA_INTRO_LIMIT = setTimeout(function () { document.documentElement.classList.remove("is-intro", "is-loading"); }, 26000); // safety net
       }
@@ -56,8 +57,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=9f7855c65e" />
-    <script type="module" src="js/importHtml.js?v=9f7855c65e"></script>
+    <link rel="stylesheet" href="css/main.css?v=09e39c7cf1" />
+    <script type="module" src="js/importHtml.js?v=09e39c7cf1"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -398,10 +399,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=9f7855c65e"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=9f7855c65e"></script>
-    <script src="js/swiper-bundle.min.js?v=9f7855c65e"></script>
-    <script src="js/fancybox.umd.js?v=9f7855c65e"></script>
-    <script type="module" src="js/init-dist.js?v=9f7855c65e"></script>
+    <script src="js/loader.js?v=09e39c7cf1"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=09e39c7cf1"></script>
+    <script src="js/swiper-bundle.min.js?v=09e39c7cf1"></script>
+    <script src="js/fancybox.umd.js?v=09e39c7cf1"></script>
+    <script type="module" src="js/init-dist.js?v=09e39c7cf1"></script>
   </body>
 </html>

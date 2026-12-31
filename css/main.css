@@ -6700,7 +6700,7 @@ html:has(.detail-page) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .detail-page__stage * {
+  html:not(.is-intro) .detail-page__stage * {
     transition: none !important;
   }
 }

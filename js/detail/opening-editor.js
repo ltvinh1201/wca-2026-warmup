@@ -168,6 +168,9 @@ export default async ({ bg, photo, replay, colorsOf }) => {
     ),
     make("footer", {}, view, download, reset)
   );
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    panel.querySelector(".opening-editor__body").prepend(make("p", { textContent: "Máy này đang tắt hiệu ứng chuyển động, nên trang bình thường sẽ không chạy intro. Ở đây vẫn xem được." }));
+  }
   panel.setAttribute("data-lenis-prevent", "");
   document.body.append(panel);
 

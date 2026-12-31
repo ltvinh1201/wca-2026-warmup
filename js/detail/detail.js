@@ -37,7 +37,7 @@ export const detailPage = () => {
   const video = box.querySelector("video");
   const play = $("play");
   const credits = $("credits");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches && !root.classList.contains("is-intro"); // is-intro: asked for with ?intro= (detail.html)
   const phone = matchMedia("(max-width: 767px)");
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
