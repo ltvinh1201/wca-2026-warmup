@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "111aed15fb";
+      window.WCA_VERSION = "10141776cc";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -61,8 +61,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=111aed15fb" />
-    <script type="module" src="js/importHtml.js?v=111aed15fb"></script>
+    <link rel="stylesheet" href="css/main.css?v=10141776cc" />
+    <script type="module" src="js/importHtml.js?v=10141776cc"></script>
   </head>
 
   <body data-page="home" data-stage="vote">
@@ -90,13 +90,12 @@
           <aside class="hero-vote__rank" id="hero-rank" aria-label="Bảng xếp hạng">
             <div class="hero-vote__rank-inner">
               <div class="hero-vote__rank-head">
-                <!-- list icon: phones only -->
-                <span class="hero-vote__list-icon" aria-hidden="true"><img src="skin/hero-vote/list.svg" width="20" height="20" alt="" /></span>
                 <p class="hero-vote__rank-label">Bảng xếp hạng</p>
                 <!-- phones: "BXH" + the category in view -->
                 <p class="hero-vote__rank-now">BXH <span class="hero-vote__rank-now-name"></span></p>
                 <button class="hero-vote__icon-btn hero-vote__fold-btn" type="button" aria-expanded="true" aria-controls="hero-rank">
-                  <picture><source media="(max-width: 767px), (max-width: 1199px) and (orientation: portrait)" srcset="skin/hero-vote/collapse.svg" /><img src="skin/hero-vote/sidebar-close.svg" width="20" height="20" alt="" /></picture>
+                  <img class="hero-vote__close-icon" src="skin/hero-vote/sidebar-close.svg" width="20" height="20" alt="" />
+                  <img class="hero-vote__open-icon" src="skin/hero-vote/sidebar-open.svg" width="20" height="20" alt="" />
                 </button>
               </div>
               <div class="hero-vote__rank-body">
@@ -111,7 +110,7 @@
               </a>
             </div>
             <!-- what is left of a folded zone 1: the whole strip opens it again -->
-            <button class="hero-vote__unfold" type="button" aria-label="Mở bảng xếp hạng" aria-controls="hero-rank" inert><img src="skin/hero-vote/sidebar-open.svg" width="20" height="20" alt="" /></button>
+            <button class="hero-vote__unfold" type="button" aria-label="Mở bảng xếp hạng" aria-controls="hero-rank" inert></button>
           </aside>
 
           <!-- zone 2: active nominee; the photo itself is drawn by the cards below -->
@@ -586,10 +585,10 @@
       <div data-html-module="assets/html-modules/nominee-detail-popup.html"></div>
     </main>
 
-    <script src="js/loader.js?v=111aed15fb"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=111aed15fb"></script>
-    <script src="js/swiper-bundle.min.js?v=111aed15fb"></script>
-    <script src="js/fancybox.umd.js?v=111aed15fb"></script>
-    <script type="module" src="js/init-dist.js?v=111aed15fb"></script>
+    <script src="js/loader.js?v=10141776cc"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=10141776cc"></script>
+    <script src="js/swiper-bundle.min.js?v=10141776cc"></script>
+    <script src="js/fancybox.umd.js?v=10141776cc"></script>
+    <script type="module" src="js/init-dist.js?v=10141776cc"></script>
   </body>
 </html>

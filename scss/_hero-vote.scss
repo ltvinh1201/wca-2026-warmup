@@ -107,8 +107,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   // Function icons: drawn in boxes of the same size with different margins, so equal boxes look unequal. Measured on the
   // drawing itself (mean of its longer side and the root of its area), all of them come out at about 15 px.
-  --icon-list: calc(var(--u) * 21);
-  --icon-arrow: calc(var(--u) * 23);
   --icon-ribbon: calc(var(--u) * 24);
   --icon-grid: calc(var(--u) * 26);
 
@@ -248,20 +246,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     white-space: nowrap;
   }
 
-  // phones only: a sign in front of the title, no function
-  &__list-icon {
-    display: none;
-    flex: 0 0 auto;
-    place-items: center;
-    width: calc(var(--u) * 32);
-    height: calc(var(--u) * 32);
-
-    img {
-      width: var(--icon-list);
-      height: var(--icon-list);
-    }
-  }
-
   &__icon-btn {
     position: relative;
     display: grid;
@@ -299,7 +283,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  // the strip that is left of a folded zone 1; its icon stands as high as the one that folded it
+  // the whole strip that is left of a folded zone 1
   &__unfold {
     display: none;
 
@@ -310,22 +294,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       width: 100%;
       height: 100%;
     }
-
-    img {
-      position: absolute;
-      top: calc(var(--u) * 32);
-      left: calc((var(--strip) - var(--u) * 20) / 2);
-      width: calc(var(--u) * 20);
-      height: calc(var(--u) * 20);
-      animation: hero-icon-in 0.25s var(--fold) backwards;
-      transition: opacity 0.25s;
-    }
-
-    @include hover {
-      img {
-        opacity: 0.5;
-      }
-    }
   }
 
   // phones only
@@ -333,17 +301,56 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     display: none;
   }
 
-  // Folding: zone 1 stays where it is and the photo slides over it from the right, so no other edge moves.
-  // A click on the strip that is left opens zone 1 again; its contents go at the very end, then the icon of the strip comes.
-  &__rank-label,
-  &__fold-btn,
-  &__rank-body,
-  &__all {
-    transition: opacity 0.2s;
+  // Folding: everything in zone 1 slides out to the left together with its edge, and comes back the same way.
+  // Only the icon stops in the middle of the strip that is left, and turns into the one that opens zone 1 again.
+  &__rank-inner {
+    transition: transform var(--fold) var(--ease);
 
     .is-folded & {
+      transform: translateX(-100%);
+    }
+  }
+
+  &__fold-btn {
+    transition: translate var(--fold) var(--ease);
+
+    .is-folded & {
+      translate: calc(var(--u) * 40 + var(--strip) / 2) 0; // against the slide: from its place in the head to the middle of the strip
+    }
+
+    // both icons on the same spot
+    img {
+      grid-area: 1 / 1;
+    }
+
+    img {
+      transition: opacity 0.3s, rotate var(--fold) var(--ease);
+    }
+
+    .hero-vote__close-icon {
+      .is-folded & {
+        opacity: 0;
+        rotate: -180deg;
+        transition-delay: 0.3s, 0s;
+      }
+    }
+
+    .hero-vote__open-icon {
       opacity: 0;
-      transition: opacity 0.25s calc(var(--fold) - 0.25s);
+      rotate: 180deg;
+
+      .is-folded & {
+        opacity: 1;
+        rotate: 0deg;
+        transition-delay: 0.3s, 0s;
+      }
+    }
+  }
+
+  // the strip is one button on top of the icon
+  @media (hover: hover) {
+    &__rank:has(.hero-vote__unfold:hover) .hero-vote__open-icon {
+      filter: opacity(0.5);
     }
   }
 
@@ -589,9 +596,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     font-size: text(14);
     letter-spacing: -0.08em;
     text-transform: uppercase;
-    transition:
-      background-color 0.35s,
-      opacity 0.2s;
+    transition: background-color 0.35s;
 
     @include hover {
       background: #ededed;
@@ -1007,6 +1012,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     &__rank {
       --rank-w: 100%;
       --bar: calc(var(--u) * 56);
+      --rank-h: calc(var(--screen) - var(--u) * 48);
       --foot: calc(var(--u) * 96);
 
       order: 2;
@@ -1021,10 +1027,10 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       position: absolute;
       top: 0;
       left: 0;
-      height: calc(var(--screen) - var(--u) * 48);
+      height: var(--rank-h);
       clip-path: inset(0 0 calc(100% - var(--bar)));
       pointer-events: auto;
-      transition: clip-path 0.55s var(--ease);
+      transition: clip-path var(--fold) var(--ease);
 
       .is-rank-open & {
         clip-path: inset(0);
@@ -1032,9 +1038,21 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     &__rank-head {
+      z-index: 1;
       height: var(--bar);
-      padding: 0 calc(var(--u) * 20) 0 calc(var(--u) * 12);
+      padding: 0 calc(var(--u) * 20);
       background: #f8f8f8;
+    }
+
+    // as on desktop: the contents move together with the edge, here up under the bar
+    &__rank-body,
+    &__all {
+      transform: translateY(calc(var(--bar) - var(--rank-h)));
+      transition: transform var(--fold) var(--ease);
+
+      .is-rank-open & {
+        transform: none;
+      }
     }
 
     &__rank-label {
@@ -1055,23 +1073,35 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       white-space: nowrap;
     }
 
-    &__list-icon {
-      display: grid;
+    &__all {
+      box-shadow: 0 -1px #f8f8f8; // no seam to the list while both move
     }
 
+    // closed: the icon that opens the list; open: the one that folds it, its arrow points up
     &__fold-btn {
-      img {
-        width: var(--icon-arrow);
-        height: var(--icon-arrow);
+      top: calc(var(--u) * 12);
+      right: calc(var(--u) * 14); // the drawing ends 20px from the edge
+
+      .hero-vote__close-icon {
+        opacity: 0;
+        rotate: -90deg;
+
+        .is-rank-open & {
+          opacity: 1;
+          rotate: 90deg;
+          transition-delay: 0.3s, 0s;
+        }
       }
 
-      top: calc(var(--u) * 12);
-      right: calc(var(--u) * 20);
-      rotate: -90deg; // down
-      transition: rotate 0.45s var(--ease);
+      .hero-vote__open-icon {
+        opacity: 1;
+        rotate: 0deg;
 
-      .is-rank-open & {
-        rotate: 90deg; // up
+        .is-rank-open & {
+          opacity: 0;
+          rotate: 180deg;
+          transition-delay: 0.3s, 0s;
+        }
       }
     }
 
@@ -1170,11 +1200,5 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   .hero-vote *::before {
     animation: none !important;
     transition-duration: 0.01s !important;
-  }
-}
-
-@keyframes hero-icon-in {
-  from {
-    opacity: 0;
   }
 }
