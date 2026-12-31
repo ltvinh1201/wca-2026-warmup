@@ -59,7 +59,8 @@ const CSS = `
   .opening-editor { inset: auto 0 0; width: auto; max-height: 72vh; max-height: 72dvh; }
 }`;
 
-const STYLES = { mosaic: "Ghép khối", pixel: "Vỡ pixel", bands: "Dải ngang", slices: "Lát dọc" };
+const STYLES = { mosaic: "Ghép khối", pixel: "Vỡ pixel", bands: "Dải ngang", slices: "Lát dọc", weave: "Ngang và dọc" };
+const STRIPS = ["bands", "slices", "weave"];
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -92,8 +93,8 @@ const encode = (canvas) => {
   return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85); // Safari cannot write webp
 };
 
-export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf }) => {
-  const defaults = { color: bg.dataset.openingColor || "auto", text: bg.dataset.openingText || "", speed: speedOf(bg.dataset.openingSpeed), style: bg.dataset.openingStyle || "mosaic", images: (bg.dataset.opening || "").split(/\s+/).filter(Boolean) };
+export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf, unevenOf }) => {
+  const defaults = { color: bg.dataset.openingColor || "auto", text: bg.dataset.openingText || "", speed: speedOf(bg.dataset.openingSpeed), uneven: unevenOf(bg.dataset.openingUneven), style: bg.dataset.openingStyle || "mosaic", images: (bg.dataset.opening || "").split(/\s+/).filter(Boolean) };
   const read = () => {
     try {
       const old = JSON.parse(localStorage.getItem(OLD_KEY));
@@ -107,6 +108,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
   let color;
   let text;
   let speed;
+  let uneven; // thickness of the strips, 0 = all the same
   let final; // photo at the end = first photo of the page: null = the one in the page, or { desk, mob, w, h, x, y }, x/y = place of the face
   let style;
   let items;
@@ -117,6 +119,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     color = config.color;
     text = config.text ?? defaults.text;
     speed = speedOf(config.speed ?? defaults.speed);
+    uneven = unevenOf(config.uneven ?? defaults.uneven);
     final = config.final || null;
     style = STYLES[config.style] ? config.style : defaults.style;
     items = (await Promise.all(config.images.map((src) => toItem(src).catch(() => null)))).filter(Boolean);
@@ -132,7 +135,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     paint(item, canvas);
     return (item.cut = encode(canvas));
   };
-  const config = () => ({ color, text, speed, style, final, images: items.map(output) });
+  const config = () => ({ color, text, speed, style, uneven, final, images: items.map(output) });
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(config()));
@@ -146,7 +149,21 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
   const ownLabel = make("label", { className: "opening-editor__own" }, own, "Màu khác");
   const colors = make("div", { className: "opening-editor__colors" });
   const kinds = make("div", { className: "opening-editor__kinds" });
-  const drawKinds = () =>
+  const unevenBar = make("input", { type: "range", min: 0, max: 1, step: 0.05, className: "opening-editor__pace", ariaLabel: "Độ chênh kích thước dải" });
+  const unevenNote = make("p");
+  const unevenBox = make("div", {}, make("h3", { textContent: "Độ chênh kích thước dải" }), unevenBar, unevenNote);
+  const drawUneven = () => {
+    unevenBar.value = uneven;
+    unevenNote.textContent = uneven ? `Dải to nhỏ khác nhau ${Math.round(uneven * 100)}%. Kéo về 0 là đều nhau.` : "Các dải đều nhau. Kéo sang phải để to nhỏ khác nhau.";
+  };
+  unevenBar.oninput = () => {
+    uneven = unevenOf(unevenBar.value);
+    drawUneven();
+  };
+  unevenBar.onchange = save;
+  const drawKinds = () => {
+    unevenBox.hidden = !STRIPS.includes(style);
+    drawUneven();
     kinds.replaceChildren(
       ...Object.entries(STYLES).map(([key, name]) => {
         const el = make("button", { type: "button", textContent: name, onclick: () => ((style = key), drawKinds(), save()) });
@@ -155,6 +172,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
         return el;
       })
     );
+  };
   const pace = make("input", { type: "range", min: 0.5, max: 2, step: 0.1, className: "opening-editor__pace", ariaLabel: "Tốc độ" });
   const paceNote = make("p");
   const number = (n) => n.toLocaleString("vi", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -273,6 +291,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
       { className: "opening-editor__body" },
       make("h3", { textContent: "Kiểu chuyển động" }),
       kinds,
+      unevenBox,
       make("h3", { textContent: "Tốc độ" }),
       pace,
       paceNote,
@@ -436,7 +455,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
   view.onclick = async () => {
     if (panel.classList.contains("is-away")) return;
     panel.classList.add("is-away");
-    await replay({ urls: items.map(output), color, text, speed, style, onColor }).catch((e) => console.warn(e));
+    await replay({ urls: items.map(output), color, text, speed, style, uneven, onColor }).catch((e) => console.warn(e));
     panel.classList.remove("is-away");
   };
   download.onclick = () => {
@@ -463,5 +482,5 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
   drawColors();
   drawItems();
   drawFinal();
-  return { urls: items.map(output), color, text, speed, style, onColor, onReady: () => panel.classList.remove("is-away") };
+  return { urls: items.map(output), color, text, speed, style, uneven, onColor, onReady: () => panel.classList.remove("is-away") };
 };
