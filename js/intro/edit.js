@@ -10,9 +10,13 @@ import { zip } from "./zip.js";
 const FILES = INTRO_FILES; // the text files of intro/, put in by scripts/build-intro.js
 
 const bytes = async (src) => {
-  const answer = await fetch(src);
-  if (!answer.ok) throw new Error(`${src}: ${answer.status}`);
-  const data = new Uint8Array(await answer.arrayBuffer());
+  let data;
+  if (src.startsWith("data:")) data = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+  else {
+    const answer = await fetch(src);
+    if (!answer.ok) throw new Error(`${src}: ${answer.status}`);
+    data = new Uint8Array(await answer.arrayBuffer());
+  }
   return { data, type: data[0] === 0xff && data[1] === 0xd8 ? "jpg" : "webp" };
 };
 
@@ -51,10 +55,17 @@ const earlier = () => {
   const old = JSON.parse(localStorage.getItem("wca-opening-2"));
   return old && { ...old, color: old.color === "auto" ? "gradient" : old.color, images: old.images.map((src) => (src.startsWith("assets/") ? `../${src}` : src)) };
 };
-const pictures = el.dataset.library.split(/\s+/).filter(Boolean).map((name) => `../assets/images/detail/${name}`);
+const pictures = el.dataset.library.split(/\s+/).filter(Boolean).map((name) => (name.startsWith("data:") ? name : `../assets/images/detail/${name}`));
+// as a Claude artifact the page may not start a download itself
+const downloads = window.claude?.use?.("downloads");
+const save = downloads && (async (blob, filename) => {
+  const service = await downloads;
+  if (!service) throw new Error("no downloads here");
+  await service.save({ filename, data: blob });
+});
 
 (async () => {
-  const setup = await openEditor({ bg: el, photo, setPhoto, replay: (choice) => play(el, choice), colorsOf, lengthOf, speedOf, tilesOf, tonesOf, key: "wca-intro-1", earlier, pictures, pack });
+  const setup = await openEditor({ bg: el, photo, setPhoto, replay: (choice) => play(el, choice), colorsOf, lengthOf, speedOf, tilesOf, tonesOf, key: "wca-intro-1", earlier, pictures, pack, save });
   await play(el, setup);
   setup.onReady();
 })();

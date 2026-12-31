@@ -89,7 +89,7 @@ const encode = (canvas) => {
   return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85); // Safari cannot write webp
 };
 
-export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf, tilesOf, tonesOf, key = "wca-opening-2", earlier, pictures, pack }) => {
+export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf, tilesOf, tonesOf, key = "wca-opening-2", earlier, pictures, pack, save: keep }) => {
   const defaults = { color: bg.dataset.openingColor || "auto", speed: speedOf(bg.dataset.openingSpeed), images: (bg.dataset.opening || "").split(/\s+/).filter(Boolean) };
   const read = () => {
     try {
@@ -413,6 +413,7 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     panel.classList.remove("is-away");
   };
   const give = (blob, name) => {
+    if (keep) return keep(blob, name);
     const url = URL.createObjectURL(blob);
     make("a", { href: url, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
@@ -421,11 +422,13 @@ export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf
     if (!pack) return give(new Blob([JSON.stringify(config())], { type: "application/json" }), "intro-config.json");
     download.disabled = true;
     try {
-      give(await pack({ ...config(), final: final || { desk: page.desk, mob: page.mob }, colors: found, tones: tonesOf([...items.map((item) => item.img), photo]) }), "intro.zip");
+      await give(await pack({ ...config(), final: final || { desk: page.desk, mob: page.mob }, colors: found, tones: tonesOf([...items.map((item) => item.img), photo]) }), "intro.zip");
     } catch (e) {
       console.warn(e);
-      note.textContent = "Chưa tạo được file zip. Kiểm tra mạng rồi bấm lại.";
-      note.scrollIntoView({ block: "center" });
+      if (e?.code !== "declined") {
+        note.textContent = "Chưa tải được file zip. Bấm lại lần nữa.";
+        note.scrollIntoView({ block: "center" });
+      }
     }
     download.disabled = false;
   };
