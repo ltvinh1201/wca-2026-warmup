@@ -580,16 +580,43 @@ export const heroVote = () => {
   // The grid opens with "Kiểu trình bày", the banner and the first rows. Its first category is the one of the ribbon.
   const section = grid.sections[0];
 
+  // Things that slide out of an edge on their left and back behind it: numbers of the top 3, on phones also "Kiểu trình bày"
+  const slideIn = (els) =>
+    els.map((el, n) => el.animate([{ transform: "translateX(-101%)" }, { transform: "none" }], { duration: 600, delay: n * 90, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "backwards" }).finished);
+  const slideOut = (els) =>
+    els.map((el, n) => el.animate([{ transform: "none", clipPath: "inset(0)" }, { transform: "translateX(-100%)", clipPath: "inset(0 0 0 100%)" }], { duration: 220, delay: n * 30, easing: "ease-in", fill: "both" }).finished);
+
+  // phones: the two squares of "Kiểu trình bày" leave with the old view and come back, together with the numbers, once the photos
+  // have arrived. A copy on top of the flying photos does the leaving. Returns the function that brings them back.
+  const turnViews = (from, to) => {
+    if (!narrow.matches || still) return () => {};
+    const copy = from.cloneNode(true);
+    copy.classList.add("hero-vote__turn");
+    copy.inert = true;
+    copy.style.top = `${from.getBoundingClientRect().top}px`;
+    hero.append(copy);
+    [from, to].forEach((views) => (views.style.visibility = "hidden"));
+    const gone = Promise.all(slideOut([...copy.querySelectorAll("button")])).then(() => copy.remove());
+    return async () => {
+      await gone;
+      [from, to].forEach((views) => (views.style.visibility = ""));
+      slideIn([...to.querySelectorAll("button")]);
+    };
+  };
+
+  const [heroViews, gridViews] = [".hero-vote__head", ".vote-grid__bar"].map((bar) => hero.querySelector(`${bar} .hero-vote__views`));
+
   // ribbon → grid: the photos of the ribbon take their places in the grid, starting with the active one
   const toGrid = async () => {
     if (flying) return;
+    const openViews = turnViews(heroViews, gridViews);
     const i = Math.max(0, Math.round(goal));
     const land = () => {
       setGridView(true);
       scrollToTop(sectionTop(hero), "instant");
       setViews();
     };
-    if (!painter) return land();
+    if (!painter) return land(), openViews();
     begin();
     const boxes = section.cards.map((_, k) => boxAt(Math.max(-0.999, Math.min(slots.length - 1, k - at))));
     section.el.classList.add("is-landing");
@@ -615,9 +642,8 @@ export const heroVote = () => {
     await Promise.race([Promise.all(flights.map(({ card }) => card.img.decode().catch(() => {}))), wait(400)]);
     section.el.classList.remove("is-landing");
     // top 1, 2, 3 slide out of the left edge of their photo
-    section.el.querySelectorAll(".vote-card__no").forEach((no, n) =>
-      no.animate([{ transform: "translateX(-101%)" }, { transform: "none" }], { duration: 600, delay: n * 90, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "backwards" })
-    );
+    slideIn([...section.el.querySelectorAll(".vote-card__no")]);
+    openViews();
     await nextFrame();
     painter?.clear();
     finish();
@@ -627,6 +653,7 @@ export const heroVote = () => {
   // grid → ribbon: the first photo in view becomes the active nominee, the next ones line up behind it
   const toRibbon = async () => {
     if (flying) return;
+    const openViews = turnViews(gridViews, heroViews);
     const i = Math.max(0, section.cards.findIndex(({ el, thumb }) => {
       if (el.hidden) return false;
       const r = thumb.getBoundingClientRect();
@@ -637,6 +664,7 @@ export const heroVote = () => {
       active = -1;
       goTo(i, true);
       setViews();
+      openViews();
       return draw();
     }
     begin();
@@ -667,11 +695,11 @@ export const heroVote = () => {
     scrollToTop(narrow.matches ? start : start + i * step, "instant");
     setViews();
     stage.append(ghosts, ...numbers.map(({ el }) => el));
-    numbers.reverse().forEach(({ el, box }, n) => {
+    numbers.reverse().forEach(({ el, box }) => {
       el.classList.add("hero-vote__leaving");
       el.style.cssText = `left:${box.x}px;top:${box.y}px`;
-      el.animate([{ transform: "none", clipPath: "inset(0)" }, { transform: "translateX(-100%)", clipPath: "inset(0 0 0 100%)" }], { duration: 220, delay: n * 30, easing: "ease-in", fill: "both" }).finished.finally(() => el.remove());
     });
+    slideOut(numbers.map(({ el }) => el)).forEach((done, n) => done.finally(() => numbers[n].el.remove()));
     measure();
     active = -1;
     show(i);
@@ -689,32 +717,9 @@ export const heroVote = () => {
     await fly(flights);
     ghosts.remove();
     finish();
+    openViews();
     draw();
     wake();
-  };
-
-  // phones: the two squares of "Kiểu trình bày" close towards the edge of the screen and open again from there in the other view
-  const turnViews = async (from, to) => {
-    if (!narrow.matches || still) return;
-    const TURN = { duration: 340, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "both" };
-    const [open, shut] = ["inset(0)", "inset(0 100% 0 0)"];
-    // a copy on top of the flying photos
-    const show = async (views, frames) => {
-      const copy = views.cloneNode(true);
-      copy.classList.add("hero-vote__turn");
-      copy.inert = true;
-      copy.style.top = `${views.getBoundingClientRect().top}px`;
-      hero.append(copy);
-      await copy.animate(frames, TURN).finished;
-      return copy;
-    };
-    const closing = show(from, [{ clipPath: open }, { clipPath: shut }]);
-    [from, to].forEach((views) => (views.style.visibility = "hidden"));
-    (await closing).remove();
-    await wait(280);
-    const copy = await show(to, [{ clipPath: shut }, { clipPath: open }]);
-    [from, to].forEach((views) => (views.style.visibility = ""));
-    copy.remove();
   };
 
   // The page runs to a category of the grid. It always takes the same time: of a long way it only shows the start and the end,
@@ -757,7 +762,6 @@ export const heroVote = () => {
     const view = button.dataset.view;
     if (view === (button.closest(".vote-grid") ? "grid" : "ribbon")) return;
     if (flying) return;
-    turnViews(button.closest(".hero-vote__views"), hero.querySelector(view === "grid" ? ".vote-grid__bar .hero-vote__views" : ".hero-vote__head .hero-vote__views"));
     if (view === "grid") toGrid();
     else toRibbon();
   });
