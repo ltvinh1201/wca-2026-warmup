@@ -1,0 +1,352 @@
+/**
+ * opening.js — Mosaic opening of the nominee page: small cards built out of blocks (flat colour → coarse pixels → picture)
+ * replace each other in the middle of a black screen, then the blocks spread over the whole screen and form the photo of scene 1.
+ * The last frame is the photo exactly as the page shows it, so the canvas can be taken away without anything moving.
+ *
+ * Pictures: data-opening on .detail-page__bg (detail.html), 720 × 810, the face in the middle.
+ * Colour of the blocks, also of every second picture: data-opening-color, "auto" = on every visit another colour found in the
+ * pictures, or a fixed one ("#bbd085"). Both can be chosen by eye on detail.html?intro=edit (./opening-editor.js).
+ */
+
+const BEAT = 0.5; // s between two cards
+const BUILD = 0.42; // s until a card is complete
+const LEAD = 0.45; // s: the black screen has opened far enough for the first card
+const SPREAD = 1.15; // s: blocks of the photo, from the middle to the corners
+const SETTLE = 0.45; // s: the photo comes to rest afterwards
+const FPS = 24; // the blocks jump in steps like in a film, the camera moves smoothly
+const COLS = 3; // blocks of a card; the picture reaches one block further on every side
+const ROWS = 4;
+
+const clamp = (v) => Math.min(1, Math.max(0, v));
+const out = (v) => 1 - (1 - clamp(v)) ** 3;
+const inOut = (v) => ((v = clamp(v)), v < 0.5 ? 4 * v ** 3 : 1 - (2 - 2 * v) ** 3 / 2);
+const mix = (a, b, t) => a + (b - a) * t;
+
+// same "random" pattern on every visit
+const random = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const sheet = (w, h) => Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
+
+// average colours: halved again and again, a single big step would only pick a few pixels
+const coarse = (source, cols, rows) => {
+  let from = source;
+  while (from.width > cols * 2 && from.height > rows * 2) {
+    const half = sheet(from.width / 2, from.height / 2);
+    half.getContext("2d").drawImage(from, 0, 0, half.width, half.height);
+    from = half;
+  }
+  const small = sheet(cols, rows);
+  small.getContext("2d").drawImage(from, 0, 0, cols, rows);
+  return small;
+};
+
+const fitted = (img) => {
+  const small = sheet(384, 432);
+  small.getContext("2d").drawImage(img, 0, 0, 384, 432);
+  return small;
+};
+
+// picture of a card, every second one in black + accent
+const print = (img, accent) => {
+  const art = sheet(img.naturalWidth, img.naturalHeight);
+  const c = art.getContext("2d");
+  c.drawImage(img, 0, 0);
+  if (accent) {
+    [["saturation", "#808080"], ["overlay", "rgba(128, 128, 128, 0.35)"], ["multiply", accent]].forEach(([mode, color]) => {
+      c.globalCompositeOperation = mode;
+      c.fillStyle = color;
+      c.fillRect(0, 0, art.width, art.height);
+    });
+  }
+  return { art, pixels: coarse(art, (COLS + 2) * 2, (ROWS + 2) * 2) };
+};
+
+// blocks in the order in which they appear: a walk that starts at one edge and always goes on next to what is there
+const walk = (rnd) => {
+  const left = [];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) left.push({ x, y });
+  const done = left.splice(Math.floor(rnd() * left.length), 1);
+  while (left.length) {
+    const near = left.filter((a) => done.some((b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1));
+    const next = near[Math.floor(rnd() * near.length)];
+    left.splice(left.indexOf(next), 1);
+    done.push(next);
+  }
+  return done;
+};
+
+const makeCard = (picture, index) => {
+  const rnd = random(index * 97 + 11);
+  const blocks = walk(rnd).map((b, i, all) => ({ ...b, w: 1, h: 1, at: (i / all.length) * BUILD, flat: rnd() < 0.4 }));
+  // blocks that stick out for a moment, some of them only as a narrow strip
+  const spill = [0, 1, 2, 3].map((side) => {
+    const thin = rnd() < 0.5 ? 0.34 : 1;
+    const x = Math.floor(rnd() * COLS);
+    const y = Math.floor(rnd() * ROWS);
+    const place = [{ x, y: -thin, w: 1, h: thin }, { x: COLS, y, w: thin, h: 1 }, { x, y: ROWS, w: 1, h: thin }, { x: -thin, y, w: thin, h: 1 }][side];
+    const at = BUILD * mix(0.25, 0.9, rnd());
+    return { ...place, at, until: at + mix(0.16, 0.4, rnd()), flat: rnd() < 0.5 };
+  });
+  // strip of flat colour that stays at the outer edge
+  const edge = { x: index % 2 ? COLS : -0.3, y: 1 + Math.floor(rnd() * 2), w: 0.3, h: 1, at: BUILD * 0.8 };
+  return { ...picture, blocks, spill, edge, start: LEAD + index * BEAT, side: index % 2 ? 1 : -1 };
+};
+
+// ── colours that are really in the pictures ──
+const toHsl = (r, g, b) => {
+  [r, g, b] = [r / 255, g / 255, b / 255];
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const l = max - d / 2;
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
+};
+const toHex = (h, s, l) => {
+  const part = (n) => {
+    const k = (n + h / 30) % 12;
+    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return `#${[0, 8, 4].map((n) => part(n).toString(16).padStart(2, "0")).join("")}`;
+};
+
+/** The strongest colours of the pictures, no greys and no skin; dark ones are lifted so that the blocks stand out from black. */
+export const colorsOf = (images) => {
+  const found = [];
+  images.forEach((img) => {
+    const small = coarse(fitted(img), 48, 54);
+    const data = small.getContext("2d").getImageData(0, 0, 48, 54).data;
+    const bins = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+      const [h, s, l] = toHsl(data[i], data[i + 1], data[i + 2]);
+      if (s < 0.22 || l < 0.15 || l > 0.9 || ((h < 34 || h > 335) && s < 0.75)) continue;
+      const key = `${Math.floor(h / 24)} ${Math.floor(l * 3)}`;
+      const bin = bins.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+      bin.n += s;
+      ["r", "g", "b"].forEach((c, k) => (bin[c] += data[i + k] * s));
+      bins.set(key, bin);
+    }
+    [...bins.values()]
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 3)
+      .filter((bin) => bin.n > 25)
+      .forEach(({ n, r, g, b }) => {
+        const [h, s, l] = toHsl(r / n, g / n, b / n);
+        const color = { n, h, s, l: Math.min(0.82, Math.max(0.5, l)) };
+        const twin = found.find((o) => Math.min(Math.abs(o.h - h), 360 - Math.abs(o.h - h)) < 16 && Math.abs(o.l - color.l) < 0.12);
+        if (!twin) found.push(color);
+        else if (n > twin.n) Object.assign(twin, color);
+      });
+  });
+  return found.sort((a, b) => b.n - a.n).slice(0, 8).map(({ h, s, l }) => toHex(h, s, l));
+};
+
+let lastColor = "";
+const anyColor = (images) => {
+  const all = colorsOf(images);
+  const list = all.length > 1 ? all.filter((color) => color !== lastColor) : all;
+  return (lastColor = list[Math.floor(Math.random() * list.length)] || "");
+};
+
+/**
+ * Loads the pictures; resolves with a function that plays the opening (its .color = colour of the blocks), or with null if
+ * there is nothing to play. setup = { urls, color } of the editor instead of the attributes in the page.
+ */
+export const prepareOpening = async ({ bg, photo }, setup) => {
+  const urls = setup?.urls || (bg.dataset.opening || "").split(/\s+/).filter(Boolean);
+  if (!urls.length) return null;
+  const load = (src) => {
+    const img = new Image();
+    img.src = src;
+    return img.decode().then(() => img, () => null);
+  };
+  const late = new Promise((resolve) => setTimeout(resolve, 6000, null)); // slow connection: go without that picture
+  const [images] = await Promise.all([Promise.all(urls.map((src) => Promise.race([load(src), late]))), photo.decode().catch(() => {})]);
+  const pictures = images.filter(Boolean);
+  if (pictures.length < 2 || !photo.naturalWidth) return null;
+  const wish = setup?.color || bg.dataset.openingColor || "auto";
+  const color = (wish === "auto" ? anyColor([...pictures, photo]) : wish) || getComputedStyle(bg).getPropertyValue("--accent").trim() || "#bbd085";
+  return Object.assign(() => play({ bg, photo, pictures, accent: color }), { color });
+};
+
+const play = ({ bg, photo, pictures, accent }) => {
+  const cards = pictures.map((img, i) => makeCard(print(img, i % 2 ? accent : ""), i));
+  const spreadAt = LEAD + cards.length * BEAT;
+  const end = spreadAt + SPREAD + SETTLE;
+
+  const canvas = sheet(1, 1);
+  canvas.className = "detail-page__mosaic";
+  const c = canvas.getContext("2d", { alpha: false });
+  let W, H, ratio, full, fullPixels, cells, size, rest;
+
+  // the photo as css shows it (object-fit: cover + object-position), drawn once at the size of the screen
+  const measure = () => {
+    W = bg.offsetWidth;
+    H = bg.offsetHeight;
+    ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * ratio);
+    canvas.height = Math.round(H * ratio);
+    const css = getComputedStyle(photo);
+    const [px, py] = css.objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+    const box = { x: photo.offsetLeft, y: photo.offsetTop, w: photo.offsetWidth, h: photo.offsetHeight };
+    const zoom = Math.max(box.w / photo.naturalWidth, box.h / photo.naturalHeight);
+    const [w, h] = [photo.naturalWidth * zoom, photo.naturalHeight * zoom];
+    full = sheet(canvas.width, canvas.height);
+    const f = full.getContext("2d");
+    f.imageSmoothingQuality = "high";
+    f.drawImage(photo, (box.x + (box.w - w) * px) * ratio, (box.y + (box.h - h) * py) * ratio, w * ratio, h * ratio);
+
+    rest = Math.min(H * 0.5, (W * 0.44) / 0.8); // height of a card
+    size = Math.max(W, H) / 12;
+    const cols = Math.ceil(W / size);
+    const rows = Math.ceil(H / size);
+    const rnd = random(5);
+    const noise = Array.from({ length: (cols + 2) * (rows + 2) }, rnd);
+    cells = [];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const far = Math.max(Math.abs((x + 0.5) / cols - 0.5), Math.abs((y + 0.5) / rows - 0.5)) * 2;
+        const lump = noise[(y >> 1) * cols + (x >> 1)]; // neighbours come together
+        cells.push({ x, y, at: SPREAD * 0.86 * clamp(far * 0.72 + lump * 0.28), flat: rnd() < 0.45 });
+      }
+    }
+    // whole pixels per block, so that the grid of colours fits the grid of blocks
+    const grid = sheet(cols * 32, rows * 32);
+    const k = 32 / (size * ratio);
+    grid.getContext("2d").drawImage(full, 0, 0, full.width * k, full.height * k);
+    // the last column / row can hang over the edge: stretch the photo's border into it
+    const g = grid.getContext("2d");
+    if (full.width * k < grid.width - 1) g.drawImage(full, full.width - 2, 0, 1, full.height, full.width * k - 1, 0, grid.width - full.width * k + 1, full.height * k);
+    if (full.height * k < grid.height - 1) g.drawImage(grid, 0, full.height * k - 2, grid.width, 1, 0, full.height * k - 1, grid.width, grid.height - full.height * k + 1);
+    fullPixels = coarse(grid, cols * 2, rows * 2);
+  };
+
+  const drawCard = (card, t, x, y, h) => {
+    const age = t - card.start;
+    if (age < 0) return;
+    const step = Math.floor(age * FPS) / FPS;
+    const bw = (h * 0.8) / COLS;
+    const bh = h / ROWS;
+    const left = x - (bw * COLS) / 2;
+    const top = y - h / 2;
+    // the picture starts close up and draws back while the card is built
+    const zoom = mix(1.7, 1, out(age / 0.75));
+    const from = (source, b) => {
+      const u = ((b.x - COLS / 2) / zoom + COLS / 2 + 1) / (COLS + 2);
+      const v = ((b.y - ROWS / 2) / zoom + ROWS / 2 + 1) / (ROWS + 2);
+      return [source, u * source.width, v * source.height, (b.w / zoom / (COLS + 2)) * source.width, (b.h / zoom / (ROWS + 2)) * source.height];
+    };
+    const put = (b) => {
+      const own = step - b.at;
+      if (own < 0 || own > (b.until ?? 99) - b.at) return;
+      // whole device pixels, otherwise hairlines show between the blocks
+      const [x0, y0] = [Math.round(left + b.x * bw), Math.round(top + b.y * bh)];
+      const [x1, y1] = [Math.round(left + (b.x + b.w) * bw), Math.round(top + (b.y + b.h) * bh)];
+      const flat = b.flat ? 0.085 : 0;
+      if (b === card.edge || own < flat) {
+        c.fillStyle = accent;
+        c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        return;
+      }
+      const rough = own < flat + 0.125;
+      if (rough) {
+        // 2 × 2 colours
+        const { pixels } = card;
+        c.imageSmoothingEnabled = false;
+        c.drawImage(pixels, (Math.max(-1, b.x) + 1) * 2, (Math.max(-1, b.y) + 1) * 2, 2, 2, x0, y0, x1 - x0, y1 - y0);
+        c.imageSmoothingEnabled = true;
+      } else c.drawImage(...from(card.art, b), x0, y0, x1 - x0, y1 - y0);
+    };
+    put(card.edge);
+    card.blocks.forEach(put);
+    card.spill.forEach(put);
+    // flat block that runs ahead of the walk
+    const next = card.blocks[Math.floor((step / BUILD) * card.blocks.length) + 2];
+    if (next) {
+      c.fillStyle = accent;
+      c.fillRect(Math.round(left + (next.x - (card.side < 0 ? 0.6 : 0)) * bw), Math.round(top + next.y * bh), Math.round(bw * 1.6), Math.round(bh));
+    }
+  };
+
+  const drawFull = (t) => {
+    const age = t - spreadAt;
+    if (age < 0) return;
+    const step = Math.floor(age * FPS) / FPS;
+    const zoom = mix(1.14, 1, out(age / (SPREAD + SETTLE)));
+    const unit = size * ratio;
+    const [fx, fy] = [canvas.width * 0.48, canvas.height * 0.35];
+    cells.forEach((b) => {
+      const own = step - b.at;
+      if (own < 0) return;
+      const [x0, y0] = [Math.round(b.x * unit), Math.round(b.y * unit)];
+      const w = Math.min(canvas.width, Math.round((b.x + 1) * unit)) - x0;
+      const h = Math.min(canvas.height, Math.round((b.y + 1) * unit)) - y0;
+      const flat = b.flat ? 0.125 : 0;
+      if (own < flat) {
+        c.fillStyle = accent;
+        c.fillRect(x0, y0, w, h);
+      } else if (own < flat + 0.125) {
+        c.imageSmoothingEnabled = false;
+        c.drawImage(fullPixels, b.x * 2, b.y * 2, 2 * (w / unit), 2 * (h / unit), x0, y0, w, h);
+        c.imageSmoothingEnabled = true;
+      } else c.drawImage(full, fx + (x0 - fx) / zoom, fy + (y0 - fy) / zoom, w / zoom, h / zoom, x0, y0, w, h);
+    });
+  };
+
+  const draw = (t) => {
+    c.fillStyle = "#000";
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    const beat = (t - LEAD) / BEAT;
+    if (t < spreadAt + SPREAD) {
+      // camera: the first card stands in the middle, then the pair does; every new card pushes it closer
+      const pair = inOut((t - LEAD - BEAT * 0.8) / 0.45);
+      const push = 1 + 0.1 * (1 - out((beat - Math.floor(beat)) / 0.9)) + 0.12 * clamp(beat / cards.length);
+      const h = rest * ratio * push;
+      const w = h * 0.8;
+      const current = Math.min(cards.length - 1, Math.floor(beat));
+      cards.forEach((card, i) => {
+        if (i > current || i < current - 2) return; // two stand, the third lies under the new one until that is complete
+        // a new card is a little too big, an old one gives way; both keep touching in the middle
+        const age = t - card.start;
+        const grown = mix(1.2, 1, out(age / 0.5)) * mix(1, 0.86, inOut((age - BEAT) / 0.4));
+        const x = canvas.width / 2 + card.side * w * grown * 0.498 * pair;
+        drawCard(card, t, x, canvas.height / 2, h * grown);
+      });
+    }
+    drawFull(t);
+  };
+
+  measure();
+  draw(0);
+  bg.append(canvas);
+  addEventListener("resize", measure);
+
+  return new Promise((resolve) => {
+    const begin = performance.now();
+    let ahead = 0; // s that have been skipped
+    let last = 0;
+    // a click, key or attempt to scroll goes straight to the photo
+    const skip = () => {
+      if (last < spreadAt) ahead += spreadAt - last;
+    };
+    const events = ["pointerdown", "wheel", "keydown"];
+    events.forEach((type) => addEventListener(type, skip, { passive: true }));
+    const finish = () => {
+      removeEventListener("resize", measure);
+      events.forEach((type) => removeEventListener(type, skip));
+      canvas.remove();
+      resolve();
+    };
+    const frame = () => {
+      last = (performance.now() - begin) / 1000 + ahead;
+      if (last >= end) return finish();
+      draw(last);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+};

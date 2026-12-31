@@ -7,9 +7,11 @@ import { loader } from "../shared/intro-state.js";
 import { lockScroll } from "../shared/opening.js";
 import { reveal } from "../shared/reveal.js";
 import { onPageScroll } from "../shared/util.js";
+import { colorsOf, prepareOpening } from "./opening.js";
 
 // ── Nominee detail page (detail.html, scss/_detail-page.scss) ──
-// Opening: the photo opens from the line of the preloader, then the text of scene 1 comes in (.is-in).
+// Opening: a black screen opens from the line of the preloader, the mosaic plays and turns into the photo (./opening.js),
+// then the text of scene 1 comes in (.is-in).
 // After that the scenes follow the scroll position; p counts screens scrolled:
 //   0   → 1.6  AUTO  everything but the photo leaves, then the coloured block pushes the photo to the left and its lines
 //                    rise out of their masks from top to bottom (phones: the block comes from below)
@@ -38,6 +40,7 @@ export const detailPage = () => {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const phone = matchMedia("(max-width: 767px)");
   const clamp = (v) => Math.min(1, Math.max(0, v));
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
   const smooth = (v) => v * v * (3 - 2 * v);
 
   // ── text that comes in line by line ──
@@ -469,8 +472,8 @@ export const detailPage = () => {
   });
 
   // ── opening ──
-  // Works with any photo: it comes up dim, a wide light opens from the face (--focus-x/y) over the whole picture
-  // then the texts run in (times: scss, "opening").
+  // The mosaic of ./opening.js ends in the photo, then the texts run in (times: scss, "opening").
+  // Without its pictures: the photo comes up dim and a wide light opens from the face (--focus-x/y) over the whole picture.
   // phones: the two big rows take the full width between the margins
   const fitAwards = () => {
     awards.style.fontSize = "";
@@ -505,26 +508,54 @@ export const detailPage = () => {
   if (!root.classList.contains("is-intro")) return stage.classList.add("is-in"), drawBars();
   const veil = document.createElement("div");
   veil.className = "detail-page__veil";
-  bg.append(veil);
-  const unlock = lockScroll();
-  lenis?.stop();
-  photo.decode().catch(() => {}).then(() => {
-    loader.step("data");
+  const open = async (mosaic) => {
+    const unlock = lockScroll();
+    lenis?.stop();
+    bg.append(veil);
+    await loader.full;
+    let wait = 850; // the texts come in while the light is still opening
+    if (mosaic) {
+      root.classList.add("is-mosaic");
+      const played = mosaic();
+      root.classList.add("is-hero-open");
+      await played;
+      wait = 0;
+    } else root.classList.add("is-hero-open");
+    await pause(wait);
+    stage.classList.add("is-in");
+    runSlogan();
+    drawBars();
+    await pause(1850);
+    clearTimeout(window.WCA_INTRO_LIMIT);
+    root.classList.remove("is-intro", "is-hero-open", "is-mosaic");
+    veil.remove();
+    unlock();
+    lenis?.resize();
+    lenis?.start();
+  };
+
+  // detail.html?intro=edit: panel to choose pictures and colour (./opening-editor.js), never loaded for visitors
+  const replay = async (setup) => {
+    const mosaic = await prepareOpening({ bg, photo }, setup);
+    setup.onColor?.(mosaic?.color);
+    lenis?.scrollTo(0, { immediate: true, force: true });
+    stage.classList.remove("is-in");
+    root.classList.add("is-intro");
+    await open(mosaic);
+  };
+  const startEditor = async () => {
+    if (!window.WCA_OPENING_EDITOR && !/[?&]intro=edit\b/.test(location.search)) return null;
+    const start = window.WCA_OPENING_EDITOR || (await import(new URL(`js/detail/opening-editor.js?v=${window.WCA_VERSION}`, document.baseURI).href)).default;
+    return start({ bg, photo, replay, colorsOf });
+  };
+
+  photo.decode().catch(() => {}).then(() => loader.step("data"));
+  (async () => {
+    const setup = await startEditor().catch((e) => console.warn(e));
+    const mosaic = await prepareOpening({ bg, photo }, setup).catch(() => null);
+    setup?.onColor?.(mosaic?.color);
     loader.step("art");
-  });
-  loader.full.then(() => {
-    root.classList.add("is-hero-open");
-    setTimeout(() => {
-      stage.classList.add("is-in");
-      runSlogan();
-      drawBars();
-    }, 850);
-    setTimeout(() => {
-      root.classList.remove("is-intro", "is-hero-open");
-      veil.remove();
-      unlock();
-      lenis?.resize();
-      lenis?.start();
-    }, 2700);
-  });
+    await open(mosaic);
+    setup?.onReady?.();
+  })();
 };

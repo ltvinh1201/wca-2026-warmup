@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "1602e5f49f";
+      window.WCA_VERSION = "789c55bb5c";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -46,18 +46,18 @@
       if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     </script>
     <script>
-      // preloader (js/loader.js), then the opening sequence (js/detail/detail.js detailPage): the photo opens, then the text comes in
+      // preloader (js/loader.js), then the opening sequence (js/detail/detail.js detailPage): the mosaic turns into the photo, then the text comes in
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("is-intro", "is-loading");
-        setTimeout(function () { document.documentElement.classList.remove("is-intro", "is-loading"); }, 20000); // safety net
+        window.WCA_INTRO_LIMIT = setTimeout(function () { document.documentElement.classList.remove("is-intro", "is-loading"); }, 26000); // safety net
       }
     </script>
     <script>
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=1602e5f49f" />
-    <script type="module" src="js/importHtml.js?v=1602e5f49f"></script>
+    <link rel="stylesheet" href="css/main.css?v=789c55bb5c" />
+    <script type="module" src="js/importHtml.js?v=789c55bb5c"></script>
   </head>
 
   <body data-page="detail" data-stage="vote">
@@ -84,7 +84,9 @@
         <div class="detail-page__stage">
           <!-- scenes 1–2; in scene 3 the whole panel shrinks into the top left corner -->
           <div class="detail-page__panel">
-            <div class="detail-page__bg" style="--focus-x: 47%; --focus-y: 32%">
+            <!-- data-opening = small pictures of the mosaic that plays before the photo (js/detail/opening.js); leave it out for an opening without mosaic.
+                 data-opening-color = auto (another colour out of the pictures on every visit) or a fixed one, #bbd085. Choose both by eye: detail.html?intro=edit -->
+            <div class="detail-page__bg" style="--focus-x: 47%; --focus-y: 32%" data-opening="assets/images/detail/opening/1.webp assets/images/detail/opening/2.webp assets/images/detail/opening/3.webp assets/images/detail/opening/4.webp assets/images/detail/opening/5.webp assets/images/detail/opening/6.webp" data-opening-color="auto">
               <!-- For another nominee only these two pictures change (hero-mob is optional). --focus-x / --focus-y above = where the face is, in % of the screen: the light starts there,
                    and that point stays in the middle when the photo makes room for the block. -->
               <picture>
@@ -396,10 +398,10 @@
       </div>
     </main>
 
-    <script src="js/loader.js?v=1602e5f49f"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=1602e5f49f"></script>
-    <script src="js/swiper-bundle.min.js?v=1602e5f49f"></script>
-    <script src="js/fancybox.umd.js?v=1602e5f49f"></script>
-    <script type="module" src="js/init-dist.js?v=1602e5f49f"></script>
+    <script src="js/loader.js?v=789c55bb5c"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=789c55bb5c"></script>
+    <script src="js/swiper-bundle.min.js?v=789c55bb5c"></script>
+    <script src="js/fancybox.umd.js?v=789c55bb5c"></script>
+    <script type="module" src="js/init-dist.js?v=789c55bb5c"></script>
   </body>
 </html>

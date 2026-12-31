@@ -1,0 +1,307 @@
+/**
+ * opening-editor.js — Panel to choose the pictures and the colour of the mosaic opening: detail.html?intro=edit.
+ * Loaded by js/detail/detail.js only with that address. Nothing is sent anywhere: the choice stays in this browser until it is
+ * saved as a file ("Tải cấu hình"), which scripts/apply-opening.js puts into the page.
+ */
+
+const [W, H] = [720, 810];
+const KEY = "wca-opening";
+const MIN = 2;
+const MAX = 10;
+
+const CSS = `
+.opening-editor { position: fixed; top: 16px; right: 16px; z-index: 9000; width: 320px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
+  display: flex; flex-direction: column; background: #fff; color: #191919; font: 14px/1.4 system-ui, sans-serif; box-shadow: 0 8px 40px rgba(0,0,0,.35); transition: opacity .25s; }
+.opening-editor.is-away { opacity: 0; visibility: hidden; pointer-events: none; }
+.opening-editor [hidden] { display: none !important; }
+.opening-editor * { box-sizing: border-box; }
+.opening-editor button { font: inherit; color: inherit; cursor: pointer; border: 0; background: #eee; padding: 10px 12px; }
+.opening-editor button:hover { background: #e2e2e2; }
+.opening-editor button:disabled { opacity: .35; cursor: default; }
+.opening-editor :focus-visible { outline: 2px solid #191919; outline-offset: 2px; }
+.opening-editor header { display: flex; justify-content: space-between; align-items: center; padding: 6px 6px 6px 16px; border-bottom: 1px solid #e4e4e4; font-weight: 600; }
+.opening-editor header button { background: none; font-weight: 400; }
+.opening-editor__body { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+.opening-editor.is-small .opening-editor__body, .opening-editor.is-small footer { display: none; }
+.opening-editor h3 { margin: 16px 0 8px; font-size: 14px; font-weight: 600; }
+.opening-editor p { margin: 8px 0 0; color: #666; font-size: 13px; }
+.opening-editor__colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.opening-editor__colors button, .opening-editor__colors label { height: 40px; }
+.opening-editor__auto { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.opening-editor__auto i { width: 20px; height: 20px; background: #ccc; }
+.opening-editor__swatch { width: 40px; padding: 0 !important; background: var(--c) !important; }
+.opening-editor__own { display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #eee; cursor: pointer; }
+.opening-editor__own input { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.opening-editor .is-chosen { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #191919; }
+.opening-editor__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.opening-editor__item { position: relative; padding: 0 !important; aspect-ratio: 8 / 9; overflow: hidden; }
+.opening-editor__item canvas, .opening-editor__item img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.opening-editor__item span { position: absolute; left: 0; top: 0; padding: 1px 6px; background: #191919; color: #fff; font-size: 12px; }
+.opening-editor__tools { display: grid; grid-template-columns: 112px 1fr; gap: 12px; margin-top: 12px; }
+.opening-editor__tools canvas { width: 112px; height: 126px; cursor: grab; touch-action: none; }
+.opening-editor__tools div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+.opening-editor__tools label, .opening-editor__tools .is-wide { grid-column: 1 / -1; }
+.opening-editor__tools button { padding: 10px 4px; white-space: nowrap; }
+.opening-editor__tools input { width: 100%; accent-color: #191919; }
+.opening-editor__add { width: 100%; margin-top: 12px; }
+.opening-editor footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px; border-top: 1px solid #e4e4e4; }
+.opening-editor .is-main { background: #191919; color: #fff; }
+.opening-editor .is-main:hover { background: #333; }
+.opening-editor .is-reset { grid-column: 1 / -1; padding: 4px; background: none; color: #666; font-size: 13px; }
+@media (max-width: 767px) {
+  .opening-editor { inset: auto 0 0; width: auto; max-height: 72vh; max-height: 72dvh; }
+}`;
+
+const make = (tag, props = {}, ...children) => {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...children);
+  return el;
+};
+
+const load = async (src) => {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img;
+};
+
+const clamp = (v) => Math.min(1, Math.max(0, v));
+
+// part of the picture that is shown: x, y = 0…1 (left/top … right/bottom), zoom from 1
+const paint = (item, canvas) => {
+  const { img, x, y, zoom } = item;
+  const scale = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight) * zoom;
+  const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale];
+  const c = canvas.getContext("2d");
+  c.imageSmoothingQuality = "high";
+  c.drawImage(img, (canvas.width - w) * x, (canvas.height - h) * y, w, h);
+  return { w: w - canvas.width, h: h - canvas.height };
+};
+
+const encode = (canvas) => {
+  const webp = canvas.toDataURL("image/webp", 0.8);
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85); // Safari cannot write webp
+};
+
+export default async ({ bg, photo, replay, colorsOf }) => {
+  const defaults = { color: bg.dataset.openingColor || "auto", images: (bg.dataset.opening || "").split(/\s+/).filter(Boolean) };
+  const read = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      return saved?.images?.length >= MIN ? saved : null;
+    } catch {
+      return null;
+    }
+  };
+
+  let color;
+  let items;
+  let chosen = -1;
+  let found = [];
+  const toItem = async (src) => ({ img: await load(src), src, x: 0.5, y: 0.5, zoom: 1 });
+  const take = async (config) => {
+    color = config.color;
+    items = (await Promise.all(config.images.map((src) => toItem(src).catch(() => null)))).filter(Boolean);
+  };
+  await take(read() || defaults);
+
+  // an untouched picture that already has the right size stays the file it is, everything else is cut out
+  const output = (item) => {
+    const same = item.zoom === 1 && item.x === 0.5 && item.y === 0.5 && item.img.naturalWidth === W && item.img.naturalHeight === H;
+    if (same && item.src) return item.src;
+    if (item.cut) return item.cut;
+    const canvas = make("canvas", { width: W, height: H });
+    paint(item, canvas);
+    return (item.cut = encode(canvas));
+  };
+  const config = () => ({ color, images: items.map(output) });
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(config()));
+    } catch {} // full or not allowed: the choice then only lasts until the page is closed
+  };
+
+  // ── panel ──
+  document.head.append(make("style", { textContent: CSS }));
+  const auto = make("button", { type: "button", className: "opening-editor__auto" }, make("i"), "Ngẫu nhiên, lấy từ ảnh");
+  const own = make("input", { type: "color", value: "#bbd085" });
+  const ownLabel = make("label", { className: "opening-editor__own" }, own, "Màu khác");
+  const colors = make("div", { className: "opening-editor__colors" });
+  const grid = make("div", { className: "opening-editor__grid" });
+  const tools = make("div", { className: "opening-editor__tools", hidden: true });
+  const file = make("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
+  const add = make("button", { type: "button", className: "opening-editor__add", textContent: "Thêm ảnh từ máy", onclick: () => file.click() });
+  const library = make("div", { className: "opening-editor__grid" });
+  const note = make("p", { role: "status" });
+  const fold = make("button", { type: "button", textContent: "Thu gọn" });
+  const view = make("button", { type: "button", className: "is-main", textContent: "Xem intro" });
+  const download = make("button", { type: "button", textContent: "Tải cấu hình" });
+  const reset = make("button", { type: "button", className: "is-reset", textContent: "Về mặc định" });
+  const panel = make(
+    "aside",
+    { className: "opening-editor is-away", ariaLabel: "Chỉnh intro" },
+    make("header", {}, "Chỉnh intro", fold),
+    make(
+      "div",
+      { className: "opening-editor__body" },
+      make("h3", { textContent: "Màu khối" }),
+      colors,
+      make("h3", { textContent: "Ảnh trong intro" }),
+      grid,
+      tools,
+      note,
+      add,
+      file,
+      make("h3", { textContent: "Ảnh có sẵn trong bài" }),
+      library
+    ),
+    make("footer", {}, view, download, reset)
+  );
+  panel.setAttribute("data-lenis-prevent", "");
+  document.body.append(panel);
+
+  const drawColors = () => {
+    const swatches = found.map((c) => {
+      const el = make("button", { type: "button", className: "opening-editor__swatch", title: c, ariaLabel: `Màu ${c}`, onclick: () => setColor(c) });
+      el.style.setProperty("--c", c);
+      el.classList.toggle("is-chosen", c === color);
+      return el;
+    });
+    auto.classList.toggle("is-chosen", color === "auto");
+    ownLabel.classList.toggle("is-chosen", color !== "auto" && !found.includes(color));
+    if (color !== "auto") own.value = color;
+    colors.replaceChildren(auto, ...swatches, ownLabel);
+  };
+  const setColor = (value) => {
+    color = value;
+    drawColors();
+    save();
+  };
+  auto.onclick = () => setColor("auto");
+  own.oninput = () => {
+    color = own.value;
+    colors.querySelectorAll(".is-chosen").forEach((el) => el.classList.remove("is-chosen"));
+    ownLabel.classList.add("is-chosen");
+  };
+  own.onchange = () => setColor(own.value);
+
+  const changed = () => {
+    found = colorsOf([...items.map((item) => item.img), photo]);
+    drawColors();
+    drawItems();
+    save();
+  };
+  const move = (step) => {
+    const [item] = items.splice(chosen, 1);
+    items.splice((chosen += step), 0, item);
+    changed();
+  };
+  const drawTools = () => {
+    const item = items[chosen];
+    tools.hidden = !item;
+    if (!item) return tools.replaceChildren();
+    const canvas = make("canvas", { width: 224, height: 252 });
+    const zoom = make("input", { type: "range", min: 1, max: 3, step: 0.02, value: item.zoom, ariaLabel: "Phóng to" });
+    const small = () => grid.children[chosen].querySelector("canvas");
+    let spare;
+    const repaint = () => {
+      item.cut = null;
+      spare = paint(item, canvas);
+      paint(item, small());
+    };
+    spare = paint(item, canvas);
+    canvas.onpointerdown = (e) => canvas.setPointerCapture(e.pointerId);
+    canvas.onpointermove = (e) => {
+      if (!canvas.hasPointerCapture(e.pointerId)) return;
+      if (spare.w > 0.5) item.x = clamp(item.x - (e.movementX * 2) / spare.w);
+      if (spare.h > 0.5) item.y = clamp(item.y - (e.movementY * 2) / spare.h);
+      repaint();
+    };
+    canvas.onpointerup = save;
+    zoom.oninput = () => {
+      item.zoom = +zoom.value;
+      repaint();
+    };
+    zoom.onchange = save;
+    const button = (text, disabled, onclick, className = "") => make("button", { type: "button", textContent: text, disabled, onclick, className });
+    tools.replaceChildren(
+      canvas,
+      make(
+        "div",
+        {},
+        make("label", {}, "Phóng to", zoom),
+        button("← Trước", chosen === 0, () => move(-1)),
+        button("Sau →", chosen === items.length - 1, () => move(1)),
+        button("Bỏ ảnh này", items.length <= MIN, () => {
+          items.splice(chosen, 1);
+          chosen = -1;
+          changed();
+        }, "is-wide")
+      )
+    );
+  };
+  const drawItems = () => {
+    grid.replaceChildren(
+      ...items.map((item, i) => {
+        const canvas = make("canvas", { width: 144, height: 162 });
+        paint(item, canvas);
+        const el = make("button", { type: "button", className: "opening-editor__item", ariaLabel: `Ảnh ${i + 1}`, onclick: () => ((chosen = chosen === i ? -1 : i), drawItems()) }, canvas, make("span", { textContent: i + 1 }));
+        el.classList.toggle("is-chosen", i === chosen);
+        return el;
+      })
+    );
+    drawTools();
+    const full = items.length >= MAX;
+    add.disabled = full;
+    note.textContent = full ? `Tối đa ${MAX} ảnh. Bỏ bớt một ảnh để thêm ảnh khác.` : chosen < 0 ? "Bấm vào ảnh để đổi thứ tự, canh khung hoặc bỏ." : "Kéo ảnh lớn để canh khung, mặt nên nằm giữa.";
+  };
+  const append = async (sources) => {
+    const failed = [];
+    for (const { src, name } of sources) {
+      if (items.length >= MAX) break;
+      try {
+        items.push({ ...(await toItem(src)), y: 0.3 });
+      } catch {
+        failed.push(name);
+      }
+    }
+    chosen = items.length - 1;
+    changed();
+    if (failed.length) note.textContent = `Không đọc được: ${failed.join(", ")}. Dùng ảnh JPG, PNG hoặc WebP.`;
+  };
+  file.onchange = () => {
+    append([...file.files].map((f) => ({ src: URL.createObjectURL(f), name: f.name })));
+    file.value = "";
+  };
+
+  const pictures = new Set([...document.querySelectorAll(".detail-article img")].map((img) => img.currentSrc || img.src).filter((src) => src && !/\.svg(\?|$)|^data:image\/svg/.test(src)));
+  library.append(
+    ...[...pictures].map((src, i) => make("button", { type: "button", className: "opening-editor__item", ariaLabel: `Thêm ảnh trong bài ${i + 1}`, onclick: () => append([{ src, name: `ảnh ${i + 1}` }]) }, make("img", { src, alt: "" })))
+  );
+
+  fold.onclick = () => (fold.textContent = panel.classList.toggle("is-small") ? "Mở ra" : "Thu gọn");
+  const onColor = (c) => c && (auto.querySelector("i").style.background = c);
+  // the panel is out of the way while the opening plays
+  view.onclick = async () => {
+    if (panel.classList.contains("is-away")) return;
+    panel.classList.add("is-away");
+    await replay({ urls: items.map(output), color, onColor }).catch((e) => console.warn(e));
+    panel.classList.remove("is-away");
+  };
+  download.onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(config())], { type: "application/json" }));
+    make("a", { href: url, download: "intro-config.json" }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+  reset.onclick = async () => {
+    await take(defaults);
+    chosen = -1;
+    changed();
+  };
+
+  await photo.decode().catch(() => {});
+  found = colorsOf([...items.map((item) => item.img), photo]);
+  drawColors();
+  drawItems();
+  return { urls: items.map(output), color, onColor, onReady: () => panel.classList.remove("is-away") };
+};

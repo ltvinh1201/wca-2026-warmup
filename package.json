@@ -13,6 +13,7 @@
     "watch-css": "sass scss/main.scss css/main.css --watch",
     "build-css-dist": "postcss css/main.css -o css/main-dist.css --no-map",
     "dist": "npm run build-js && npm run build-css-dist && npm run stamp",
+    "opening": "node scripts/apply-opening.js",
     "stamp": "node scripts/stamp-version.js"
   },
   "dependencies": {
