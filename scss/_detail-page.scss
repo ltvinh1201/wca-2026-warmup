@@ -680,6 +680,9 @@ html:has(.detail-page) {
 }
 
 .is-intro.is-mosaic {
+  background: #000; // the strip kept free for the scrollbar, it would stay white beside the black screen
+  transition: background 0.3s 0.6s;
+
   .detail-page__photo {
     opacity: 1;
     transform: none;

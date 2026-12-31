@@ -6634,6 +6634,10 @@ html:has(.detail-page) {
   height: 100%;
 }
 
+.is-intro.is-mosaic {
+  background: #000;
+  transition: background 0.3s 0.6s;
+}
 .is-intro.is-mosaic .detail-page__photo {
   opacity: 1;
   transform: none;
