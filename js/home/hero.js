@@ -44,6 +44,8 @@ const STAIRS_MOBILE = [
   [0.06, 0.52, 0.89]
 ];
 
+const TOP = 5; // nominees shown when a category of the ranking opens; the rest comes with "Xem thêm"
+
 const two = (n) => String(n).padStart(2, "0");
 const short = (n) => (n < 1000 ? String(n) : `${+(n / 1000).toFixed(1)}k`);
 const make = (tag, className, props = {}) => Object.assign(document.createElement(tag), { className, ...props });
@@ -67,7 +69,7 @@ export const heroVote = () => {
   let items = []; // zones 2 and 3
   let stageCategory = "";
   let cards = []; // { el, img, hover }
-  let sections = []; // zone 1: { category, el, title, list }
+  let sections = []; // zone 1: { category, el }
   let active = -1;
   let painter = null;
 
@@ -308,7 +310,7 @@ export const heroVote = () => {
   };
 
   // ── zone 1: ranking ──
-  // Figma 924:14591: one long list with all categories
+  // Figma 924:14591: one list with all categories. A category opens and closes with its title, on its own; it opens with the top 5
   const makeRow = (nominee, i) => {
     const el = make("a", "hero-vote__row", { href: nominee.link });
     const info = make("span", "hero-vote__row-info");
@@ -319,9 +321,74 @@ export const heroVote = () => {
     return el;
   };
 
-  const makeSection = (category) => {
-    const section = { category, el: make("section", "hero-vote__rank-section"), title: make("h3", "hero-vote__rank-title"), list: make("ol", "") };
-    section.el.append(section.title, section.list);
+  // a part that rolls open and shut: height in _hero-vote.scss, out of reach for keyboard and screen readers while shut
+  const makeRoll = (...content) => {
+    const el = make("div", "hero-vote__roll");
+    const inner = make("div", "");
+    inner.append(...content);
+    el.append(inner);
+    return el;
+  };
+  const roll = (el, on) => {
+    el.classList.toggle("is-open", on);
+    el.inert = !on;
+  };
+  const makeSection = (category, open) => {
+    const section = { category, el: make("section", "hero-vote__rank-section") };
+    const nominees = nomineesOf(category);
+    const rows = (list, from, className) => {
+      const ol = make("ol", className, { start: from + 1 });
+      ol.append(
+        ...list.map((nominee, i) => {
+          const li = make("li", "");
+          li.append(makeRow(nominee, from + i));
+          return li;
+        })
+      );
+      return ol;
+    };
+    // what closes above the view would leave the reader somewhere further down: back to the title
+    const backToTitle = () => {
+      const top = section.el.offsetTop;
+      if (rankList.scrollTop > top) rankList.scrollTo({ top, behavior: still ? "auto" : "smooth" });
+    };
+
+    const content = [rows(nominees.slice(0, TOP), 0, "hero-vote__top-rows")];
+    if (nominees.length > TOP) {
+      const rest = makeRoll(rows(nominees.slice(TOP), TOP, ""));
+      const more = make("button", "hero-vote__row hero-vote__rank-more", { type: "button" });
+      const label = make("span", "hero-vote__row-name");
+      more.append(make("span", "hero-vote__row-no"), label);
+      const showAll = (on) => {
+        roll(rest, on);
+        more.setAttribute("aria-expanded", on);
+        label.textContent = on ? `Chỉ xem top ${TOP}` : `Xem thêm ${nominees.length - TOP} đề cử`;
+      };
+      more.addEventListener("click", () => {
+        const on = more.getAttribute("aria-expanded") !== "true";
+        showAll(on);
+        if (!on) backToTitle();
+      });
+      showAll(false);
+      content.push(rest, more);
+    }
+
+    const body = makeRoll(...content);
+    const title = make("h3", "hero-vote__rank-title");
+    const toggle = make("button", "hero-vote__rank-toggle", { type: "button" });
+    toggle.append(make("span", "", { textContent: category }), make("span", "hero-vote__rank-sign"));
+    const show = (on) => {
+      roll(body, on);
+      toggle.setAttribute("aria-expanded", on);
+    };
+    toggle.addEventListener("click", () => {
+      const on = toggle.getAttribute("aria-expanded") !== "true";
+      show(on);
+      if (!on) backToTitle();
+    });
+    show(open);
+    title.append(toggle);
+    section.el.append(title, body);
     return section;
   };
 
@@ -330,8 +397,7 @@ export const heroVote = () => {
   const nameRanking = () => {
     let name = stageCategory;
     if (stage.classList.contains("is-rank-open")) {
-      const { top, height } = rankList.getBoundingClientRect();
-      const line = top + height * 0.3;
+      const line = rankList.getBoundingClientRect().top + 2; // the title that sticks to the top
       name = sections.findLast(({ el }) => el.getBoundingClientRect().top <= line)?.category || CATEGORIES[0];
     }
     if (name === named) return;
@@ -344,18 +410,7 @@ export const heroVote = () => {
   rankList.addEventListener("scroll", nameRanking, { passive: true });
 
   const fillRanking = () => {
-    sections = CATEGORIES.map((category) => {
-      const section = makeSection(category);
-      section.title.textContent = category;
-      section.list.append(
-        ...nomineesOf(category).map((nominee, i) => {
-          const li = make("li", "");
-          li.append(makeRow(nominee, i));
-          return li;
-        })
-      );
-      return section;
-    });
+    sections = CATEGORIES.map((category, i) => makeSection(category, i === 0));
     rankList.replaceChildren(...sections.map((section) => section.el));
     nameRanking();
   };

@@ -342,33 +342,109 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     inset: calc(var(--u) * 8);
     overflow-y: auto;
     overscroll-behavior: contain;
+    overflow-anchor: none;
   }
 
   &__rank-section {
     margin-right: calc(var(--u) * 8); // up to the scrollbar
-    padding-bottom: calc(var(--u) * 18);
-
-    // 10px + the 6px that a row is taller than its content
-    ol {
-      padding-top: calc(var(--u) * 18);
-    }
-
-    // far down the list: nothing to lay out until it is reached
-    &:nth-child(n + 3) {
-      content-visibility: auto;
-      contain-intrinsic-size: auto calc(var(--u) * 1180);
-    }
+    padding-bottom: calc(var(--u) * 4);
   }
 
+  // stays at the top of the list while its nominees scroll by, so the category can always be closed
   &__rank-title {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    font: inherit;
+  }
+
+  .hero-vote__rank-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--u) * 12);
+    width: 100%;
+    min-height: 44px;
     padding: calc(var(--u) * 16);
+    box-sizing: border-box;
     background: #ededed;
     color: rgba(0, 0, 0, 0.8);
     font-family: var(--font-title);
     font-size: text(14);
+    font-weight: 700;
     line-height: 1.32;
     letter-spacing: 0.02em;
+    text-align: left;
     text-transform: uppercase;
+    transition: background-color 0.2s;
+
+    @include hover {
+      background: #e2e2e2;
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  // plus; the upright line lies down when the category is open
+  &__rank-sign {
+    position: relative;
+    flex: 0 0 auto;
+    width: max(calc(var(--u) * 14), 12px);
+    aspect-ratio: 1;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - 1px);
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #000;
+      transition: transform 0.4s var(--ease);
+    }
+
+    &::after {
+      transform: rotate(90deg);
+
+      [aria-expanded="true"] > & {
+        transform: rotate(180deg);
+      }
+    }
+  }
+
+  &__roll {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 0.45s var(--ease), visibility 0s 0.45s;
+
+    > div {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    &.is-open {
+      grid-template-rows: 1fr;
+      visibility: visible;
+      transition: grid-template-rows 0.45s var(--ease), visibility 0s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none !important;
+    }
+  }
+
+  // 10px + the 6px that a row is taller than its content
+  &__top-rows {
+    padding-top: calc(var(--u) * 12);
+  }
+
+  &__rank-title + &__roll > div > :last-child {
+    margin-bottom: calc(var(--u) * 14);
   }
 
   &__rank-list {
@@ -421,19 +497,38 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     font-size: text(14);
     letter-spacing: -0.05em;
 
-    li:nth-child(1) & {
+    .hero-vote__top-rows li:nth-child(1) & {
       background: #f63115;
       color: #fff;
     }
 
-    li:nth-child(2) & {
+    .hero-vote__top-rows li:nth-child(2) & {
       background: #000;
       color: #fff;
     }
 
-    li:nth-child(3) & {
+    .hero-vote__top-rows li:nth-child(3) & {
       background: #999;
       color: #fff;
+    }
+  }
+
+  // last row of an open category: all nominees, then back to the top 5
+  .hero-vote__rank-more {
+    text-align: left;
+
+    .hero-vote__row-no::before {
+      content: "";
+      width: calc(var(--u) * 7);
+      height: calc(var(--u) * 7);
+      border: solid #000;
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-25%) rotate(45deg);
+      transition: transform 0.4s var(--ease);
+    }
+
+    &[aria-expanded="true"] .hero-vote__row-no::before {
+      transform: translateY(25%) rotate(225deg);
     }
   }
 
