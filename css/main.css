@@ -5060,13 +5060,10 @@ html:not(.is-frame-scroll) .home-layout {
   margin: 0;
   font: inherit;
 }
-.hero-vote .hero-vote__rank-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 20);
+.hero-vote .hero-vote__rank-link {
+  display: block;
   width: 100%;
-  min-height: 44px;
+  min-height: max(var(--u) * 52, 44px);
   padding: calc(var(--u) * 16);
   box-sizing: border-box;
   background: #ededed;
@@ -5081,25 +5078,15 @@ html:not(.is-frame-scroll) .home-layout {
   transition: background-color 0.2s;
 }
 @media (hover: hover) {
-  .hero-vote .hero-vote__rank-toggle:hover {
+  .hero-vote .hero-vote__rank-link:hover {
     background: #e2e2e2;
   }
 }
-.hero-vote .hero-vote__rank-toggle.is-held {
+.hero-vote .hero-vote__rank-link.is-held {
   background: #e2e2e2;
 }
-.hero-vote .hero-vote__rank-toggle:focus-visible {
+.hero-vote .hero-vote__rank-link:focus-visible {
   outline-offset: -2px;
-}
-.hero-vote__rank-sign {
-  flex: 0 0 auto;
-  width: calc(var(--u) * 20);
-  height: calc(var(--u) * 20);
-  transform: rotate(-90deg);
-  transition: transform 0.45s var(--ease);
-}
-[aria-expanded=true] > .hero-vote__rank-sign {
-  transform: rotate(90deg);
 }
 .hero-vote__roll {
   display: grid;
@@ -5124,8 +5111,8 @@ html:not(.is-frame-scroll) .home-layout {
 .hero-vote__top-rows {
   padding-top: calc(var(--u) * 10);
 }
-.hero-vote__rank-title + .hero-vote__roll > div > :last-child {
-  margin-bottom: calc(var(--u) * 10);
+.hero-vote__rank-rows {
+  padding-bottom: calc(var(--u) * 10);
 }
 .hero-vote__rank-list::-webkit-scrollbar {
   width: calc(var(--u) * 6);

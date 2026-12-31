@@ -479,7 +479,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     padding-bottom: calc(var(--u) * 4);
   }
 
-  // stays at the top of the list while its nominees scroll by, so the category can always be closed
+  // stays at the top of the list while its nominees scroll by; leads to the category in the grid
   &__rank-title {
     position: sticky;
     top: 0;
@@ -488,13 +488,10 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     font: inherit;
   }
 
-  .hero-vote__rank-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(var(--u) * 20);
+  .hero-vote__rank-link {
+    display: block;
     width: 100%;
-    min-height: 44px;
+    min-height: max(calc(var(--u) * 52), 44px);
     padding: calc(var(--u) * 16);
     box-sizing: border-box;
     background: #ededed;
@@ -514,19 +511,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     &:focus-visible {
       outline-offset: -2px;
-    }
-  }
-
-  // the drawing points left: up while the category is open, down while it is closed
-  &__rank-sign {
-    flex: 0 0 auto;
-    width: calc(var(--u) * 20);
-    height: calc(var(--u) * 20);
-    transform: rotate(-90deg);
-    transition: transform 0.45s var(--ease);
-
-    [aria-expanded="true"] > & {
-      transform: rotate(90deg);
     }
   }
 
@@ -557,8 +541,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     padding-top: calc(var(--u) * 10);
   }
 
-  &__rank-title + &__roll > div > :last-child {
-    margin-bottom: calc(var(--u) * 10);
+  &__rank-rows {
+    padding-bottom: calc(var(--u) * 10);
   }
 
   &__rank-list {

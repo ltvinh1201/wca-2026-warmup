@@ -48,7 +48,7 @@ const STAIRS_MOBILE = [
   [0.06, 0.52, 0.89]
 ];
 
-const TOP = 5; // nominees shown when a category of the ranking opens; the rest comes with "Xem thêm"
+const TOP = 5; // nominees shown per category of the ranking; the rest comes with "Xem thêm"
 
 const two = (n) => String(n).padStart(2, "0");
 const short = (n) => (n < 1000 ? String(n) : `${+(n / 1000).toFixed(1)}k`);
@@ -319,8 +319,8 @@ export const heroVote = () => {
   };
 
   // ── zone 1: ranking ──
-  // Figma 924:14591: one list with all categories. A category opens and closes with its title, on its own (Figma 1240:5025);
-  // all of them start open with their top 5
+  // Figma 924:14591: one list with all categories. Each shows its top 5 (Figma 1240:5025); its title leads to
+  // the category in the grid
   const makeRow = (nominee, i) => {
     const el = make("a", "hero-vote__row", { href: nominee.link });
     const info = make("span", "hero-vote__row-info");
@@ -331,7 +331,7 @@ export const heroVote = () => {
     return el;
   };
 
-  // a part that rolls open and shut: height in _hero-vote.scss, out of reach for keyboard and screen readers while shut
+  // the rows after the top 5 roll open and shut: height in _hero-vote.scss, out of reach for keyboard and screen readers while shut
   const makeRoll = (...content) => {
     const el = make("div", "hero-vote__roll");
     const inner = make("div", "");
@@ -386,21 +386,13 @@ export const heroVote = () => {
       content.push(rest, more);
     }
 
-    const body = makeRoll(...content);
+    const body = make("div", "hero-vote__rank-rows");
+    body.append(...content);
     const title = make("h3", "hero-vote__rank-title");
-    const toggle = make("button", "hero-vote__rank-toggle", { type: "button" });
-    toggle.append(make("span", "", { textContent: category }), make("img", "hero-vote__rank-sign", { src: "skin/hero-vote/chevron.svg", alt: "" }));
-    const show = (on) => {
-      roll(body, on);
-      toggle.setAttribute("aria-expanded", on);
-    };
-    toggle.addEventListener("click", () => {
-      const on = toggle.getAttribute("aria-expanded") !== "true";
-      show(on);
-      if (!on) backToTitle();
-    });
-    show(true);
-    title.append(toggle);
+    const link = make("button", "hero-vote__rank-link", { type: "button", textContent: category });
+    link.setAttribute("aria-label", `Tới hạng mục ${category}`);
+    link.addEventListener("click", () => goToCategory(category));
+    title.append(link);
     section.el.append(title, body);
     return section;
   };
@@ -799,6 +791,35 @@ export const heroVote = () => {
     finish();
     draw();
     wake();
+  };
+
+  // The page runs to a category of the grid. It always takes the same time: of a long way it only shows the start and the end,
+  // the part between them is skipped at full speed.
+  const RUN = { time: 1100, screens: 4 };
+  let run = 0;
+  const stopRun = () => (run = cancelAnimationFrame(run) || 0);
+  ["wheel", "touchstart", "pointerdown", "keydown"].forEach((type) => addEventListener(type, stopRun, { passive: true, capture: true }));
+  const goToCategory = (category) => {
+    if (flying) return;
+    openRanking(false);
+    leave(); // from the hero: past the rest of its nominees
+    const target = grid.sections.find((one) => one.category === category);
+    const bar = narrow.matches ? $("rank-head").offsetHeight : 0; // phones: the ranking bar stays on top
+    // the first one with "Kiểu trình bày" above it
+    const place = () => (gridView && target === section ? sectionTop(hero) : sectionTop(target.el) - bar);
+    if (still) return scrollToTop(place(), "instant");
+    stopRun();
+    const from = pageScrollY();
+    const way = place() - from;
+    const shown = Math.min(Math.abs(way), RUN.screens * innerHeight) * Math.sign(way);
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, Math.max(0, (now - start) / RUN.time));
+      const done = shown * curve(t);
+      scrollToTop(t < 0.5 ? from + done : place() - (shown - done), "instant");
+      run = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    run = requestAnimationFrame(step);
   };
 
   hero.addEventListener("click", (e) => {
