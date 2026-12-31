@@ -296,7 +296,6 @@ export const heroVote = () => {
     title.classList.toggle("is-one-line", fits);
     // break after the role; if that takes more than two lines, wrap the whole name when it then fits in two
     if (splitLines(title, fits ? [name] : lines) > 2 && splitLines(title, [name]) > 2) splitLines(title, lines);
-    title.classList.toggle("is-long", title.children.length > 2);
     splitLines($("desc"), [desc]);
     $("votes").textContent = votes.toLocaleString("vi-VN");
   });

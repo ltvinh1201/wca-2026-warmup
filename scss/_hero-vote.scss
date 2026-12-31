@@ -953,10 +953,9 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  // room for two lines, so that the description never jumps · width: up to column 10 of the 12-column grid
+  // width: up to column 10 of the 12-column grid
   &__title {
     max-width: calc(var(--u) * 570);
-    min-height: calc(var(--u) * 143);
     color: #222;
     font-family: var(--font-title);
     font-size: calc(var(--u) * 65);
@@ -970,13 +969,9 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  &__title.is-long + &__desc {
-    margin-top: calc(var(--u) * 24);
-  }
-
   &__desc {
     width: calc(var(--u) * 440);
-    margin-top: calc(var(--u) * 60);
+    margin-top: calc(var(--u) * 20); // the same under one line and under two
     color: var(--color-ink-60);
     font-size: text(16, 12px);
     line-height: 1.32;
@@ -984,7 +979,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 
   &__cta {
-    margin-top: calc(var(--u) * 24);
+    margin-top: calc(var(--u) * 20);
   }
 
   &__cta-in {
@@ -1282,7 +1277,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     &__title {
       max-width: none;
-      min-height: calc(var(--u) * 70.4);
       font-size: calc(var(--u) * 32);
 
       &.is-one-line {
@@ -1290,8 +1284,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       }
     }
 
-    &__desc,
-    &__title.is-long + &__desc {
+    &__desc {
       width: auto;
       min-height: 3.96em;
       margin-top: calc(var(--u) * 10);

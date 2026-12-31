@@ -5467,7 +5467,6 @@ html:not(.is-frame-scroll) .home-layout {
 }
 .hero-vote__title {
   max-width: calc(var(--u) * 570);
-  min-height: calc(var(--u) * 143);
   color: #222;
   font-family: var(--font-title);
   font-size: calc(var(--u) * 65);
@@ -5479,19 +5478,16 @@ html:not(.is-frame-scroll) .home-layout {
   font-size: calc(var(--u) * 81);
   white-space: nowrap;
 }
-.hero-vote__title.is-long + .hero-vote__desc {
-  margin-top: calc(var(--u) * 24);
-}
 .hero-vote__desc {
   width: calc(var(--u) * 440);
-  margin-top: calc(var(--u) * 60);
+  margin-top: calc(var(--u) * 20);
   color: var(--color-ink-60);
   font-size: max(var(--u) * 16, 12px);
   line-height: 1.32;
   letter-spacing: -0.01em;
 }
 .hero-vote__cta {
-  margin-top: calc(var(--u) * 24);
+  margin-top: calc(var(--u) * 20);
 }
 .hero-vote__cta-in {
   display: flex;
@@ -5726,13 +5722,12 @@ html:not(.is-frame-scroll) .home-layout {
   }
   .hero-vote__title {
     max-width: none;
-    min-height: calc(var(--u) * 70.4);
     font-size: calc(var(--u) * 32);
   }
   .hero-vote__title.is-one-line {
     font-size: calc(var(--u) * 39.6);
   }
-  .hero-vote__desc, .hero-vote__title.is-long + .hero-vote__desc {
+  .hero-vote__desc {
     width: auto;
     min-height: 3.96em;
     margin-top: calc(var(--u) * 10);
