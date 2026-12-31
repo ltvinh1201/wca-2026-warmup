@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
+      window.WCA_VERSION = "fc45ee395f";
+      if (location.protocol === "https:") {
+        fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var q = new URLSearchParams(location.search);
+            if (!d.v || d.v === window.WCA_VERSION || q.get("v") === d.v) return;
+            q.set("v", d.v);
+            location.replace(location.pathname + "?" + q);
+          })
+          .catch(function () {});
+      }
+    </script>
+    <script>
+      (function () {
+        var viewport = document.querySelector("meta[name=viewport]");
+        if (!viewport) {
+          viewport = document.createElement("meta");
+          viewport.name = "viewport";
+          document.head.appendChild(viewport);
+        }
+        if (screen.width >= 768) {
+          viewport.content = "width=1440";
+        } else {
+          viewport.content =
+            "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0";
+        }
+      })();
+    </script>
+
+    <title>Kỹ sư 74 tuổi Hồ Quang Cua - WECHOICE 2026</title>
+    <meta name="description" content="Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới." />
+
+    <script>
+      // reload / logo click always restarts from the top (no scroll or #hash restore)
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    </script>
+    <script>
+      // preloader (js/loader.js), then the opening sequence (js/detail/detail.js detailPage): the photo opens, then the text comes in
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("is-intro", "is-loading");
+        setTimeout(function () { document.documentElement.classList.remove("is-intro", "is-loading"); }, 20000); // safety net
+      }
+    </script>
+    <script>
+      // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
+      if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
+    </script>
+    <link rel="stylesheet" href="css/main.css?v=fc45ee395f" />
+    <script type="module" src="js/importHtml.js?v=fc45ee395f"></script>
+  </head>
+
+  <!-- data-nominee, -category, -votes: shown in the nav (js/shared/vote-header.js) -->
+  <body data-page="detail" data-stage="vote" data-nominee="Anh hùng Lao động - Kỹ sư Hồ Quang Cua" data-category="Nhân vật truyền cảm hứng" data-votes="1.123.323">
+    <!-- PAGE TYPE: NOMINEE DETAIL -->
+
+    <!-- Preloader: Figma 397:8403 (js/loader.js, scss/_loader.scss) -->
+    <div class="page-loader" aria-hidden="true">
+      <img class="page-loader__logo" src="skin/header-logo-mob-wca26.svg" width="245" height="40" alt="" />
+      <div class="page-loader__string">
+        <div class="page-loader__fill">
+          <svg viewBox="366 0 38 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M398.421 5.75204L390.012 2.14805C386.793 0.768544 383.168 0.672818 379.88 1.88049L378 2.57143L375.49 3.80055C372.536 5.24767 369.29 6 366 6V12C369.299 12 372.564 12.6701 375.596 13.9697L379.597 15.6846C383.047 17.1632 386.952 17.1633 390.402 15.6848L398.421 12.248C398.803 12.0844 399.214 12 399.629 12H401C402.657 12 404 10.6569 404 9C404 7.34315 402.657 6 401 6H399.629C399.214 6 398.803 5.91564 398.421 5.75204Z" fill="#000"/></svg>
+        </div>
+      </div>
+      <p class="page-loader__text"><span>Loading</span><span class="page-loader__number">0%</span></p>
+    </div>
+
+    <!-- One screen that stays put while the page scrolls through its scenes (js/detail/detail.js detailPage, scss/_detail-page.scss).
+         Figma frames 1–7: 482:5100, 482:5116, 924:16713, 924:16955, 924:17101, 924:17084; article: 924:17109.
+         --accent = colour of this nominee: block of scene 2, opening and quotes of the article -->
+    <main class="home-layout wca2026-main detail-page" style="--accent: #bbd085">
+      <div data-html-module="assets/html-modules/header.html"></div>
+      <div class="detail-page__content">
+      <section class="detail-page__track" aria-labelledby="detail-title">
+        <div class="detail-page__stage">
+          <div class="detail-page__panel">
+            <div class="detail-page__bg" style="--focus-x: 47%; --focus-y: 32%">
+              <picture>
+                <source media="(max-width: 767px)" srcset="assets/images/detail/hero-mob.webp" />
+                <img class="detail-page__photo" src="assets/images/detail/hero.webp" width="2400" height="1435" fetchpriority="high" alt="Kỹ sư Hồ Quang Cua" />
+              </picture>
+            </div>
+            <div class="detail-page__shade"></div>
+            <p class="detail-page__hint detail-page__hint--first"><span>Cuộn để xem thêm</span></p>
+            <div class="detail-page__awards" aria-hidden="true">
+              <p class="detail-page__line"><span>WECHOICE</span></p>
+              <p class="detail-page__line"><span><i>A</i><b>W</b>ARDS 2026</span></p>
+            </div>
+            <div class="detail-page__flood"></div>
+            <div class="detail-page__info">
+              <div class="detail-page__head">
+                <div class="detail-page__makers">
+                  <div class="detail-page__mask" data-line><p><span>Bài viết</span> Diệp Nguyễn</p></div>
+                  <div class="detail-page__mask" data-line><p><span>Ảnh</span> Lê Kim Hưng</p></div>
+                  <div class="detail-page__mask" data-line><p><span>Thiết kế</span> Vô Hình, Zung can</p></div>
+                </div>
+                <p class="detail-page__desc" data-lines>40 năm kiên trì tạo ra giống gạo ngon nhất thế giới</p>
+              </div>
+              <h1 class="detail-page__title" id="detail-title" data-lines>Anh hùng<br />Lao động - Kỹ sư<br />Hồ Quang Cua</h1>
+              <div class="detail-page__motto">
+                <div class="detail-page__mask" data-line><p><span>Làm điều trái tim hát</span><span>11th WECHOICE AWARDS</span><span>WCA2026</span></p></div>
+              </div>
+            </div>
+          </div>
+          <div class="detail-page__video">
+            <video src="assets/videos/detail-demo.mp4" poster="assets/images/detail/video-poster.webp" muted loop playsinline preload="metadata" disablepictureinpicture></video>
+          </div>
+          <aside class="detail-page__credits" aria-label="Đội ngũ thực hiện">
+            <h2 class="detail-page__credits-title"><span>Đội ngũ thực hiện</span></h2>
+            <div class="detail-page__credits-lists">
+              <dl><div style="--i: 1"><dt>Bài viết</dt><dd>Diệp Nguyễn</dd></div><div style="--i: 2"><dt>Ảnh</dt><dd>Lê Kim Hưng</dd></div><div style="--i: 3"><dt>Thiết kế</dt><dd>Vô Hình, Zung can</dd></div></dl>
+              <dl><div style="--i: 4"><dt>Đạo diễn</dt><dd>Lê Kim Hưng</dd></div><div style="--i: 5"><dt>Sản xuất</dt><dd>Ken Ken</dd></div><div style="--i: 6"><dt>Quay phim</dt><dd>Vietphoco</dd></div><div style="--i: 7"><dt>Dựng phim</dt><dd>Vietphoco</dd></div><div style="--i: 8"><dt>Motion Graphic</dt><dd>Vietphoco</dd></div></dl>
+            </div>
+          </aside>
+          <button class="detail-page__play" type="button" aria-label="Phát video">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <path class="detail-page__icon-pause" d="M8.34 1.67V38.33H15.01V1.67H8.34ZM25 1.67V38.33H31.66V1.67H25Z" />
+              <path class="detail-page__icon-play" d="M11 4V36L35 20L11 4Z" />
+            </svg>
+          </button>
+        </div>
+      </section>
+      <article class="detail-article" aria-labelledby="detail-article-title">
+        <div class="detail-bar">
+          <div class="detail-page__who">
+            <div><p>Tên đề cử</p><b>Anh hùng Lao động - Kỹ sư Hồ Quang Cua</b></div>
+            <div><p>Hạng mục</p><b>Nhân vật truyền cảm hứng</b></div>
+          </div>
+          <div class="detail-page__cta">
+            <button class="site-nominee__vote" type="button"><span>Bình chọn</span><b>1.123.323</b></button>
+            <button class="site-nominee__share" type="button" data-share aria-label="Chia sẻ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4V8C6.425 9.028 3.98 14.788 3 20C2.963 20.206 8.384 14.038 13 14V18L21 11L13 4Z" /></svg></button>
+            <span class="detail-page__tip" role="status"></span>
+          </div>
+        </div>
+        <div class="detail-article__hold">
+          <header class="detail-article__intro">
+            <p class="detail-article__kicker">Bài viết</p>
+            <h2 class="detail-article__title" id="detail-article-title">Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</h2>
+            <p class="detail-article__lead">Gần 40 năm kể từ khi bắt đầu sưu tầm những giống lúa đầu tiên đến ngày Gạo Ông Cua ST25 được thế giới vinh danh, kỹ sư Hồ Quang Cua chưa bao giờ thôi nghĩ về việc làm thế nào để người Việt được ăn những bữa cơm ngon hơn, người nông dân bán được lúa với giá tốt hơn. Ở tuổi ngoài 70, khi đã có những danh hiệu lớn, ông vẫn tìm thấy niềm vui của mình trên những cánh đồng.</p>
+            <div class="detail-article__portrait"><img src="assets/images/detail/intro.webp" width="900" height="1160" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua" /></div>
+          </header>
+        </div>
+        <div class="detail-article__pop">
+          <div class="detail-article__pop-frame"><img src="assets/images/detail/field-wide.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
+        </div>
+        <div class="detail-article__row detail-article__row--over">
+          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side-field.webp" width="1400" height="1653" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
+          <div class="detail-article__body"><section class="detail-article__box"><h3 class="detail-article__heading">Kỹ sư Hồ Quang Cua</h3><div class="detail-article__text"><p>Sinh năm 1953 tại Sóc Trăng (nay thuộc TP Cần Thơ), kỹ sư Hồ Quang Cua tốt nghiệp ngành Trồng trọt, Đại học Cần Thơ năm 1978. Ông từng giữ chức Phó Giám đốc Sở Khoa học và Công nghệ, Phó Giám đốc Sở Nông nghiệp và Phát triển nông thôn tỉnh Sóc Trăng.</p><p>Hơn bốn thập niên gắn bó với cây lúa, ông cùng các cộng sự nghiên cứu, chọn tạo nhiều giống lúa thơm mang ký hiệu ST (Sóc Trăng), nổi bật là ST24 và ST25. Từ những thành quả nghiên cứu ấy, sản phẩm mang nhãn hiệu Gạo Ông Cua đã nhiều lần được vinh danh trên đấu trường quốc tế, góp phần nâng tầm vị thế hạt gạo Việt Nam.</p></div><div class="detail-article__facts"><h4>Những danh hiệu &amp; thành tựu nổi bật</h4><ul><li><b><span>Gạo từ giống lúa ST24<br />lọt Top 3 cuộc thi Gạo ngon<br />nhất thế giới.</span></b><small>Năm 2017</small></li><li><b><span>5 Huân chương Lao động<br />dành cho cá nhân</span></b><small>Gồm 2 Huân chương hạng Nhất, 2 Huân chương hạng Nhì và 1 Huân chương hạng Ba.</small></li><li><b><span>Gạo Ông Cua ST25 tiếp tục giành giải Nhì cuộc thi Gạo ngon nhất thế giới.</span></b><small>Năm 2026</small></li><li><b><span>Danh hiệu<br />Anh hùng Lao động</span></b><small>Năm 2013</small></li><li><b><span>Giải thưởng Hồ Chí Minh về khoa học và công nghệ</span></b><small>Cho công trình nghiên cứu, chọn tạo các giống lúa thơm dòng ST.</small></li><li><b><span>Gạo Ông Cua ST25 ba lần được vinh danh ở vị trí cao nhất tại cuộc thi Gạo ngon nhất thế giới</span></b><small>Các năm 2019, 2023 và 2025<br />(đồng giải Nhất năm 2025)</small></li></ul></div><div class="detail-article__text"><p>Hành trình hơn 40 năm nghiên cứu của kỹ sư Hồ Quang Cua và các cộng sự đã góp phần thay đổi vị thế của hạt gạo Việt Nam trên thị trường quốc tế, từ thế mạnh về sản lượng đến sự ghi nhận về chất lượng và giá trị. Những giống lúa thơm dòng ST mở ra cơ hội nâng cao thu nhập cho người nông dân, giúp người Việt được thưởng thức những hạt gạo thuộc hàng ngon nhất thế giới do chính người Việt nghiên cứu và tạo ra.</p></div></section><div class="detail-article__text"><p>Một chai rượu trắng, một túi lạc rang. Đó là những gì kỹ sư Hồ Quang Cua mang theo trong lần đầu gặp chúng tôi. Ở tuổi ngoài 70, ông ăn mặc chỉn chu trong bộ đồ Tây cùng vóc dáng cao lớn, nói chuyện hào sảng và đặc biệt hào hứng khi giới thiệu những món ngon của quê mình.</p><p>Vào bàn ăn, ông cười khà khà, cặn kẽ giới thiệu từng món ăn trên bàn. Với một nét ga lăng, lúc nào cũng lady first, ông bóc vỏ ốc cho khách. Trong cách ông nói chuyện, đôi lúc tiếng Anh, tiếng Pháp, tiếng Hoa xuất hiện một cách duyên dáng trong giọng nói có phần mạnh mẽ. Ông dẫn dắt cuộc trò chuyện theo ý mình, dẫn dắt bữa ăn theo cách mình sắp xếp.</p><p>Trong hai ngày ở Cần Thơ, chúng tôi được ông mời dùng cơm tại nhà. Có bữa ông tự tay làm cá, rồi để vợ và con gái nấu nướng theo cái quy chuẩn nghiêm khắc của chính mình. Từ việc chuẩn bị nguyên liệu đến cách chế biến, dọn món, mọi thứ đều phải theo ý ông. Ai làm chưa đúng, ông nhắc ngay, không ngại ngần.</p><p>Tôi hỏi ông thích ăn món gì nhất. Ông bảo đừng bao giờ xác định một món mình thích nhất, bởi cái ngon còn tùy vào hoàn cảnh và khẩu vị mỗi người. Một câu trả lời khá thú vị từ một người đã dành gần cả cuộc đời để nghiên cứu để tìm ra hạt gạo ngon nhất.</p></div></div>
+        </div>
+        <div class="detail-article__pop">
+          <div class="detail-article__pop-frame"><img src="assets/images/detail/wide-gate.webp" width="1920" height="1280" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua trước cổng vườn" /></div>
+        </div>
+        <div class="detail-article__row detail-article__row--over">
+          <div class="detail-article__side"><img src="assets/images/detail/side.webp" width="1400" height="1732" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên ruộng lúa" /></div>
+          <div class="detail-article__body"><h3 class="detail-article__heading">Sinh ra từ ruộng, trở về bên ruộng</h3><div class="detail-article__text"><p>Trên mảnh đất của gia đình ở Vĩnh Châu, nơi chúng tôi ngồi trò chuyện, ông Cua chỉ cho tôi một cây me đã sống ở đây khoảng trăm năm và một hố bom giờ đã thành một ao cá. Ngày trước, ông nội ông gây dựng được khoảng 20 hecta đất. Qua nhiều biến động, gia đình còn giữ lại hơn 4 hecta. Ông nội và cha ông đều được chôn cất tại đây.</p><p>Hồ Quang Cua sinh năm 1953, trong một gia đình làm nghề nông có bảy anh chị em. Năm 1965, khi ông chuẩn bị thi vào trung học, cha ông mất vì đạn lạc trong chiến tranh, nhà cửa của gia đình cũng bị thiêu hủy. Ông kể, những năm sau đó, khi người dân không được phép cư trú tại khu vực này, có những lúc mẹ ông phải trở về cấy lúa vào ban đêm. Thời gian đó, mình mẹ ông chăm bảy người con, cuộc sống rất nhiều gian khổ. Một mình ông phải tự học cách độc lập, tự học, tự xoay sở mọi thứ mà không có sự chăm sóc hàng ngày của mẹ cha.</p><p>Ông tiếp tục đi học ở Sóc Trăng. Từ những năm lớp năm, lớp sáu, cậu bé Cua đã tìm cách kiếm thêm tiền để trang trải việc học.</p><p>“Đi ra chợ. Xem thiên hạ cần gì thì mình đi bán cái đó”, ông kể và bảo hồi ấy mình đã biết làm kinh tế thị trường.</p><p>Ông sớm nhận ra học là cách để thoát nghèo, thoát khổ. Trong hoàn cảnh chiến tranh, việc thi trượt hay phải dừng học giữa chừng cũng đồng nghĩa với khả năng phải đi lính. Sự cố gắng qua từng năm dần hình thành một tính cách mà theo ông, sau này gần như đã trở thành phản xạ.</p><p>Trong ký ức của ông, cha là một người nghiêm khắc nhưng cởi mở, hào phóng với bạn bè. Ông cho rằng mình cũng thừa hưởng những tính cách ấy. Còn mẹ ông thường dặn các con phải biết thương yêu, giúp đỡ và nhường nhịn nhau. Nếu anh em ruột thịt mà không thương nhau, chẳng qua chỉ là mượn bụng bà để sinh ra.</p><p>Suốt những năm tháng phải rời xa quê, bà luôn mong có ngày được trở về. Điều ấy đã ghi sâu trong suy nghĩ của ông Cua trong suốt những năm tháng xa quê.</p><p>Vậy mà dòng đời cứ đưa ông đi thật xa, mãi đến năm 2023, ở tuổi 70, ông Cua mới có điều kiện sửa sang mảnh đất, xây dựng nhà thờ, khôi phục lại không gian sinh sống của gia đình ngày trước.</p><p>Hồi còn nghèo, ông không dám nghĩ đến chuyện sẽ có một chiếc ô tô hay xây được một căn nhà khang trang.</p><p>“Khi xưa mình chỉ hoài niệm, mình nhớ, mình thương về quê mình.”</p></div></div>
+        </div>
+        <div class="detail-article__pop">
+          <div class="detail-article__pop-frame"><img src="assets/images/detail/a2.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua trò chuyện cùng mọi người" /></div>
+        </div>
+        <div class="detail-article__row detail-article__row--over">
+          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side-field.webp" width="1400" height="1653" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
+          <div class="detail-article__body"><h3 class="detail-article__heading">Từ ăn no tới ăn ngon</h3><div class="detail-article__text"><p>Năm 1972, khi bước vào đại học, theo ông kể, cơ hội lựa chọn ngành học ở miền Tây còn rất ít. Với điều kiện khi ấy, ông có hai hướng đi chính: trở thành một giáo viên hoặc một kỹ sư nông nghiệp.</p><p>Ông chọn học nông học. Năm 1978, khi tốt nghiệp và trở về địa phương công tác, nhiệm vụ đặt ra cho những kỹ sư như ông là làm sao để người dân có đủ cơm ăn.</p><p>“Mình muốn gì muốn cũng đi vô cây lúa thôi.”</p><p>Phần lớn thời gian làm việc trong cơ quan nhà nước, ông đảm nhiệm công tác quản lý. Chính công việc ấy cho ông cơ hội gặp gỡ nhiều thế hệ nông dân, những người từng làm nghề buôn gạo trước năm 1975. Họ kể cứ gần Tết, các chành gạo lại có lúa thơm, gạo thơm để bán.</p><p>Người Việt vốn có nhiều giống gạo ngon. Chỉ là trải qua những năm tháng chiến tranh và thiếu thốn, khi chuyện đủ ăn còn là một vấn đề lớn, người ta ít có điều kiện quan tâm đến hương vị của hạt gạo.</p><p>Ông Cua bắt đầu nghĩ, nếu hai giống lúa có cùng năng suất, tại sao không chọn giống cho hạt gạo thơm hơn, mềm hơn, ngon hơn, để người nông dân cũng có thể bán được giá cao hơn?</p><p>Từ khoảng năm 1980, ông đi sưu tầm các giống lúa, xin, mua hoặc trao đổi những giống có sẵn rồi nhờ nông dân trồng thử. Những năm đất còn rẻ, ông dành dụm mua từng công đất, gom dần được một, hai hecta để làm thực nghiệm.</p><p>Nhóm nghiên cứu cũng dần hình thành. Các cộng sự được phân công đi học thêm, có người học lên tiến sĩ, còn ông ở lại làm việc với những hạt giống.</p><p>“Vì nó là gene, nó là hạt sống mà. Nếu mà mình bỏ nó khô, nó chết, nó mất thì mai mốt đâu có đâu mà làm.”</p></div><span class="detail-article__photo detail-article__photo--tall"><img src="assets/images/detail/a1.webp" width="1500" height="1000" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua đọc tài liệu cùng cộng sự" /></span><div class="detail-article__text"><p>Năm 2001, giống lúa thơm ST3 được công nhận. Ông ví đó như một trạm dừng chân trên một hành trình dài. Khi ấy, ông bắt đầu đặt ra một mục tiêu khác: liệu Việt Nam có thể làm ra một loại gạo sánh được với những giống gạo ngon nhất của Thái Lan?</p><p>“Tại sao Thái Lan làm được, mình không được?”</p><p>Việc đưa lúa thơm vào sản xuất từng khiến ông bị cho là gây ảnh hưởng đến an ninh lương thực. Trong giới nghiên cứu cũng có người hoài nghi năng lực của một người chỉ có bằng kỹ sư, thậm chí nghi ngờ ông sao chép thành quả của người Thái.</p><p>Ông nhớ có người từng cho rằng trình độ kỹ sư chỉ đủ để nắm vững những kiến thức chuyên môn cơ bản, phải học đến tiến sĩ mới thực sự có thể làm nghiên cứu khoa học. Điều thú vị là sau này, chính người từng đưa ra nhận xét ấy lại hết lòng ủng hộ công việc nghiên cứu của ông.</p><p>Trong cuộc trò chuyện, tôi nhiều lần hỏi ông về những khó khăn trong quá trình nghiên cứu, về động lực nào khiến một người có thể theo đuổi công việc lâu đến thế. Ông nhắc tôi: “Mình đừng có bi thảm nó quá. Thật ra hồi đó mình cũng không có bi thảm nó quá đâu.”</p><p>Theo ông, một giống lúa phải được trồng qua tám, chín, thậm chí mười thế hệ mới tiến đến độ thuần. Người nghiên cứu có thể làm việc cẩn thận để tránh lặp lại sai sót, nhưng không thể bắt cây lúa sinh trưởng nhanh hơn theo ý muốn của mình. Và nếu sau từng ấy thời gian vẫn không tìm được giống lúa như kỳ vọng, thì “không ra giống tốt cũng là một kết quả”.</p></div></div>
+        </div>
+        <div class="detail-article__hold detail-article__hold--quote">
+          <blockquote class="detail-article__banner detail-article__banner--dark">
+            <p>Nghe ông kể, mọi việc dường như hết sức bình thường. Nhưng khi nghĩ về một đứa trẻ sinh ra giữa những năm tháng chiến tranh, mất cha khi mới mười hai tuổi, tự tìm cách kiếm tiền đi học, rồi lớn lên và dành hàng chục năm theo đuổi một công việc mà chưa biết kết quả cuối cùng sẽ ra sao, tôi thấy đó là một câu chuyện không hề giản đơn.</p>
+            <footer><span>Wechoice<br />awards 2026</span><span>Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</span></footer>
+          </blockquote>
+        </div>
+        <div class="detail-article__pop">
+          <div class="detail-article__pop-frame"><img src="assets/images/detail/a3.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua giữa cánh đồng lúa" /></div>
+        </div>
+        <div class="detail-article__row detail-article__row--over">
+          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side.webp" width="1400" height="1732" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên ruộng lúa" /></div>
+          <div class="detail-article__body"><h3 class="detail-article__heading">Nghĩ gì khi nghĩ về hạt gạo</h3><div class="detail-article__text"><p>Khi được hỏi về vai trò của hạt gạo trong đời sống người Việt, ông Cua bắt đầu câu chuyện từ truyền thuyết Lang Liêu làm bánh chưng, bánh giầy dâng vua cha. Ông nhắc đến những ghi chép về các giống lúa trong Vân đài loại ngữ và Phủ biên tạp lục của Lê Quý Đôn từ thế kỷ XVIII, đến những giống gạo tiến vua, hình tượng cây lúa trên Cửu đỉnh ở Huế và những giống lúa thơm từng nổi tiếng ở Nam Bộ.</p><p>Từ những bữa cơm thường ngày đến lễ nghi thờ cúng, người Việt đã dành cho hạt gạo một vị trí đặc biệt trong đời sống của mình. Ông nhìn công việc đang làm như một sự tiếp nối truyền thống ấy.</p><p>Vậy thế nào là một hạt gạo ngon?</p><p>Theo ông, hạt gạo trước hết phải đẹp, dài, thon, trắng trong. Tỷ lệ giữa chiều dài và chiều ngang lý tưởng là khoảng bốn. Ông ví những tiêu chí đánh giá ngoại hình của hạt gạo như tiêu chí chấm thi hoa hậu.</p><p>Sau ngoại hình là mùi thơm, vị ngon, độ mềm, độ dẻo và một đặc tính khác mà ông gọi là tính ngon bền vững. Nhiều giống gạo đều ngon khi vừa thu hoạch, nhưng sau vài tháng, sự khác biệt về khả năng giữ mùi thơm và độ mềm mới bắt đầu bộc lộ.</p><p>Ông đặc biệt quan tâm đến lợi thế mùa vụ của Việt Nam. Nhờ điều kiện canh tác khác nhau giữa các vùng, chúng ta có khả năng cung ứng gạo mới vào nhiều thời điểm trong năm. Theo ông, đây là một ưu thế rất lớn so với những giống lúa thơm chỉ trồng được một vụ mỗi năm.</p><p>Để tìm ra một giống lúa vừa ý, có những đợt nhóm nghiên cứu của ông làm việc với khoảng 400.000 cá thể lúa trên hai hecta đất. Người công nhân chọn những bụi lúa nhiều bông, ít hạt lép, không bị đổ ngã, đem về phơi rồi tiếp tục chọn lọc theo hình dáng. Một phần hạt được xay thành gạo để thử mùi, những mẫu đạt yêu cầu lại được đem trồng. Qua nhiều thế hệ, người ta mới nấu cơm, đánh giá hương vị và đối chiếu phẩm chất của gạo với năng suất của cây lúa.</p><p>Trong những câu chuyện về gạo Thái Lan, tôi cảm nhận được ở ông một niềm kiêu hãnh với hạt gạo Việt. Ông muốn gạo Việt Nam đứng ngang hàng với những giống gạo đã có danh tiếng trên thế giới, thậm chí vượt lên ở những phẩm chất mà ông biết mình có thể làm tốt hơn.</p><p>Nhớ lại cảm xúc trong những lần đem gạo đi thi quốc tế, ông nói:<br />“Thật ra tôi không có cảm giác hồi hộp vì tôi biết người biết ta. Tôi nói tại tụi mày to lớn, mày có quá trình mày dài chứ tao biết gạo mày không hơn tao. Mình phải biết được điều đó. Bởi vì biết điều đó quan trọng lắm đó. Tức là mình đi ra đấu trường, mình đi đánh trận mà chưa gì sợ thua thì lấy gì ăn?”<br />“Tức là trước khi được trao giải, ông cũng đã biết gạo của mình ngon rồi?</p></div></div>
+        </div>
+        <div class="detail-article__hold detail-article__hold--quote">
+          <blockquote class="detail-article__banner">
+            <p>“Biết! Bởi vì tôi là người thử cơm mấy chục năm rồi. Biết.”<br />Có một chút ngang tàng trong cách ông nói về hạt gạo của mình. Ông biết rõ những ưu điểm của nó, cũng như những khuyết điểm mà ông và các cộng sự đã mất nhiều năm để khắc phục. Kết quả của một cuộc thi vì thế cũng không làm ông quá bất ngờ.</p>
+            <footer><span>Wechoice<br />awards 2026</span><span>Kỹ sư 74 tuổi Hồ Quang Cua: Giấc mơ của người đưa hạt gạo Việt lên đỉnh thế giới</span></footer>
+          </blockquote>
+        </div>
+        <div class="detail-article__row">
+          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side-field.webp" width="1400" height="1653" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên đồng lúa" /></div>
+          <div class="detail-article__body"><h3 class="detail-article__heading">Một đời yêu gạo</h3><div class="detail-article__text"><p>Trong những bữa cơm ở nhà ông, người trực tiếp hướng dẫn chúng tôi nếm cơm, nhận biết phẩm chất của hạt gạo lại là anh Hồ Quang Trung, con trai cả của ông, hiện phụ trách mảng nghiên cứu và sản xuất, kinh doanh giống của gia đình.</p><p>Tôi đem một câu hỏi từng đặt ra với ông Cua hỏi hai người con: liệu ông có hiểu những người thân của mình tường tận như cách ông hiểu một hạt gạo?</p><p>Hồ Kim Uyên, con gái ông, cho rằng cha mình biết những người trong gia đình đang cần gì, nhưng “ba sẽ hiểu về hạt gạo nhiều hơn hiểu những người xung quanh”.</p><p>Anh Trung kể thời thơ ấu, mẹ là người gần gũi với anh em mình nhiều hơn. Phải đến khi tốt nghiệp đại học và trở về làm việc trong lĩnh vực nông nghiệp, anh mới có nhiều thời gian gắn bó với cha. Phần lớn kiến thức chuyên sâu về cây lúa của anh cũng được học trong những năm tháng ấy.</p></div><blockquote class="detail-article__quote">Khi tôi hỏi cha anh yêu hạt gạo đến mức nào, anh cho rằng đó gần như là một câu hỏi không cần thiết. Sau bốn, năm chục năm gắn bó, mọi tâm tư của ông đã nằm cả trong công việc ấy, không thể tách rời. Anh dùng ba chữ: “Trọn con tim.”</blockquote><div class="detail-article__text"><p>Còn trong đời sống bình thường, cha anh là người thế nào?</p><p>“Nghiêm khắc và nghiêm khắc.”</p><p>Tuy nhiên, nói về việc học được điều gì nhiều nhất từ cha, chị Uyên lại nói đến sự trung thực và sự quan tâm tới mọi người. Chị kể gia đình lúc nào cũng có vườn, trồng đủ thứ để các con ăn rồi đem chia cho bà con. Thu hoạch được gì, ông cũng nghĩ đến những anh chị em của mình.</p><p>“Chị chưa gặp một người nào mà có thể dành sự quan tâm và có thể nói là chăm sóc cho nhiều người như vậy.”</p><p>Ngoài đồng, tôi thấy ông nghiêm khắc khi nói với bà con về kỹ thuật trồng lúa, nhưng sau đó lại vui vẻ tặng mỗi người một bao đậu xanh, một bao gạo. Khi bắt cá để chuẩn bị bữa ăn đãi khách, ông cũng dành cho mấy anh em làm công một con cá lóc và vài chai rượu để họ ăn uống với nhau cho vui. Gặp người này ông hỏi chuyện ăn uống, gặp người kia ông hỏi thăm sức khỏe, như hỏi han con cháu trong nhà.</p><p>Tôi nhớ đến lời dặn của mẹ ông từ thuở nhỏ, cũng là điều người Việt vẫn nhắc nhau qua câu ca dao:</p><p>Anh em như thể tay chân,<br />Rách lành đùm bọc, dở hay đỡ đần.</p><p>Trong đời sống của nhiều gia đình Việt Nam, một người trưởng thành thường có sự đỡ đần của nhiều người khác. Khi có điều kiện, người ta lại chăm lo cho anh em, họ hàng, bà con lối xóm. Chính ông Cua kể rằng những năm đầu làm kinh doanh, khi chưa đủ uy tín để vay ngân hàng, ông cũng phải nhờ đến sự giúp đỡ của bà con trong dòng họ.</p><p>Ở ông vẫn còn nhiều nét tính cách của người đàn ông trong một gia đình Việt Nam truyền thống, có phần gia trưởng, nghiêm khắc, quyết đoán, nhưng cũng rất tình cảm. Và dường như cái gia đình ấy của ông đã mở rộng ra ngoài phạm vi những người cùng huyết thống.</p></div></div>
+        </div>
+        <div class="detail-article__pop">
+          <div class="detail-article__pop-frame"><img src="assets/images/detail/a4.webp" width="2400" height="1600" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua trên ruộng lúa" /></div>
+        </div>
+        <div class="detail-article__row detail-article__row--over">
+          <div class="detail-article__side detail-article__side--again"><img src="assets/images/detail/side.webp" width="1400" height="1732" loading="lazy" decoding="async" alt="Kỹ sư Hồ Quang Cua bên ruộng lúa" /></div>
+          <div class="detail-article__body"><h3 class="detail-article__heading">Khi thế giới nghĩ về hạt gạo Việt Nam</h3><div class="detail-article__text"><p>Năm 2019, Gạo Ông Cua ST25 giành giải Nhất tại cuộc thi Gạo ngon nhất thế giới, đánh dấu lần đầu tiên gạo Việt Nam đạt vị trí cao nhất tại sân chơi quốc tế này. Đó là thành quả nghiên cứu và chọn tạo giống lúa thơm của kỹ sư Hồ Quang Cua cùng hai cộng sự Trần Tấn Phương và Nguyễn Thị Thu Hương. Sản phẩm tiếp tục giành giải Nhất năm 2023, đồng giải Nhất năm 2025 và giải Nhì năm 2026.</p><p>Gần bốn mươi năm đã trôi qua kể từ khi người kỹ sư trẻ tuổi bắt đầu đi sưu tầm những giống lúa đầu tiên đến lần đầu tiên Gạo Ông Cua ST25 được quốc tế vinh danh.</p><p>Những giống lúa thơm của nhóm nghiên cứu đã đến nhiều vùng canh tác trên cả nước, đặc biệt là những vùng luân canh lúa - tôm ở Đồng bằng sông Cửu Long. Tại Trí Phải, Cà Mau, nơi bà con bắt đầu chuyển sang trồng các giống lúa ST từ năm 2016, theo ghi nhận của Báo Nhân Dân đầu năm 2026, giá bán lúa ST đạt khoảng 8.000–10.000 đồng/kg, so với mức 5.000–7.000 đồng/kg của lúa mùa truyền thống trước đây.</p><p>Đó cũng là bài toán mà ông Cua đã đặt ra từ những năm đầu làm nghề: làm ra hạt gạo ngon hơn để người nông dân có thể sống tốt hơn bằng công việc của mình.</p><p>Ông kể người Thái từng rất tự hào với câu nói:<br />Think rice, think Thailand - Nghĩ đến gạo, nghĩ đến Thái Lan.<br />Tại cuộc thi năm 2023, theo lời ông, đại diện ban tổ chức đã bổ sung thêm hai chữ vào câu nói ấy:<br />Think rice, think Thailand and Vietnam - Nghĩ đến gạo, nghĩ đến Thái Lan và Việt Nam<br />Ông nhớ rất rõ chi tiết này. Sau nhiều năm đem gạo Việt Nam đi thi, ông đã được nghe tên đất nước mình đứng bên cạnh một quốc gia mà từ thuở mới làm nghề ông vẫn lấy làm đối tượng để học hỏi và so sánh.</p><p>Nhưng điều ông còn trăn trở là sự ghi nhận ấy chưa được chuyển hóa thành những giá trị kinh tế tương xứng. Ông vẫn tìm hiểu cách người Thái xây dựng thương hiệu gạo quốc gia, nghĩ đến việc làm thế nào để thế giới trả cho hạt gạo Việt Nam một mức giá xứng đáng với phẩm chất của nó và công sức của người trồng lúa.</p><p>Từ năm 1987, khi còn làm việc tại Phòng Nông nghiệp, ông đã treo trong hội trường một câu nói của một nhà khoa học Ấn Độ mà ông tâm đắc:<br />“Giống cải thiện là chất xúc tác của sự phồn vinh.”<br />Khi ấy, ông nói, mình còn chưa làm được gì cả. Gần bốn mươi năm sau, điều ông mong muốn vẫn là người nông dân bán được lúa với giá tốt, người kinh doanh có thêm lợi nhuận và người tiêu dùng được ăn những bữa cơm ngon.</p><p>Tôi hỏi ông sẽ còn tiếp tục công việc này đến bao giờ. Ông bảo khi nào còn sức khỏe thì còn làm, bởi việc tìm tòi, học hỏi và nghiên cứu đã trở thành nhu cầu của cuộc sống, “nhu cầu của mình chứ không phải là nhu cầu của ai”.</p><p>Một buổi chiều ở Cần Thơ, tôi nhìn ông một mình đi dạo trên đồng ruộng. Dưới những tán lá dừa, ánh nắng cuối ngày phủ vàng lên những bông lúa đang trĩu hạt. Ông thong dong ngắm ruộng, khuôn mặt bình thản, bước chân trở nên nhanh nhẹn lạ thường, ông chỉ vào từng loại lúa, từng thửa đất rồi thao thao bất tuyệt câu chuyện về gạo, vừa nói vừa cười, chẳng để tâm tới tôi có đang thực sự nghe hay không.</p><p>Còn tôi thì bâng khuâng nghĩ về một cậu bé năm nào sinh ra trong khói lửa chiến tranh ở miền quê này, đã đi qua bao mùa lúa trong đời, để rồi ở đây nói về hạt gạo của mình trên chính mảnh đất quê hương.</p><p>Trong ánh nắng chiều hư ảo ấy, ông Cua dường như không có tuổi.</p></div><section class="detail-article__press"><h3>Báo chí viết về đề cử</h3><ul><li><span>vtv.vn</span><a href="javascript:;">NME chọn 25 album châu Á hay nhất 2023: NewJeans #1 không bàn cãi, đại diện Việt Nam xuất sắc lọt top là ai?</a></li><li><span>Kenh14.vn</span><a href="javascript:;">Chân dung Tlinh - nữ rapper lọt top 25 album châu Á xuất sắc cùng NewJeans</a></li><li><span>afamily.vn</span><a href="javascript:;">Nữ rapper GenZ - TLinh xuất hiện tại Quảng trường Thời đại New York</a></li><li><span>Kenh14.vn</span><a href="javascript:;">TLinh: 10 điểm hoàn hảo từ tài năng đến phong cách, “young queen” mới của rap Việt</a></li><li><span>laodong.vn</span><a href="javascript:;">Sự đa tài của nữ rapper Tlinh</a></li></ul></section></div>
+        </div>
+      </article>
+      <div class="detail-end">
+        <section class="detail-others" data-category="Nhân vật truyền cảm hứng" data-nominee="Hồ Quang Cua" aria-labelledby="detail-others-title">
+          <h2 class="detail-others__title" id="detail-others-title">Đề cử khác<br />cùng hạng mục</h2>
+          <ul class="detail-others__list"></ul>
+        </section>
+        <div data-html-module="assets/html-modules/footer.html"></div>
+      </div>
+      </div>
+    </main>
+
+    <script src="js/loader.js?v=fc45ee395f"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=fc45ee395f"></script>
+    <script src="js/swiper-bundle.min.js?v=fc45ee395f"></script>
+    <script src="js/fancybox.umd.js?v=fc45ee395f"></script>
+    <script type="module" src="js/init-dist.js?v=fc45ee395f"></script>
+  </body>
+</html>
