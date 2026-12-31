@@ -5,7 +5,8 @@
  *
  * Pictures: data-opening on .detail-page__bg (detail.html), 720 × 810, the face in the middle.
  * Colour of the blocks, also of every second picture: data-opening-color, "auto" = on every visit another colour found in the
- * pictures, or a fixed one ("#bbd085"). Both can be chosen by eye on detail.html?intro=edit (./opening-editor.js).
+ * pictures, or a fixed one ("#bbd085"). Text on the second picture: data-opening-text, " / " = new line, none = no text.
+ * All of it can be chosen by eye on detail.html?intro=edit (./opening-editor.js).
  */
 
 const BEAT = 0.5; // s between two cards
@@ -16,6 +17,7 @@ const SETTLE = 0.45; // s: the photo comes to rest afterwards
 const FPS = 24; // the blocks jump in steps like in a film, the camera moves smoothly
 const COLS = 3; // blocks of a card; the picture reaches one block further on every side
 const ROWS = 4;
+const TEXT_CARD = 1; // the text stands on the second picture and is put together out of the same blocks
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const out = (v) => 1 - (1 - clamp(v)) ** 3;
@@ -51,11 +53,28 @@ const fitted = (img) => {
   return small;
 };
 
-// picture of a card, every second one in black + accent
-const print = (img, accent) => {
-  const art = sheet(img.naturalWidth, img.naturalHeight);
+// text over the lower part of a card, as wide as the card allows
+const write = (art, { lines, family }) => {
   const c = art.getContext("2d");
-  c.drawImage(img, 0, 0);
+  const card = { w: (art.width * COLS) / (COLS + 2), h: (art.height * ROWS) / (ROWS + 2) };
+  c.font = `100px ${family}`;
+  const widest = Math.max(...lines.map((line) => c.measureText(line).width));
+  const size = Math.min((card.w * 0.86 * 100) / widest, (card.h * 0.4) / lines.length);
+  c.font = `${size}px ${family}`;
+  c.globalCompositeOperation = "source-over"; // the picture below may have been tinted
+  c.fillStyle = "#f1ece0";
+  c.textAlign = "center";
+  c.textBaseline = "alphabetic";
+  const bottom = (art.height + card.h) / 2 - card.h * 0.1;
+  lines.forEach((line, i) => c.fillText(line, art.width / 2, bottom - (lines.length - 1 - i) * size * 1.08));
+};
+
+// picture of a card, every second one in black + accent
+const print = (img, accent, text) => {
+  const scale = text ? 2 : 1; // letters need more pixels than the picture has
+  const art = sheet(img.naturalWidth * scale, img.naturalHeight * scale);
+  const c = art.getContext("2d");
+  c.drawImage(img, 0, 0, art.width, art.height);
   if (accent) {
     [["saturation", "#808080"], ["overlay", "rgba(128, 128, 128, 0.35)"], ["multiply", accent]].forEach(([mode, color]) => {
       c.globalCompositeOperation = mode;
@@ -63,6 +82,7 @@ const print = (img, accent) => {
       c.fillRect(0, 0, art.width, art.height);
     });
   }
+  if (text) write(art, text);
   return { art, pixels: coarse(art, (COLS + 2) * 2, (ROWS + 2) * 2) };
 };
 
@@ -154,7 +174,7 @@ const anyColor = (images) => {
 
 /**
  * Loads the pictures; resolves with a function that plays the opening (its .color = colour of the blocks), or with null if
- * there is nothing to play. setup = { urls, color } of the editor instead of the attributes in the page.
+ * there is nothing to play. setup = { urls, color, text } of the editor instead of the attributes in the page.
  */
 export const prepareOpening = async ({ bg, photo }, setup) => {
   const urls = setup?.urls || (bg.dataset.opening || "").split(/\s+/).filter(Boolean);
@@ -168,13 +188,18 @@ export const prepareOpening = async ({ bg, photo }, setup) => {
   const [images] = await Promise.all([Promise.all(urls.map((src) => Promise.race([load(src), late]))), photo.decode().catch(() => {})]);
   const pictures = images.filter(Boolean);
   if (pictures.length < 2 || !photo.naturalWidth) return null;
+  const lines = (setup?.text ?? bg.dataset.openingText ?? "").split("/").map((line) => line.trim().toLocaleUpperCase("vi")).filter(Boolean);
+  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim();
+  // the letters are drawn once, so the font has to be there by then
+  if (lines.length) await Promise.race([document.fonts.load(`100px ${family}`, lines.join("")).catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3000))]);
+  const text = lines.length ? { lines, family } : null;
   const wish = setup?.color || bg.dataset.openingColor || "auto";
   const color = (wish === "auto" ? anyColor([...pictures, photo]) : wish) || getComputedStyle(bg).getPropertyValue("--accent").trim() || "#bbd085";
-  return Object.assign(() => play({ bg, photo, pictures, accent: color }), { color });
+  return Object.assign(() => play({ bg, photo, pictures, accent: color, text }), { color });
 };
 
-const play = ({ bg, photo, pictures, accent }) => {
-  const cards = pictures.map((img, i) => makeCard(print(img, i % 2 ? accent : ""), i));
+const play = ({ bg, photo, pictures, accent, text }) => {
+  const cards = pictures.map((img, i) => makeCard(print(img, i % 2 ? accent : "", i === TEXT_CARD && text), i));
   const spreadAt = LEAD + cards.length * BEAT;
   const end = spreadAt + SPREAD + SETTLE;
 

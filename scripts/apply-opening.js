@@ -4,7 +4,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
-const { color, images } = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const { color, text = "", images } = JSON.parse(readFileSync(process.argv[2], "utf8"));
 if (!/^(auto|#[0-9a-f]{6})$/i.test(color) || !Array.isArray(images) || images.length < 2) throw new Error("Not a file of the intro editor");
 const DIR = "assets/images/detail/opening";
 mkdirSync(DIR, { recursive: true });
@@ -19,8 +19,9 @@ const paths = images.map((image, i) => {
   writeFileSync(path, Buffer.from(data[2], "base64"));
   return path;
 });
+if (typeof text !== "string" || text.length > 60 || /["<>&]/.test(text)) throw new Error("Text cannot be used");
 const page = readFileSync("detail.html", "utf8");
-const next = page.replace(/data-opening="[^"]*" data-opening-color="[^"]*"/, `data-opening="${paths.join(" ")}" data-opening-color="${color}"`);
+const next = page.replace(/data-opening="[^"]*" data-opening-color="[^"]*"( data-opening-text="[^"]*")?/, () => `data-opening="${paths.join(" ")}" data-opening-color="${color}" data-opening-text="${text}"`);
 if (next === page) console.log("nothing to change");
 writeFileSync("detail.html", next);
 console.log(`${paths.length} pictures, colour ${color}`);
