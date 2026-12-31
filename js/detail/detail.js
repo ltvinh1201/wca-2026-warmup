@@ -323,7 +323,8 @@ export const detailPage = () => {
     el.style.opacity = opacity;
     el.style.visibility = opacity > 0 ? "" : "hidden";
   };
-  const focus = Object.fromEntries(["x", "y"].map((axis) => [axis, parseFloat(getComputedStyle(bg).getPropertyValue(`--focus-${axis}`)) / 100 || 0.4]));
+  const readFocus = () => Object.fromEntries(["x", "y"].map((axis) => [axis, parseFloat(getComputedStyle(bg).getPropertyValue(`--focus-${axis}`)) / 100 || 0.4]));
+  let focus = readFocus();
   let last = "";
   let goneTimer = 0;
   const draw = () => {
@@ -543,10 +544,20 @@ export const detailPage = () => {
     root.classList.add("is-intro");
     await open(mosaic);
   };
+  // the editor tries another photo: { desk, mob, style } as in the page, see detail.html
+  const setPhoto = async ({ desk, mob, style }) => {
+    photo.parentElement.querySelector("source").srcset = mob;
+    photo.src = desk;
+    bg.setAttribute("style", style);
+    await photo.decode().catch(() => {});
+    focus = readFocus();
+    last = "";
+    draw();
+  };
   const startEditor = async () => {
     if (!window.WCA_OPENING_EDITOR && !/[?&]intro=edit\b/.test(location.search)) return null;
     const start = window.WCA_OPENING_EDITOR || (await import(new URL(`js/detail/opening-editor.js?v=${window.WCA_VERSION}`, document.baseURI).href)).default;
-    return start({ bg, photo, replay, colorsOf, lengthOf, speedOf });
+    return start({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf });
   };
 
   photo.decode().catch(() => {}).then(() => loader.step("data"));

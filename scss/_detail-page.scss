@@ -69,7 +69,7 @@ html:has(.detail-page) {
     max-width: none;
     height: 119.32%;
     object-fit: cover;
-    object-position: 48% 40%;
+    object-position: var(--photo-x, 48%) var(--photo-y, 40%); // = where the face is in the picture, then it is never cut off
 
     @media (max-width: 767px) {
       top: 0;

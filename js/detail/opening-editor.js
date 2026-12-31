@@ -44,6 +44,9 @@ const CSS = `
 .opening-editor__tools label, .opening-editor__tools .is-wide { grid-column: 1 / -1; }
 .opening-editor__tools button { padding: 10px 4px; white-space: nowrap; }
 .opening-editor__tools input { width: 100%; accent-color: #191919; }
+.opening-editor__final { display: block; width: 100%; height: auto; margin-top: 8px; cursor: crosshair; }
+.opening-editor__final.is-fixed { cursor: default; }
+.opening-editor__grid--final { margin-top: 8px; }
 .opening-editor__kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .opening-editor__pace { display: block; width: 100%; height: 24px; margin: 0; accent-color: #191919; }
 .opening-editor__text { width: 100%; height: 40px; padding: 0 12px; border: 1px solid #aaa; border-radius: 0; background: #fff; color: inherit; font: inherit; font-size: 16px; }
@@ -89,7 +92,7 @@ const encode = (canvas) => {
   return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85); // Safari cannot write webp
 };
 
-export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
+export default async ({ bg, photo, setPhoto, replay, colorsOf, lengthOf, speedOf }) => {
   const defaults = { color: bg.dataset.openingColor || "auto", text: bg.dataset.openingText || "", speed: speedOf(bg.dataset.openingSpeed), style: bg.dataset.openingStyle || "mosaic", images: (bg.dataset.opening || "").split(/\s+/).filter(Boolean) };
   const read = () => {
     try {
@@ -104,6 +107,7 @@ export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
   let color;
   let text;
   let speed;
+  let final; // photo at the end = first photo of the page: null = the one in the page, or { desk, mob, w, h, x, y }, x/y = place of the face
   let style;
   let items;
   let chosen = -1;
@@ -113,6 +117,7 @@ export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
     color = config.color;
     text = config.text ?? defaults.text;
     speed = speedOf(config.speed ?? defaults.speed);
+    final = config.final || null;
     style = STYLES[config.style] ? config.style : defaults.style;
     items = (await Promise.all(config.images.map((src) => toItem(src).catch(() => null)))).filter(Boolean);
   };
@@ -127,7 +132,7 @@ export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
     paint(item, canvas);
     return (item.cut = encode(canvas));
   };
-  const config = () => ({ color, text, speed, style, images: items.map(output) });
+  const config = () => ({ color, text, speed, style, final, images: items.map(output) });
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(config()));
@@ -171,6 +176,88 @@ export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
   const tools = make("div", { className: "opening-editor__tools", hidden: true });
   const file = make("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
   const add = make("button", { type: "button", className: "opening-editor__add", textContent: "Thêm ảnh từ máy", onclick: () => file.click() });
+  // ── photo at the end ──
+  const page = { desk: photo.getAttribute("src"), mob: photo.parentElement.querySelector("source").getAttribute("srcset"), style: bg.getAttribute("style") };
+  // css shows the photo a little larger than the screen (scss: __photo), --focus counts from the screen
+  const styleOf = ({ x, y }) => {
+    const percent = (v) => `${(v * 100).toFixed(1)}%`;
+    return `--focus-x: ${percent(x * 1.0495 - 0.0333)}; --focus-y: ${percent(y * 1.1932 - 0.0693)}; --photo-x: ${percent(x)}; --photo-y: ${percent(y)}`;
+  };
+  const applyFinal = () => setPhoto(final ? { desk: final.desk, mob: final.mob, style: styleOf(final) } : page);
+  const shrinkTo = (img, side) => {
+    const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = make("canvas", { width: Math.round(img.naturalWidth * scale), height: Math.round(img.naturalHeight * scale) });
+    const c = canvas.getContext("2d");
+    c.imageSmoothingQuality = "high";
+    c.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  };
+  const finalView = make("canvas", { className: "opening-editor__final" });
+  const finalNote = make("p", { role: "status" });
+  const finalFile = make("input", { type: "file", accept: "image/*", hidden: true });
+  const finalAdd = make("button", { type: "button", className: "opening-editor__add", textContent: "Chọn ảnh cuối từ máy", onclick: () => finalFile.click() });
+  const finalBack = make("button", { type: "button", className: "opening-editor__add", textContent: "Dùng lại ảnh gốc của trang" });
+  const finalGrid = make("div", { className: "opening-editor__grid opening-editor__grid--final" });
+  let finalImg = null;
+  const drawFinal = () => {
+    const img = finalImg || photo;
+    if (!img.naturalWidth) return;
+    finalView.width = 576;
+    finalView.height = Math.round((576 * img.naturalHeight) / img.naturalWidth);
+    const c = finalView.getContext("2d");
+    c.drawImage(img, 0, 0, finalView.width, finalView.height);
+    finalBack.hidden = !final;
+    finalView.classList.toggle("is-fixed", !final);
+    if (!final) return void (finalNote.textContent = "Đang dùng ảnh gốc của trang.");
+    const [x, y] = [final.x * finalView.width, final.y * finalView.height];
+    [["#000", 10], ["#fff", 5]].forEach(([line, width]) => {
+      c.strokeStyle = line;
+      c.lineWidth = width;
+      c.beginPath();
+      c.arc(x, y, 34, 0, Math.PI * 2);
+      c.stroke();
+    });
+    finalNote.textContent = `Bấm vào khuôn mặt trong ảnh để canh khung.${final.w < 1800 ? " Ảnh hơi nhỏ, lên màn hình lớn có thể mờ. Nên dùng ảnh ngang từ 2400 px." : ""}`;
+  };
+  const changeFinal = async () => {
+    await applyFinal();
+    drawFinal();
+    found = colorsOf([...items.map((item) => item.img), photo]);
+    drawColors();
+    save();
+  };
+  const setFinal = async (src, name) => {
+    let img;
+    try {
+      img = await load(src);
+    } catch {
+      return void (finalNote.textContent = `Không đọc được ${name}. Dùng ảnh JPG, PNG hoặc WebP.`);
+    }
+    const big = shrinkTo(img, 2400);
+    final = { desk: encode(big), mob: encode(shrinkTo(img, 1650)), w: big.width, h: big.height, x: 0.5, y: 0.35 };
+    finalImg = img;
+    await changeFinal();
+  };
+  finalFile.onchange = () => {
+    const [f] = finalFile.files;
+    if (f) setFinal(URL.createObjectURL(f), f.name);
+    finalFile.value = "";
+  };
+  finalBack.onclick = () => {
+    final = finalImg = null;
+    changeFinal();
+  };
+  finalView.onclick = (e) => {
+    if (!final) return;
+    const box = finalView.getBoundingClientRect();
+    final = { ...final, x: +clamp((e.clientX - box.left) / box.width).toFixed(3), y: +clamp((e.clientY - box.top) / box.height).toFixed(3) };
+    changeFinal();
+  };
+  if (final) {
+    finalImg = await load(final.desk).catch(() => (final = null));
+    if (final) await applyFinal();
+  }
+
   const library = make("div", { className: "opening-editor__grid" });
   const note = make("p", { role: "status" });
   const fold = make("button", { type: "button", textContent: "Thu gọn" });
@@ -199,6 +286,15 @@ export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
       file,
       make("h3", { textContent: "Ảnh có sẵn trong bài" }),
       library,
+      make("h3", { textContent: "Ảnh cuối cùng" }),
+      make("p", { textContent: "Intro kết thúc bằng ảnh này. Nó cũng là ảnh đầu trang." }),
+      finalView,
+      finalNote,
+      finalAdd,
+      finalFile,
+      finalBack,
+      make("p", { textContent: "Hoặc lấy một ảnh có sẵn trong bài:" }),
+      finalGrid,
       make("h3", { textContent: "Chữ trên ảnh số 2 (không bắt buộc)" }),
       words,
       make("p", { textContent: "Để trống là không có chữ. Gõ dấu / để xuống dòng." })
@@ -327,6 +423,9 @@ export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
   };
 
   const pictures = new Set([...document.querySelectorAll(".detail-article img")].map((img) => img.currentSrc || img.src).filter((src) => src && !/\.svg(\?|$)|^data:image\/svg/.test(src)));
+  finalGrid.append(
+    ...[...pictures].map((src, i) => make("button", { type: "button", className: "opening-editor__item", ariaLabel: `Dùng ảnh trong bài ${i + 1} làm ảnh cuối`, onclick: () => setFinal(src, `ảnh ${i + 1}`) }, make("img", { src, alt: "" })))
+  );
   library.append(
     ...[...pictures].map((src, i) => make("button", { type: "button", className: "opening-editor__item", ariaLabel: `Thêm ảnh trong bài ${i + 1}`, onclick: () => append([{ src, name: `ảnh ${i + 1}` }]) }, make("img", { src, alt: "" })))
   );
@@ -347,6 +446,9 @@ export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
   };
   reset.onclick = async () => {
     await take(defaults);
+    finalImg = null;
+    await applyFinal();
+    drawFinal();
     chosen = -1;
     words.value = text;
     drawKinds();
@@ -360,5 +462,6 @@ export default async ({ bg, photo, replay, colorsOf, lengthOf, speedOf }) => {
   found = colorsOf([...items.map((item) => item.img), photo]);
   drawColors();
   drawItems();
+  drawFinal();
   return { urls: items.map(output), color, text, speed, style, onColor, onReady: () => panel.classList.remove("is-away") };
 };
