@@ -251,6 +251,11 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
+  // numbers of the top 3 on their way out
+  &__leaving {
+    z-index: 5;
+  }
+
   // room for zone 1
   &__gap {
     flex: 0 0 var(--rank-w);
@@ -1641,6 +1646,20 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   .vote-card__info {
     animation: hero-in 0.5s 0.65s backwards;
+  }
+
+  // the numbers come in from the left, over the photos next to theirs
+  .vote-grid__list {
+    overflow: visible;
+    clip-path: inset(0 0 0 -100vw);
+  }
+
+  .vote-card__thumb {
+    overflow: visible;
+  }
+
+  .vote-card__no {
+    z-index: 1;
   }
 }
 

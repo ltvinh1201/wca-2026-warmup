@@ -722,10 +722,14 @@ export const heroVote = () => {
     await fly(flights);
     await Promise.race([Promise.all(flights.map(({ card }) => card.img.decode().catch(() => {}))), wait(400)]);
     section.el.classList.remove("is-landing");
+    // top 1, 2, 3 slide along the photos from the left edge of the screen
+    section.el.querySelectorAll(".vote-card__no").forEach((no, n) =>
+      no.animate([{ transform: `translateX(${-no.getBoundingClientRect().right}px)` }, { transform: "none" }], { duration: 900, delay: n * 90, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "backwards" })
+    );
     await nextFrame();
     painter?.clear();
     finish();
-    setTimeout(() => section.el.classList.remove("is-landing-run"), 900);
+    setTimeout(() => section.el.classList.remove("is-landing-run"), 1150);
   };
 
   // grid → ribbon: the first photo in view becomes the active nominee, the next ones line up behind it
@@ -760,6 +764,8 @@ export const heroVote = () => {
       ghosts.append(ghost);
     });
     ghosts.inert = true;
+    // the numbers go back to where they came from, in front of the photos
+    const numbers = [...section.el.querySelectorAll(".vote-card__no")].map((no) => ({ el: no.cloneNode(true), box: place(no) })).filter(({ box }) => onScreen(box));
     cards.forEach((card) => (card.el.hidden = true));
     at = goal = settled = i;
     runIn = bend = bendSpeed = 0;
@@ -768,7 +774,12 @@ export const heroVote = () => {
     const { start, step } = track();
     scrollToTop(narrow.matches ? start : start + i * step, "instant");
     setViews();
-    stage.append(ghosts);
+    stage.append(ghosts, ...numbers.map(({ el }) => el));
+    numbers.reverse().forEach(({ el, box }, n) => {
+      el.classList.add("hero-vote__leaving");
+      el.style.cssText = `left:${box.x}px;top:${box.y}px`;
+      el.animate([{ transform: "none" }, { transform: `translateX(${-(box.x + box.w)}px)` }], { duration: 420, delay: n * 40, easing: "cubic-bezier(0.55, 0, 0.8, 0.4)", fill: "both" }).finished.finally(() => el.remove());
+    });
     measure();
     active = -1;
     show(i);
