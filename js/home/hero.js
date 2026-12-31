@@ -310,7 +310,8 @@ export const heroVote = () => {
   };
 
   // ── zone 1: ranking ──
-  // Figma 924:14591: one list with all categories. A category opens and closes with its title, on its own; it opens with the top 5
+  // Figma 924:14591: one list with all categories. A category opens and closes with its title, on its own (Figma 1240:5025);
+  // all of them start open with their top 5
   const makeRow = (nominee, i) => {
     const el = make("a", "hero-vote__row", { href: nominee.link });
     const info = make("span", "hero-vote__row-info");
@@ -333,7 +334,7 @@ export const heroVote = () => {
     el.classList.toggle("is-open", on);
     el.inert = !on;
   };
-  const makeSection = (category, open) => {
+  const makeSection = (category) => {
     const section = { category, el: make("section", "hero-vote__rank-section") };
     const nominees = nomineesOf(category);
     const rows = (list, from, className) => {
@@ -358,11 +359,14 @@ export const heroVote = () => {
       const rest = makeRoll(rows(nominees.slice(TOP), TOP, ""));
       const more = make("button", "hero-vote__row hero-vote__rank-more", { type: "button" });
       const label = make("span", "hero-vote__row-name");
-      more.append(make("span", "hero-vote__row-no"), label);
+      const box = make("span", "hero-vote__row-no");
+      box.append(make("img", "", { src: "skin/hero-vote/chevron-more.svg", alt: "" }));
+      more.append(box, label);
       const showAll = (on) => {
         roll(rest, on);
         more.setAttribute("aria-expanded", on);
-        label.textContent = on ? `Chỉ xem top ${TOP}` : `Xem thêm ${nominees.length - TOP} đề cử`;
+        label.textContent = on ? "Thu gọn" : "Xem thêm";
+        more.setAttribute("aria-label", on ? `Chỉ xem top ${TOP}: ${category}` : `Xem thêm ${nominees.length - TOP} đề cử: ${category}`);
       };
       more.addEventListener("click", () => {
         const on = more.getAttribute("aria-expanded") !== "true";
@@ -376,7 +380,7 @@ export const heroVote = () => {
     const body = makeRoll(...content);
     const title = make("h3", "hero-vote__rank-title");
     const toggle = make("button", "hero-vote__rank-toggle", { type: "button" });
-    toggle.append(make("span", "", { textContent: category }), make("span", "hero-vote__rank-sign"));
+    toggle.append(make("span", "", { textContent: category }), make("img", "hero-vote__rank-sign", { src: "skin/hero-vote/chevron.svg", alt: "" }));
     const show = (on) => {
       roll(body, on);
       toggle.setAttribute("aria-expanded", on);
@@ -386,7 +390,7 @@ export const heroVote = () => {
       show(on);
       if (!on) backToTitle();
     });
-    show(open);
+    show(true);
     title.append(toggle);
     section.el.append(title, body);
     return section;
@@ -410,7 +414,7 @@ export const heroVote = () => {
   rankList.addEventListener("scroll", nameRanking, { passive: true });
 
   const fillRanking = () => {
-    sections = CATEGORIES.map((category, i) => makeSection(category, i === 0));
+    sections = CATEGORIES.map(makeSection);
     rankList.replaceChildren(...sections.map((section) => section.el));
     nameRanking();
   };

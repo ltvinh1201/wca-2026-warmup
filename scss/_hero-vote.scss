@@ -248,9 +248,9 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     white-space: nowrap;
   }
 
-  // only a sign in front of the title, no function
+  // phones only: a sign in front of the title, no function
   &__list-icon {
-    display: grid;
+    display: none;
     flex: 0 0 auto;
     place-items: center;
     width: calc(var(--u) * 32);
@@ -294,11 +294,12 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     right: calc(var(--u) * 24);
 
     img {
-      width: var(--icon-arrow);
-      height: var(--icon-arrow);
+      width: calc(var(--u) * 20);
+      height: calc(var(--u) * 20);
     }
   }
 
+  // the strip that is left of a folded zone 1; its icon stands as high as the one that folded it
   &__unfold {
     display: none;
 
@@ -309,6 +310,22 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       width: 100%;
       height: 100%;
     }
+
+    img {
+      position: absolute;
+      top: calc(var(--u) * 32);
+      left: calc((var(--strip) - var(--u) * 20) / 2);
+      width: calc(var(--u) * 20);
+      height: calc(var(--u) * 20);
+      animation: hero-icon-in 0.25s var(--fold) backwards;
+      transition: opacity 0.25s;
+    }
+
+    @include hover {
+      img {
+        opacity: 0.5;
+      }
+    }
   }
 
   // phones only
@@ -317,7 +334,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 
   // Folding: zone 1 stays where it is and the photo slides over it from the right, so no other edge moves.
-  // The list icon stays in the strip that is left, a click on the strip opens zone 1 again; the rest of the strip goes at the very end.
+  // A click on the strip that is left opens zone 1 again; its contents go at the very end, then the icon of the strip comes.
   &__rank-label,
   &__fold-btn,
   &__rank-body,
@@ -346,7 +363,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   }
 
   &__rank-section {
-    margin-right: calc(var(--u) * 8); // up to the scrollbar
+    margin-right: calc(var(--u) * 10); // up to the scrollbar
     padding-bottom: calc(var(--u) * 4);
   }
 
@@ -363,7 +380,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: calc(var(--u) * 12);
+    gap: calc(var(--u) * 20);
     width: 100%;
     min-height: 44px;
     padding: calc(var(--u) * 16);
@@ -372,7 +389,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     color: rgba(0, 0, 0, 0.8);
     font-family: var(--font-title);
     font-size: text(14);
-    font-weight: 700;
+    font-weight: 400;
     line-height: 1.32;
     letter-spacing: 0.02em;
     text-align: left;
@@ -388,31 +405,16 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  // plus; the upright line lies down when the category is open
+  // the drawing points left: up while the category is open, down while it is closed
   &__rank-sign {
-    position: relative;
     flex: 0 0 auto;
-    width: max(calc(var(--u) * 14), 12px);
-    aspect-ratio: 1;
+    width: calc(var(--u) * 20);
+    height: calc(var(--u) * 20);
+    transform: rotate(-90deg);
+    transition: transform 0.45s var(--ease);
 
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      top: calc(50% - 1px);
-      left: 0;
-      width: 100%;
-      height: 2px;
-      background: #000;
-      transition: transform 0.4s var(--ease);
-    }
-
-    &::after {
+    [aria-expanded="true"] > & {
       transform: rotate(90deg);
-
-      [aria-expanded="true"] > & {
-        transform: rotate(180deg);
-      }
     }
   }
 
@@ -438,13 +440,13 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
-  // 10px + the 6px that a row is taller than its content
+  // 10px + the 6px that a row is taller than its content = 16px
   &__top-rows {
-    padding-top: calc(var(--u) * 12);
+    padding-top: calc(var(--u) * 10);
   }
 
   &__rank-title + &__roll > div > :last-child {
-    margin-bottom: calc(var(--u) * 14);
+    margin-bottom: calc(var(--u) * 10);
   }
 
   &__rank-list {
@@ -454,7 +456,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     &::-webkit-scrollbar-track {
       border-radius: 99px;
-      background: #f8f8f8;
+      background: #ededed;
     }
 
     &::-webkit-scrollbar-thumb {
@@ -464,7 +466,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     @supports not selector(::-webkit-scrollbar) {
       scrollbar-width: thin;
-      scrollbar-color: rgba(0, 0, 0, 0.2) #f8f8f8;
+      scrollbar-color: rgba(0, 0, 0, 0.2) #ededed;
     }
   }
 
@@ -491,8 +493,8 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     display: grid;
     flex: 0 0 auto;
     place-items: center;
-    width: calc(var(--u) * 37);
-    height: calc(var(--u) * 37);
+    width: calc(var(--u) * 32);
+    height: calc(var(--u) * 32);
     background: #f8f8f8;
     font-size: text(14);
     letter-spacing: -0.05em;
@@ -515,20 +517,29 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   // last row of an open category: all nominees, then back to the top 5
   .hero-vote__rank-more {
+    height: max(calc(var(--u) * 44), 40px);
     text-align: left;
 
-    .hero-vote__row-no::before {
-      content: "";
-      width: calc(var(--u) * 7);
-      height: calc(var(--u) * 7);
-      border: solid #000;
-      border-width: 0 1.5px 1.5px 0;
-      transform: translateY(-25%) rotate(45deg);
-      transition: transform 0.4s var(--ease);
+    .hero-vote__row-name {
+      color: rgba(0, 0, 0, 0.4);
+      transition: color 0.2s;
     }
 
-    &[aria-expanded="true"] .hero-vote__row-no::before {
-      transform: translateY(25%) rotate(225deg);
+    @include hover {
+      .hero-vote__row-name {
+        color: #000;
+      }
+    }
+
+    img {
+      width: calc(var(--u) * 20);
+      height: calc(var(--u) * 20);
+      transform: rotate(-90deg);
+      transition: transform 0.45s var(--ease);
+    }
+
+    &[aria-expanded="true"] img {
+      transform: rotate(90deg);
     }
   }
 
@@ -1044,7 +1055,16 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       white-space: nowrap;
     }
 
+    &__list-icon {
+      display: grid;
+    }
+
     &__fold-btn {
+      img {
+        width: var(--icon-arrow);
+        height: var(--icon-arrow);
+      }
+
       top: calc(var(--u) * 12);
       right: calc(var(--u) * 20);
       rotate: -90deg; // down
@@ -1150,5 +1170,11 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   .hero-vote *::before {
     animation: none !important;
     transition-duration: 0.01s !important;
+  }
+}
+
+@keyframes hero-icon-in {
+  from {
+    opacity: 0;
   }
 }
