@@ -7,14 +7,17 @@
  * and the page only scrolls on after the last one.
  * Zone 1 (ranking) stands on its own: scrolling the page leaves it alone, and scrolling in it leaves the other two zones alone.
  * Only a click on one of its rows brings that nominee (and its category) to zones 2 and 3.
+ * Section 2 (js/home/grid.js) shows the same nominees as a grid; zone 1 stays next to both. Changing the view ("Kiểu trình bày")
+ * moves the page from one to the other while the photos fly from their old places to the new ones.
  *   slot 0 = zone 2 (active) · 1…4 = the staircase in zone 3 · 5 = waiting off the right edge · −1 = gone to the left, under zone 1
  */
 import { heroDone, loader } from "../shared/intro-state.js";
 import { LEAVE_HERO, scrollToTop, sectionTop } from "../shared/menu.js";
 import { scramble } from "../shared/scramble.js";
-import { onPageScroll, pageScrollY } from "../shared/util.js";
+import { nextFrame, onPageScroll, pageScrollY } from "../shared/util.js";
 import { foldIcon } from "./fold-icon.js";
 import { cardPainter } from "./hero-cards.js";
+import { SHOWN, nomineeGrid } from "./grid.js";
 import { cardHover, lean, stepHover } from "./hero-hover.js";
 import { lineSlider, splitLines } from "./hero-text.js";
 import { CATEGORIES, nomineesOf } from "./nominees.js";
@@ -58,6 +61,8 @@ export const heroVote = () => {
 
   const $ = (name) => hero.querySelector(`.hero-vote__${name}`);
   const stage = $("stage");
+  const trackEl = $("track");
+  const grid = nomineeGrid($("grid"), CATEGORIES, nomineesOf);
   const photo = $("photo");
   const cardList = $("cards");
   const rankList = $("rank-list");
@@ -150,8 +155,10 @@ export const heroVote = () => {
   let frozen = false; // on the way to a section below: the cards stay as they are
   let touching = false;
   let hovered = null; // card under the mouse
+  let flying = false; // the photos are on their way between the two views
 
   const draw = () => {
+    if (flying) return;
     const n = items.length;
     const q = at - runIn;
     const seen = new Set();
@@ -214,14 +221,14 @@ export const heroVote = () => {
     raf = busy && visible && !document.hidden ? requestAnimationFrame(frame) : 0;
   };
   const wake = () => {
-    if (raf || !visible || !items.length) return;
+    if (raf || !visible || flying || !items.length) return;
     last = performance.now();
     raf = requestAnimationFrame(frame);
   };
 
   // ── scroll ⇄ position ──
   // where the hero starts to be pinned, and the scroll distance per nominee
-  const track = () => ({ start: sectionTop(hero), step: (hero.offsetHeight - stageH) / Math.max(1, items.length - 1) });
+  const track = () => ({ start: sectionTop(hero), step: (trackEl.offsetHeight - stageH) / Math.max(1, items.length - 1) });
   const goTo = (i, instant) => {
     const { start, step } = track();
     // the stage is pinned, so the page may jump: the cards glide after it
@@ -235,7 +242,7 @@ export const heroVote = () => {
   let snapTimer = 0;
   let settled = 0;
   const snap = () => {
-    if (narrow.matches || touching || frozen || document.documentElement.classList.contains("is-scroll-locked")) return;
+    if (narrow.matches || touching || frozen || flying || document.documentElement.classList.contains("is-scroll-locked")) return;
     const { start, step } = track();
     const pos = (pageScrollY() - start) / step;
     if (pos <= 0 || pos >= items.length - 1 || Math.abs(pos - Math.round(pos)) * step < 1) {
@@ -247,7 +254,7 @@ export const heroVote = () => {
   };
   const onScroll = (e) => {
     if (e && e.target !== document && !e.target.classList?.contains("home-layout")) return; // the ranking scrolls too
-    if (frozen || narrow.matches) return;
+    if (frozen || flying || narrow.matches) return;
     const { start, step } = track();
     goal = Math.max(0, Math.min(items.length - 1, (pageScrollY() - start) / step));
     clearTimeout(snapTimer);
@@ -400,8 +407,8 @@ export const heroVote = () => {
   // phones: the bar names the category in view while the list is open, otherwise the one that zones 2 and 3 show
   let named = "";
   const nameRanking = () => {
-    let name = stageCategory;
-    if (stage.classList.contains("is-rank-open")) {
+    let name = grid.current()?.category || stageCategory;
+    if (hero.classList.contains("is-rank-open")) {
       const line = rankList.getBoundingClientRect().top + 2; // the title that sticks to the top
       name = sections.findLast(({ el }) => el.getBoundingClientRect().top <= line)?.category || CATEGORIES[0];
     }
@@ -424,7 +431,7 @@ export const heroVote = () => {
   rank.addEventListener(
     "wheel",
     (e) => {
-      if (e.ctrlKey || stage.classList.contains("is-folded") || (narrow.matches && !stage.classList.contains("is-rank-open"))) return;
+      if (e.ctrlKey || hero.classList.contains("is-folded") || (narrow.matches && !hero.classList.contains("is-rank-open"))) return;
       if (rankList.contains(e.target) && rankList.scrollHeight > rankList.clientHeight) return; // scrolls by itself, see overscroll-behavior
       e.preventDefault();
       rankList.scrollTop += e.deltaY * (e.deltaMode ? 40 : 1);
@@ -502,8 +509,8 @@ export const heroVote = () => {
   const unfoldButton = $("unfold");
   const drawFoldIcon = foldIcon($("fold-icon"));
   const syncRank = (atOnce) => {
-    const folded = stage.classList.contains("is-folded");
-    const open = narrow.matches ? stage.classList.contains("is-rank-open") : !folded;
+    const folded = hero.classList.contains("is-folded");
+    const open = narrow.matches ? hero.classList.contains("is-rank-open") : !folded;
     foldButton.setAttribute("aria-expanded", open);
     foldButton.setAttribute("aria-label", open ? "Thu gọn bảng xếp hạng" : "Mở bảng xếp hạng");
     drawFoldIcon(open, atOnce === true);
@@ -514,19 +521,19 @@ export const heroVote = () => {
   };
   const openRanking = (on) => {
     if (!narrow.matches) return;
-    stage.classList.toggle("is-rank-open", on);
+    hero.classList.toggle("is-rank-open", on);
     syncRank();
     nameRanking();
   };
   const fold = (on) => {
-    stage.classList.toggle("is-folded", on);
+    hero.classList.toggle("is-folded", on);
     syncRank();
     moving = performance.now() + 900;
     wake();
   };
-  foldButton.addEventListener("click", () => (narrow.matches ? openRanking(!stage.classList.contains("is-rank-open")) : fold(true)));
+  foldButton.addEventListener("click", () => (narrow.matches ? openRanking(!hero.classList.contains("is-rank-open")) : fold(true)));
   unfoldButton.addEventListener("click", () => fold(false));
-  $("rank-now").addEventListener("click", () => openRanking(!stage.classList.contains("is-rank-open")));
+  $("rank-now").addEventListener("click", () => openRanking(!hero.classList.contains("is-rank-open")));
 
   const isPinned = () => {
     const { start, step } = track();
@@ -548,7 +555,6 @@ export const heroVote = () => {
   // sideways: one nominee per swipe, everywhere · up and down: the same on phones, normal scrolling on larger screens
   let swipe = null; // { x, y, way: "" | "step" | "page" }
   let swiped = false;
-  const inRanking = (e) => rank.contains(e.target) && (!narrow.matches || stage.classList.contains("is-rank-open"));
   // one step in the list; false when there is nothing more in that direction
   const stepBy = (way) => {
     const next = Math.round(goal) + way;
@@ -559,7 +565,7 @@ export const heroVote = () => {
   stage.addEventListener("touchstart", (e) => {
     touching = true;
     swiped = false;
-    swipe = e.touches.length > 1 || inRanking(e) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, way: "" };
+    swipe = e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, way: "" };
   }, { passive: true });
   stage.addEventListener("touchmove", (e) => {
     if (!swipe) return;
@@ -592,7 +598,7 @@ export const heroVote = () => {
   let wheelRest = 0;
   let wheelBusy = false;
   stage.addEventListener("wheel", (e) => {
-    if (!narrow.matches || e.ctrlKey || inRanking(e) || !isPinned() || !e.deltaY) return;
+    if (!narrow.matches || e.ctrlKey || flying || !isPinned() || !e.deltaY) return;
     const next = Math.round(goal) + Math.sign(e.deltaY);
     if (!wheelBusy && (next < 0 || next >= items.length)) return;
     e.preventDefault();
@@ -607,6 +613,192 @@ export const heroVote = () => {
     e.preventDefault();
     e.stopPropagation();
   }, true);
+
+  // ── the two views ──
+  const FLY = { time: 820, gap: 55, lag: 0.16 }; // ms per photo, ms between two photos, how far (0…1) the far corner trails behind
+  const curve = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const inStage = (el) => {
+    const s = stage.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+  };
+  const onScreen = (box) => box.y + box.h > 0 && box.y < stageH;
+  const block = (e) => e.cancelable && e.preventDefault(); // the page stands still during the flight
+
+  // flights: [{ photo, from, to, order }], drawn from last to first, so the active nominee is on top
+  const fly = (flights) =>
+    new Promise((resolve) => {
+      const start = performance.now();
+      // a small card on a long way bends as little as a big one on a short way
+      flights.forEach((flight) => {
+        const { from, to } = flight;
+        flight.lag = Math.min(FLY.lag, (0.14 * Math.min(from.w, to.w)) / (Math.hypot(to.x - from.x, to.y - from.y) || 1));
+      });
+      const end = FLY.time + Math.max(0, ...flights.map((flight) => flight.order)) * FLY.gap;
+      const step = () => {
+        const now = performance.now() - start;
+        painter.clear();
+        flights.forEach(({ photo, from, to, order, lag }) => {
+          const t = (now - order * FLY.gap) / FLY.time;
+          // the side that leads arrives first, the opposite corner follows
+          const right = to.x + to.w / 2 > from.x + from.w / 2;
+          const down = to.y + to.h / 2 > from.y + from.h / 2;
+          const at = (key, late) => from[key] + (to[key] - from[key]) * curve(t * (1 + lag) - late);
+          painter.card(photo, at("w", 0) / at("h", 0), (u, v) => {
+            const late = (((right ? 1 - u : u) + (down ? 1 - v : v)) / 2) * lag;
+            return [at("x", late) + at("w", late) * u, at("y", late) + at("h", late) * v];
+          });
+        });
+        if (now < end && painter) requestAnimationFrame(step);
+        else resolve();
+      };
+      step();
+    });
+
+  const bars = () => (narrow.matches ? $("gap").offsetHeight : 0); // phones: what stays on top of the grid
+  const setViews = () => {
+    const now = grid.current() ? "grid" : "ribbon";
+    hero.classList.toggle("is-grid", now === "grid");
+    hero.querySelectorAll("[data-view]").forEach((button) => {
+      if (!button.closest(".vote-grid, .hero-vote__head")) button.setAttribute("aria-pressed", button.dataset.view === now);
+    });
+    nameRanking();
+  };
+  grid.onChange(setViews);
+
+  const begin = () => {
+    flying = true;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    clearTimeout(snapTimer);
+    openRanking(false);
+    ["wheel", "touchmove"].forEach((type) => addEventListener(type, block, { passive: false }));
+  };
+  const finish = () => {
+    flying = false;
+    stage.classList.remove("is-flying", "is-back");
+    ["wheel", "touchmove"].forEach((type) => removeEventListener(type, block));
+    setViews();
+  };
+
+  // ribbon → grid: the photos of the ribbon take their places in the grid, starting with the active one
+  const toGrid = async (section, i) => {
+    if (flying) return;
+    if (i >= SHOWN) section.expand(true);
+    const target = section.cards[i];
+    const columns = getComputedStyle(target.el.parentElement).gridTemplateColumns.split(" ").length;
+    // first row: with the banner; further down: the row of the active nominee
+    const landing = () => sectionTop(i < columns ? section.el : target.el) - bars() - (i < columns ? 0 : 16);
+    if (!painter) {
+      frozen = true;
+      return scrollToTop(landing(), "instant");
+    }
+    begin();
+    const boxes = section.cards.map((_, k) => boxAt(Math.max(-0.999, Math.min(slots.length - 1, k - at))));
+    section.el.classList.add("is-landing");
+    section.cards.forEach((card) => card.el.classList.add("is-in"));
+    // the stage stays in the window while the page moves on below it
+    stage.classList.add("is-flying");
+    scrollToTop(landing(), "instant");
+    await nextFrame();
+    const flights = section.cards
+      .map((card, k) => ({ card, photo: items[k].photo, from: boxes[k], to: inStage(card.thumb), order: Math.abs(k - i) }))
+      .filter(({ card, from, to, order }) => !card.el.hidden && (onScreen(to) || (order < 5 && from.x < stage.clientWidth)))
+      .reverse();
+    flights.forEach(({ card }) => (card.img.loading = "eager"));
+    section.el.classList.add("is-landing-run");
+    cards.forEach((card) => (card.el.hidden = true));
+    await fly(flights);
+    await Promise.race([Promise.all(flights.map(({ card }) => card.img.decode().catch(() => {}))), wait(400)]);
+    section.el.classList.remove("is-landing");
+    await nextFrame();
+    painter?.clear();
+    frozen = true; // the ribbon waits at its end, see the observer of the stage
+    finish();
+    setTimeout(() => section.el.classList.remove("is-landing-run"), 900);
+  };
+
+  // grid → ribbon: the first photo in view becomes the active nominee, the next ones line up behind it
+  const toRibbon = async (section) => {
+    if (flying) return;
+    const top = bars();
+    const i = Math.max(0, section.cards.findIndex(({ el, thumb }) => {
+      if (el.hidden) return false;
+      const r = thumb.getBoundingClientRect();
+      return r.top + r.height * 0.5 > stage.offsetTop + top + (document.querySelector(".site-header")?.offsetHeight || 0);
+    }));
+    const change = section.category !== stageCategory;
+    if (!painter) {
+      if (change) fillStage(section.category);
+      active = -1;
+      goTo(i, true);
+      return draw();
+    }
+    begin();
+    const header = document.querySelector(".site-header")?.offsetHeight || 0;
+    const place = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left, y: r.top - header, w: r.width, h: r.height };
+    };
+    const places = section.cards.map((card) => (card.el.hidden ? null : place(card.thumb)));
+    // what is not a photo fades where it is
+    const ghosts = make("div", "hero-vote__ghosts");
+    [section.banner, ...section.cards.filter(({ el }) => !el.hidden).map(({ info }) => info)].forEach((el) => {
+      const box = place(el);
+      if (!onScreen(box)) return;
+      const ghost = el.cloneNode(true);
+      ghost.style.cssText = `position:absolute;left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px;margin:0`;
+      ghosts.append(ghost);
+    });
+    ghosts.inert = true;
+    if (change) {
+      fillStage(section.category);
+      await Promise.race([Promise.all(loadPhotos().slice(i, i + 6)), wait(500)]);
+    }
+    cards.forEach((card) => (card.el.hidden = true));
+    at = goal = settled = i;
+    runIn = bend = bendSpeed = 0;
+    stage.classList.add("is-back");
+    const { start, step } = track();
+    scrollToTop(narrow.matches ? start : start + i * step, "instant");
+    stage.append(ghosts);
+    measure();
+    active = -1;
+    show(i);
+    slider.hold();
+    hero.style.setProperty("--done", ((i + 1) / items.length).toFixed(4));
+    const flights = items
+      .map((item, k) => {
+        const from = places[k];
+        const to = boxAt(Math.max(-0.999, Math.min(slots.length - 1, k - i)));
+        return { photo: item.photo, from: from || to, to, order: Math.min(8, Math.abs(k - i)), k, seen: from && onScreen(from) };
+      })
+      .filter(({ seen, k }) => seen || (k >= i && k < i + 5 && places[k]))
+      .reverse();
+    setTimeout(() => slider.release(), 450);
+    await fly(flights);
+    ghosts.remove();
+    finish();
+    draw();
+    wake();
+  };
+
+  hero.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-view]");
+    const all = e.target.closest(".hero-vote__all");
+    if (!button && !all) return;
+    e.preventDefault();
+    const now = grid.current();
+    if (all && now) {
+      openRanking(false);
+      return scrollToTop(sectionTop(grid.root) - bars(), still ? "instant" : "smooth");
+    }
+    const view = all ? "grid" : button.dataset.view;
+    if (view === (now ? "grid" : "ribbon")) return;
+    if (view === "grid") toGrid(grid.sections.find(({ category }) => category === stageCategory), Math.max(0, Math.round(goal)));
+    else toRibbon(now);
+  });
 
   // ── start ──
   fillStage(CATEGORIES[0]);
@@ -634,7 +826,7 @@ export const heroVote = () => {
     draw();
   }).observe(photo);
   narrow.addEventListener("change", () => {
-    stage.classList.remove("is-folded", "is-rank-open");
+    hero.classList.remove("is-folded", "is-rank-open");
     syncRank(true);
     nameRanking();
     relayout();
@@ -643,7 +835,7 @@ export const heroVote = () => {
   document.fonts.ready.then(relayout);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (!visible && frozen) {
+    if (!visible && frozen && !flying) {
       frozen = false;
       onScroll();
       at = goal;

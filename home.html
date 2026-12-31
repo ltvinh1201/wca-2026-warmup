@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "7bb2f135dd";
+      window.WCA_VERSION = "e59daf7a88";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -61,8 +61,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=7bb2f135dd" />
-    <script type="module" src="js/importHtml.js?v=7bb2f135dd"></script>
+    <link rel="stylesheet" href="css/main.css?v=e59daf7a88" />
+    <script type="module" src="js/importHtml.js?v=e59daf7a88"></script>
   </head>
 
   <body data-page="home" data-stage="vote">
@@ -85,33 +85,48 @@
       <!-- Hero of the voting stage: Figma 907:8018 (js/home/hero.js, data in js/home/nominees.js, scss/_hero-vote.scss) -->
       <section class="hero-vote" aria-label="Bình chọn WeChoice Awards 2026">
         <h1 class="sr-only">WeChoice Awards 2026 - Làm điều trái tim hát</h1>
-        <div class="hero-vote__stage">
-          <!-- zone 1: ranking -->
-          <aside class="hero-vote__rank" id="hero-rank" aria-label="Bảng xếp hạng">
-            <div class="hero-vote__rank-inner">
-              <div class="hero-vote__rank-head">
-                <p class="hero-vote__rank-label">Bảng xếp hạng</p>
-                <!-- phones: "BXH" + the category in view -->
-                <p class="hero-vote__rank-now">BXH <span class="hero-vote__rank-now-name"></span></p>
-                <button class="hero-vote__icon-btn hero-vote__fold-btn" type="button" aria-expanded="true" aria-controls="hero-rank">
-                  <!-- drawn by js/home/fold-icon.js -->
-                  <svg class="hero-vote__fold-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"></svg>
-                </button>
-              </div>
-              <div class="hero-vote__rank-body">
-                <div class="hero-vote__rank-list"></div>
-              </div>
-              <a class="hero-vote__all" href="#de-cu" data-leave>
-                <i class="hero-vote__corner" aria-hidden="true"></i>
-                <i class="hero-vote__corner" aria-hidden="true"></i>
-                <i class="hero-vote__corner" aria-hidden="true"></i>
-                <i class="hero-vote__corner" aria-hidden="true"></i>
-                <span>Xem tất cả đề cử</span>
-              </a>
+        <!-- stays on the left (phones: on top) for the hero and the grid below it -->
+        <div class="hero-vote__side">
+          <div class="hero-vote__side-in">
+            <!-- phones: over both views -->
+            <div class="hero-vote__views hero-vote__views--bar" role="group" aria-label="Kiểu trình bày">
+              <span>Kiểu trình bày</span>
+              <span class="hero-vote__views-icons">
+                <button class="hero-vote__view hero-vote__view--ribbon" type="button" data-view="ribbon" aria-label="Dạng ribbon" aria-pressed="true"></button>
+                <button class="hero-vote__view hero-vote__view--list" type="button" data-view="grid" aria-label="Dạng lưới" aria-pressed="false"></button>
+              </span>
             </div>
-            <!-- what is left of a folded zone 1: the whole strip opens it again -->
-            <button class="hero-vote__unfold" type="button" aria-label="Mở bảng xếp hạng" aria-controls="hero-rank" inert></button>
-          </aside>
+            <!-- zone 1: ranking -->
+            <aside class="hero-vote__rank" id="hero-rank" aria-label="Bảng xếp hạng">
+              <div class="hero-vote__rank-inner">
+                <div class="hero-vote__rank-head">
+                  <p class="hero-vote__rank-label">Bảng xếp hạng</p>
+                  <!-- phones: "BXH" + the category in view -->
+                  <p class="hero-vote__rank-now">BXH <span class="hero-vote__rank-now-name"></span></p>
+                  <button class="hero-vote__icon-btn hero-vote__fold-btn" type="button" aria-expanded="true" aria-controls="hero-rank">
+                    <!-- drawn by js/home/fold-icon.js -->
+                    <svg class="hero-vote__fold-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"></svg>
+                  </button>
+                </div>
+                <div class="hero-vote__rank-body">
+                  <div class="hero-vote__rank-list"></div>
+                </div>
+                <a class="hero-vote__all" href="#tat-ca-de-cu">
+                  <i class="hero-vote__corner" aria-hidden="true"></i>
+                  <i class="hero-vote__corner" aria-hidden="true"></i>
+                  <i class="hero-vote__corner" aria-hidden="true"></i>
+                  <i class="hero-vote__corner" aria-hidden="true"></i>
+                  <span>Xem tất cả đề cử</span>
+                </a>
+              </div>
+              <!-- what is left of a folded zone 1: the whole strip opens it again -->
+              <button class="hero-vote__unfold" type="button" aria-label="Mở bảng xếp hạng" aria-controls="hero-rank" inert></button>
+            </aside>
+          </div>
+        </div>
+        <div class="hero-vote__track">
+        <div class="hero-vote__stage">
+          <div class="hero-vote__gap"></div>
 
           <!-- zone 2: active nominee; the photo itself is drawn by the cards below -->
           <div class="hero-vote__main">
@@ -134,12 +149,11 @@
               <p class="hero-vote__label">
                 <b class="hero-vote__top">Top 1</b><span aria-hidden="true">//</span><span class="hero-vote__label-category">Hạng mục: <span class="hero-vote__category"></span></span>
               </p>
-              <!-- view 2 (list) waits for its design -->
               <div class="hero-vote__views" role="group" aria-label="Kiểu trình bày">
                 <span>Kiểu trình bày</span>
                 <span class="hero-vote__views-icons">
-                  <button class="hero-vote__view hero-vote__view--ribbon" type="button" aria-label="Dạng ribbon" aria-pressed="true"></button>
-                  <button class="hero-vote__view hero-vote__view--list" type="button" aria-label="Dạng danh sách (sắp có)" aria-pressed="false" disabled></button>
+                  <button class="hero-vote__view hero-vote__view--ribbon" type="button" data-view="ribbon" aria-label="Dạng ribbon" aria-pressed="true"></button>
+                  <button class="hero-vote__view hero-vote__view--list" type="button" data-view="grid" aria-label="Dạng lưới" aria-pressed="false"></button>
                 </span>
               </div>
             </div>
@@ -158,7 +172,7 @@
                 </div>
               </div>
             </div>
-            <a class="hero-vote__more" href="#gioi-thieu" data-leave>
+            <a class="hero-vote__more" href="#tat-ca-de-cu" data-leave>
               <span>Xem thêm</span><img src="skin/hero-vote/arrow-right.svg" width="14" height="12" alt="" />
             </a>
           </div>
@@ -166,6 +180,10 @@
           <canvas class="hero-vote__canvas" aria-hidden="true"></canvas>
           <div class="hero-vote__cards"></div>
         </div>
+        </div>
+
+        <!-- section 2: every category as a grid, filled by js/home/grid.js -->
+        <div class="hero-vote__grid vote-grid" id="tat-ca-de-cu"></div>
       </section>
 
       <!-- About -->
@@ -585,10 +603,10 @@
       <div data-html-module="assets/html-modules/nominee-detail-popup.html"></div>
     </main>
 
-    <script src="js/loader.js?v=7bb2f135dd"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=7bb2f135dd"></script>
-    <script src="js/swiper-bundle.min.js?v=7bb2f135dd"></script>
-    <script src="js/fancybox.umd.js?v=7bb2f135dd"></script>
-    <script type="module" src="js/init-dist.js?v=7bb2f135dd"></script>
+    <script src="js/loader.js?v=e59daf7a88"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=e59daf7a88"></script>
+    <script src="js/swiper-bundle.min.js?v=e59daf7a88"></script>
+    <script src="js/fancybox.umd.js?v=e59daf7a88"></script>
+    <script type="module" src="js/init-dist.js?v=e59daf7a88"></script>
   </body>
 </html>

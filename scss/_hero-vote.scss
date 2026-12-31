@@ -103,7 +103,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   --foot: calc(var(--u) * 169); // height of the block under the photo
 
   position: relative;
-  height: calc(var(--screen) + (var(--n, 21) - 1) * var(--step));
+  isolation: isolate;
 
   // Function icons: drawn in boxes of the same size with different margins, so equal boxes look unequal. Measured on the
   // drawing itself (mean of its longer side and the root of its area), all of them come out at about 15 px.
@@ -138,6 +138,28 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     outline-offset: 2px;
   }
 
+  &__track {
+    height: calc(var(--screen) + (var(--n, 21) - 1) * var(--step));
+  }
+
+  // zone 1 next to the hero and the grid; phones: "Kiểu trình bày" and the ranking bar on top of both
+  &__side {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  &__side-in {
+    position: sticky;
+    top: var(--nav-h);
+    height: var(--screen);
+
+    > * {
+      pointer-events: auto;
+    }
+  }
+
   &__stage {
     position: sticky;
     top: var(--nav-h);
@@ -149,6 +171,64 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     @media #{$narrow} {
       flex-direction: column;
+    }
+  }
+
+  // changing the view: the stage stays in the window above the grid and shows nothing but the photos (toGrid in hero.js)
+  &__stage.is-flying {
+    position: fixed;
+    right: 0;
+    left: 0;
+    z-index: 3;
+    background: none;
+    pointer-events: none;
+
+    // the parts, not zone 2 and 3: those have no box of their own on phones
+    .hero-vote__caption,
+    .hero-vote__head,
+    .hero-vote__text,
+    .hero-vote__more {
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+  }
+
+  // and back: caption and first line come in while the photos line up
+  &__stage.is-back {
+    .hero-vote__caption,
+    .hero-vote__head,
+    .hero-vote__more {
+      animation: hero-in 0.5s 0.4s backwards;
+    }
+
+    .hero-vote__cards {
+      pointer-events: none;
+    }
+  }
+
+  &__ghosts {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+
+    > * {
+      animation: hero-in 0.35s reverse forwards;
+    }
+
+    > .vote-grid__banner {
+      animation: vote-banner 0.6s var(--ease) reverse forwards;
+    }
+  }
+
+  // room for zone 1
+  &__gap {
+    flex: 0 0 var(--rank-w);
+    transition: flex-basis var(--fold) var(--ease);
+
+    .is-folded & {
+      flex-basis: var(--strip);
     }
   }
 
@@ -209,15 +289,24 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
   // ── zone 1: ranking ──
   &__rank {
     position: relative;
-    z-index: 6;
-    flex: 0 0 auto;
     width: var(--rank-w);
+    height: 100%;
     overflow: hidden;
     background: linear-gradient(#f8f8f8, #f8f8f8) top / 100% calc(100% - var(--foot)) no-repeat #fff;
-    transition: width var(--fold) var(--ease);
+    transition: width var(--fold) var(--ease), background-color 0.4s;
 
     .is-folded & {
       width: var(--strip);
+    }
+
+    // the foot only has to be as high as the caption next to the photo
+    .is-grid & {
+      --foot: calc(var(--u) * 96);
+    }
+
+    // folded next to the grid: no photo edge to end at
+    .is-grid.is-folded & {
+      background-color: #f8f8f8;
     }
   }
 
@@ -578,7 +667,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     font-size: text(14);
     letter-spacing: -0.08em;
     text-transform: uppercase;
-    transition: background-color 0.35s;
+    transition: background-color 0.35s, flex-basis 0.6s var(--ease);
 
     @include hover {
       background: #ededed;
@@ -773,6 +862,11 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     letter-spacing: -0.06em;
   }
 
+  // phones only
+  &__views--bar {
+    display: none;
+  }
+
   &__views-icons {
     display: flex;
     align-items: center;
@@ -957,12 +1051,34 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       display: contents;
     }
 
-    &__head {
+    &__side {
+      right: 0;
+    }
+
+    &__side-in {
+      height: auto;
+      opacity: 0.999; // not quite solid: Chrome cuts the canvas below it off at the bottom by as much as solid bars cover at the top
+    }
+
+    &__gap {
       order: 1;
-      flex: 0 0 auto;
+      flex: 0 0 calc(var(--u) * 104);
+    }
+
+    // in the bar over both views
+    &__head {
+      display: none;
+    }
+
+    &__views--bar {
+      display: flex;
       height: calc(var(--u) * 48);
       padding: 0 calc(var(--u) * 20);
-      border-bottom: 0;
+      background: #fff;
+      color: rgba(0, 0, 0, 0.6);
+      font-size: text(14);
+      line-height: 1.4;
+      text-transform: uppercase;
     }
 
     &__label,
@@ -990,16 +1106,15 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       height: calc(var(--u) * 32);
     }
 
-    // the bar stands in the flow; list and "Xem tất cả" roll down from under it over the rest of the hero
+    // list and "Xem tất cả" roll down from under it over the rest of the hero
     &__rank {
       --rank-w: 100%;
       --bar: calc(var(--u) * 56);
       --rank-h: calc(var(--screen) - var(--u) * 48);
       --foot: calc(var(--u) * 96);
 
-      order: 2;
-      flex: 0 0 var(--bar);
       width: 100%;
+      height: var(--bar);
       overflow: visible;
       background: none;
       pointer-events: none;
@@ -1030,10 +1145,13 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     &__rank-body,
     &__all {
       transform: translateY(calc(var(--bar) - var(--rank-h)));
-      transition: transform var(--fold) var(--ease);
+      visibility: hidden;
+      transition: transform var(--fold) var(--ease), visibility 0s var(--fold);
 
       .is-rank-open & {
         transform: none;
+        visibility: visible;
+        transition: transform var(--fold) var(--ease), visibility 0s;
       }
     }
 
@@ -1120,6 +1238,360 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       font-size: text(17.5, 12px);
     }
 
+  }
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vote-banner {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+// ── Section 2: every category as a grid ── Figma 907:11106 · js/home/grid.js. Same --u as the hero, columns fill the width.
+.vote-grid {
+  position: relative;
+  z-index: 1;
+  padding-left: var(--rank-w);
+  background: #fff;
+  transition: padding-left var(--fold) var(--ease);
+
+  .is-folded > & {
+    padding-left: var(--strip);
+  }
+
+  &__section {
+    padding-bottom: calc(var(--u) * 100);
+  }
+
+  &__banner {
+    position: relative;
+    aspect-ratio: 1580 / 450;
+    overflow: hidden;
+    background: #191919;
+    color: #fff;
+
+    .hero-vote__views {
+      position: absolute;
+      top: calc(var(--u) * 28);
+      right: calc(var(--u) * 24);
+      font-size: text(14);
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .hero-vote__views-icons::before {
+      background: rgba(255, 255, 255, 0.4);
+    }
+
+    .hero-vote__view {
+      background: #fff;
+
+      &[aria-pressed="false"] {
+        opacity: 0.5;
+      }
+    }
+  }
+
+  &__art {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  // until the artwork of the category arrives
+  &__title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 28);
+    box-sizing: border-box;
+    height: 100%;
+    padding: 0 calc(var(--u) * 80);
+
+    img {
+      flex: 0 0 auto;
+      width: calc(var(--u) * 150);
+      height: auto;
+      filter: brightness(0) invert(1);
+    }
+
+    h2 {
+      font-family: var(--font-title);
+      font-size: calc(var(--u) * 40);
+      font-weight: 400;
+      line-height: 1.15;
+      text-transform: uppercase;
+    }
+  }
+
+  &__list {
+    --gap: calc(var(--u) * 8);
+
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--gap);
+    margin: calc(var(--u) * 24) calc(var(--u) * 24) 0;
+    overflow: hidden; // the strip after the last column
+  }
+
+  .vote-grid__more {
+    display: block;
+    width: calc(100% - var(--u) * 48);
+    height: max(calc(var(--u) * 60), 44px);
+    margin: calc(var(--u) * 24) calc(var(--u) * 24) 0;
+    background: #e4e4e4;
+    font-family: var(--font-title);
+    font-size: text(16, 12px);
+    text-align: center;
+    text-transform: uppercase;
+    transition: background-color 0.25s;
+
+    @include hover {
+      background: #d6d6d6;
+    }
+  }
+
+  @media #{$narrow} {
+    padding-left: 0;
+
+    &__section {
+      padding-bottom: calc(var(--u) * 48);
+    }
+
+    &__banner {
+      aspect-ratio: auto;
+      height: calc(var(--u) * 180);
+
+      .hero-vote__views {
+        display: none;
+      }
+    }
+
+    &__title {
+      flex-direction: column;
+      gap: calc(var(--u) * 14);
+      padding: 0 calc(var(--u) * 20);
+      text-align: center;
+
+      img {
+        width: calc(var(--u) * 100);
+      }
+
+      h2 {
+        font-size: calc(var(--u) * 24);
+      }
+    }
+
+    &__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin: calc(var(--u) * 20) calc(var(--u) * 20) 0;
+    }
+
+    .vote-grid__more {
+      width: calc(100% - var(--u) * 40);
+      height: calc(var(--u) * 52);
+      margin: calc(var(--u) * 20) calc(var(--u) * 20) 0;
+    }
+  }
+
+}
+
+.vote-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #f8f8f8;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &__thumb {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #ededed;
+
+    > img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: scale 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+    }
+
+    @include hover {
+      > img {
+        scale: 1.04;
+      }
+    }
+  }
+
+  &__no {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: calc(var(--u) * 32);
+    height: calc(var(--u) * 32);
+    background: rgba(0, 0, 0, 0.4);
+    color: #fcfcff;
+    font-size: text(14);
+    letter-spacing: -0.05em;
+  }
+
+  &__info {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: calc(var(--u) * 20) calc(var(--u) * 24) calc(var(--u) * 40);
+    background: #f8f8f8;
+
+    // strip between two cards, next to the texts only
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 calc(var(--u) * -8) 0 auto;
+      width: calc(var(--u) * 8);
+      background: #e4e4e4;
+    }
+  }
+
+  &__name {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #191919;
+    font-family: var(--font-title);
+    font-size: text(20, 14px);
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: 0.03em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  &__desc {
+    display: -webkit-box;
+    margin-top: calc(var(--u) * 10);
+    overflow: hidden;
+    color: rgba(25, 25, 25, 0.6);
+    font-size: text(16, 12px);
+    line-height: 1.32;
+    letter-spacing: -0.01em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  &__cta {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 10);
+    margin-top: auto;
+    padding-top: calc(var(--u) * 32);
+  }
+
+  &__count {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 2);
+    color: rgba(0, 0, 0, 0.4);
+    font-family: var(--font-title);
+    font-size: text(16, 12px);
+
+    img {
+      width: calc(var(--u) * 24);
+      height: calc(var(--u) * 24);
+    }
+  }
+
+  // two columns: no vote count, as on the other cards for phones
+  @media #{$narrow} {
+    &__info {
+      padding: calc(var(--u) * 14) calc(var(--u) * 12) calc(var(--u) * 20);
+    }
+
+    &__no {
+      width: calc(var(--u) * 28);
+      height: calc(var(--u) * 28);
+    }
+
+    &__name {
+      font-size: text(15, 13px);
+      letter-spacing: 0.01em;
+    }
+
+    &__desc {
+      margin-top: calc(var(--u) * 6);
+      font-size: text(12.5, 11px);
+    }
+
+    &__cta {
+      padding-top: calc(var(--u) * 16);
+    }
+
+    &__count {
+      display: none;
+    }
+  }
+}
+
+.vote-grid.is-rising .vote-card {
+  opacity: 0;
+  translate: 0 calc(var(--u) * 48);
+  transition: opacity 0.6s, translate 0.9s cubic-bezier(0.19, 1, 0.22, 1);
+
+  @for $i from 1 through 3 {
+    &:nth-child(4n + #{$i + 1}) {
+      transition-delay: #{$i * 0.06}s;
+    }
+  }
+
+  &.is-in {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+// The photos are flying in (toGrid in hero.js): banner opens from the top, texts follow, the photos appear when theirs has landed
+.vote-grid__section.is-landing {
+  .vote-card__thumb,
+  .vote-card {
+    visibility: hidden;
+    transition: none !important;
+  }
+
+  .vote-card__info {
+    visibility: visible;
+  }
+}
+
+.vote-grid__section.is-landing:not(.is-landing-run) {
+  .vote-grid__banner,
+  .vote-card__info {
+    opacity: 0;
+  }
+}
+
+.vote-grid__section.is-landing-run {
+  .vote-grid__banner {
+    animation: vote-banner 0.85s 0.1s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  }
+
+  .vote-card__info {
+    animation: hero-in 0.5s 0.65s backwards;
   }
 }
 

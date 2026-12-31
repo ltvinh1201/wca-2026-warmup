@@ -22,13 +22,13 @@
 }
 
 // The hero opens from the line that the preloader has drawn (js/loader.js: --open-in = its place in the hero)
-.is-intro .hero-vote__stage {
+.is-intro :is(.hero-vote__stage, .hero-vote__side-in) {
   --in: var(--open-in, 50%);
 
   clip-path: inset(calc(var(--in) - var(--string) / 2) 0px calc(100% - var(--in) - var(--string) / 2) 0px);
 }
 
-.is-intro.is-hero-open .hero-vote__stage {
+.is-intro.is-hero-open :is(.hero-vote__stage, .hero-vote__side-in) {
   animation: heroOpen 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
