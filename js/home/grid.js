@@ -4,6 +4,7 @@
  * between the two views is in js/home/hero.js.
  */
 import { onPageScroll } from "../shared/util.js";
+import { foldIcon } from "./fold-icon.js";
 
 export const SHOWN = 8; // two rows on desktop; the rest comes with "Xem thêm đề cử"
 const TOP = 3; // places with a number on the photo
@@ -47,14 +48,19 @@ const makeBanner = (category) => {
     title.append(make("img", "", { src: "skin/header-logo-mob-wca26.svg", alt: "" }), make("h2", "", { textContent: category }));
     el.append(title);
   }
-  // same place as in the hero, so the pointer finds the other view where it left this one; phones have it in the bar on top
-  el.insertAdjacentHTML(
-    "beforeend",
-    `<div class="hero-vote__views" role="group" aria-label="Kiểu trình bày"><span>Kiểu trình bày</span><span class="hero-vote__views-icons">
+  return el;
+};
+
+// "Kiểu trình bày" above the first banner, in the same place as in the hero; it scrolls away with the page.
+// Phones: room for the ranking bar below it, which stays on top from there on. Until it takes its place, a picture of it stands in.
+const makeBar = (category) => {
+  const el = make("div", "vote-grid__bar");
+  el.innerHTML = `<div class="hero-vote__views" role="group" aria-label="Kiểu trình bày"><span>Kiểu trình bày</span><span class="hero-vote__views-icons">
       <button class="hero-vote__view hero-vote__view--ribbon" type="button" data-view="ribbon" aria-label="Dạng ribbon" aria-pressed="false"></button>
       <button class="hero-vote__view hero-vote__view--list" type="button" data-view="grid" aria-label="Dạng lưới" aria-pressed="true"></button>
-    </span></div>`
-  );
+    </span></div>
+    <div class="vote-grid__stand-in" aria-hidden="true"><p class="hero-vote__rank-now">BXH ${category}</p><svg class="hero-vote__fold-icon" viewBox="0 0 20 20"></svg></div>`;
+  foldIcon(el.querySelector("svg"))(false, true);
   return el;
 };
 
@@ -93,7 +99,7 @@ export const nomineeGrid = (root, categories, nomineesOf) => {
     section.expand(false);
     return section;
   });
-  root.replaceChildren(...sections.map((section) => section.el));
+  root.replaceChildren(makeBar(categories[0]), ...sections.map((section) => section.el));
 
   // cards rise into place when the page scrolls to them
   if (!still.matches) {

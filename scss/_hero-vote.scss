@@ -142,7 +142,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     height: calc(var(--screen) + (var(--n, 21) - 1) * var(--step));
   }
 
-  // zone 1 next to the hero and the grid; phones: "Kiểu trình bày" and the ranking bar on top of both
+  // zone 1 next to the hero and the grid; phones: the ranking bar on top of both
   &__side {
     position: absolute;
     inset: 0 auto 0 0;
@@ -185,18 +185,28 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
     // the parts, not zone 2 and 3: those have no box of their own on phones
     .hero-vote__caption,
-    .hero-vote__head,
+    .hero-vote__label,
     .hero-vote__text,
     .hero-vote__more {
       opacity: 0;
       transition: opacity 0.25s;
+    }
+
+    // the grid has the same in the same place
+    .hero-vote__head {
+      border-color: transparent;
+      transition: border-color 0.25s;
+    }
+
+    .hero-vote__views {
+      visibility: hidden;
     }
   }
 
   // and back: caption and first line come in while the photos line up
   &__stage.is-back {
     .hero-vote__caption,
-    .hero-vote__head,
+    .hero-vote__label,
     .hero-vote__more {
       animation: hero-in 0.5s 0.4s backwards;
     }
@@ -862,11 +872,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     letter-spacing: -0.06em;
   }
 
-  // phones only
-  &__views--bar {
-    display: none;
-  }
-
   &__views-icons {
     display: flex;
     align-items: center;
@@ -1051,8 +1056,18 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
       display: contents;
     }
 
+    // it stands below "Kiểu trình bày", first in the hero, then in the grid, and stays on top once that has scrolled away
     &__side {
+      top: calc(var(--u) * 48);
       right: 0;
+      bottom: auto;
+      height: calc(var(--screen) - var(--u) * 48);
+
+      .is-grid & {
+        top: calc(var(--screen) + var(--u) * 48);
+        bottom: 0;
+        height: auto;
+      }
     }
 
     &__side-in {
@@ -1061,24 +1076,16 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
 
     &__gap {
-      order: 1;
-      flex: 0 0 calc(var(--u) * 104);
+      order: 2;
+      flex: 0 0 calc(var(--u) * 56);
     }
 
-    // in the bar over both views
     &__head {
-      display: none;
-    }
-
-    &__views--bar {
-      display: flex;
+      order: 1;
+      flex: 0 0 auto;
       height: calc(var(--u) * 48);
       padding: 0 calc(var(--u) * 20);
-      background: #fff;
-      color: rgba(0, 0, 0, 0.6);
-      font-size: text(14);
-      line-height: 1.4;
-      text-transform: uppercase;
+      border-bottom: 0;
     }
 
     &__label,
@@ -1110,7 +1117,7 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     &__rank {
       --rank-w: 100%;
       --bar: calc(var(--u) * 56);
-      --rank-h: calc(var(--screen) - var(--u) * 48);
+      --rank-h: calc(var(--screen) - var(--rank-top, var(--u) * 48));
       --foot: calc(var(--u) * 96);
 
       width: 100%;
@@ -1279,27 +1286,25 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     overflow: hidden;
     background: #191919;
     color: #fff;
+  }
 
-    .hero-vote__views {
-      position: absolute;
-      top: calc(var(--u) * 28);
-      right: calc(var(--u) * 24);
-      font-size: text(14);
-      line-height: 1.4;
-      text-transform: uppercase;
-    }
+  // as high as the head of the ranking next to it
+  &__bar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    height: calc(var(--u) * 74);
+    padding: calc(var(--u) * 28) calc(var(--u) * 24) 0;
+    color: rgba(0, 0, 0, 0.6);
+    font-size: text(14);
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
 
-    .hero-vote__views-icons::before {
-      background: rgba(255, 255, 255, 0.4);
-    }
-
-    .hero-vote__view {
-      background: #fff;
-
-      &[aria-pressed="false"] {
-        opacity: 0.5;
-      }
-    }
+  // phones only
+  &__stand-in {
+    display: none;
   }
 
   &__art {
@@ -1371,10 +1376,26 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     &__banner {
       aspect-ratio: auto;
       height: calc(var(--u) * 180);
+    }
+
+    &__bar {
+      display: block;
+      height: auto;
+      padding: 0;
 
       .hero-vote__views {
-        display: none;
+        height: calc(var(--u) * 48);
+        padding: 0 calc(var(--u) * 20);
       }
+    }
+
+    &__stand-in {
+      display: flex;
+      align-items: center;
+      height: calc(var(--u) * 56);
+      padding: 0 calc(var(--u) * 20);
+      background: #f8f8f8;
+      color: #000;
     }
 
     &__title {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "e59daf7a88";
+      window.WCA_VERSION = "480ace4d91";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -61,8 +61,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=e59daf7a88" />
-    <script type="module" src="js/importHtml.js?v=e59daf7a88"></script>
+    <link rel="stylesheet" href="css/main.css?v=480ace4d91" />
+    <script type="module" src="js/importHtml.js?v=480ace4d91"></script>
   </head>
 
   <body data-page="home" data-stage="vote">
@@ -88,14 +88,6 @@
         <!-- stays on the left (phones: on top) for the hero and the grid below it -->
         <div class="hero-vote__side">
           <div class="hero-vote__side-in">
-            <!-- phones: over both views -->
-            <div class="hero-vote__views hero-vote__views--bar" role="group" aria-label="Kiểu trình bày">
-              <span>Kiểu trình bày</span>
-              <span class="hero-vote__views-icons">
-                <button class="hero-vote__view hero-vote__view--ribbon" type="button" data-view="ribbon" aria-label="Dạng ribbon" aria-pressed="true"></button>
-                <button class="hero-vote__view hero-vote__view--list" type="button" data-view="grid" aria-label="Dạng lưới" aria-pressed="false"></button>
-              </span>
-            </div>
             <!-- zone 1: ranking -->
             <aside class="hero-vote__rank" id="hero-rank" aria-label="Bảng xếp hạng">
               <div class="hero-vote__rank-inner">
@@ -603,10 +595,10 @@
       <div data-html-module="assets/html-modules/nominee-detail-popup.html"></div>
     </main>
 
-    <script src="js/loader.js?v=e59daf7a88"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=e59daf7a88"></script>
-    <script src="js/swiper-bundle.min.js?v=e59daf7a88"></script>
-    <script src="js/fancybox.umd.js?v=e59daf7a88"></script>
-    <script type="module" src="js/init-dist.js?v=e59daf7a88"></script>
+    <script src="js/loader.js?v=480ace4d91"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=480ace4d91"></script>
+    <script src="js/swiper-bundle.min.js?v=480ace4d91"></script>
+    <script src="js/fancybox.umd.js?v=480ace4d91"></script>
+    <script type="module" src="js/init-dist.js?v=480ace4d91"></script>
   </body>
 </html>

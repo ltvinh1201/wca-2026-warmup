@@ -521,6 +521,8 @@ export const heroVote = () => {
   };
   const openRanking = (on) => {
     if (!narrow.matches) return;
+    // the list reaches down to the edge of the screen, wherever its bar stands
+    if (on) hero.style.setProperty("--rank-top", `${rank.getBoundingClientRect().top - (document.querySelector(".site-header")?.offsetHeight || 0)}px`);
     hero.classList.toggle("is-rank-open", on);
     syncRank();
     nameRanking();
@@ -656,13 +658,9 @@ export const heroVote = () => {
       step();
     });
 
-  const bars = () => (narrow.matches ? $("gap").offsetHeight : 0); // phones: what stays on top of the grid
+  // zone 1 follows into the view that is on screen
   const setViews = () => {
-    const now = grid.current() ? "grid" : "ribbon";
-    hero.classList.toggle("is-grid", now === "grid");
-    hero.querySelectorAll("[data-view]").forEach((button) => {
-      if (!button.closest(".vote-grid, .hero-vote__head")) button.setAttribute("aria-pressed", button.dataset.view === now);
-    });
+    hero.classList.toggle("is-grid", !!grid.current());
     nameRanking();
   };
   grid.onChange(setViews);
@@ -682,14 +680,14 @@ export const heroVote = () => {
     setViews();
   };
 
+  // The grid opens with "Kiểu trình bày", the banner and the first rows. Its first category is the one of the ribbon.
+  const section = grid.sections[0];
+
   // ribbon → grid: the photos of the ribbon take their places in the grid, starting with the active one
-  const toGrid = async (section, i) => {
+  const toGrid = async () => {
     if (flying) return;
-    if (i >= SHOWN) section.expand(true);
-    const target = section.cards[i];
-    const columns = getComputedStyle(target.el.parentElement).gridTemplateColumns.split(" ").length;
-    // first row: with the banner; further down: the row of the active nominee
-    const landing = () => sectionTop(i < columns ? section.el : target.el) - bars() - (i < columns ? 0 : 16);
+    const i = Math.max(0, Math.round(goal));
+    const landing = () => sectionTop(grid.root);
     if (!painter) {
       frozen = true;
       return scrollToTop(landing(), "instant");
@@ -701,10 +699,17 @@ export const heroVote = () => {
     // the stage stays in the window while the page moves on below it
     stage.classList.add("is-flying");
     scrollToTop(landing(), "instant");
+    setViews();
     await nextFrame();
+    // far down the list: its photos drop out below, the first ones come in from the left, where they had gone
+    const far = i >= SHOWN;
     const flights = section.cards
-      .map((card, k) => ({ card, photo: items[k].photo, from: boxes[k], to: inStage(card.thumb), order: Math.abs(k - i) }))
-      .filter(({ card, from, to, order }) => !card.el.hidden && (onScreen(to) || (order < 5 && from.x < stage.clientWidth)))
+      .map((card, k) => {
+        const from = boxes[k];
+        const to = card.el.hidden ? { ...from, y: stageH + 40 } : inStage(card.thumb);
+        return { card, photo: items[k].photo, from, to, order: far ? (k < i ? k + 1 : k - i) : Math.abs(k - i), near: k >= i && k < i + 5 };
+      })
+      .filter(({ to, near }) => near || onScreen(to))
       .reverse();
     flights.forEach(({ card }) => (card.img.loading = "eager"));
     section.el.classList.add("is-landing-run");
@@ -720,17 +725,14 @@ export const heroVote = () => {
   };
 
   // grid → ribbon: the first photo in view becomes the active nominee, the next ones line up behind it
-  const toRibbon = async (section) => {
+  const toRibbon = async () => {
     if (flying) return;
-    const top = bars();
     const i = Math.max(0, section.cards.findIndex(({ el, thumb }) => {
       if (el.hidden) return false;
       const r = thumb.getBoundingClientRect();
-      return r.top + r.height * 0.5 > stage.offsetTop + top + (document.querySelector(".site-header")?.offsetHeight || 0);
+      return r.top + r.height * 0.5 > (document.querySelector(".site-header")?.offsetHeight || 0);
     }));
-    const change = section.category !== stageCategory;
     if (!painter) {
-      if (change) fillStage(section.category);
       active = -1;
       goTo(i, true);
       return draw();
@@ -752,16 +754,13 @@ export const heroVote = () => {
       ghosts.append(ghost);
     });
     ghosts.inert = true;
-    if (change) {
-      fillStage(section.category);
-      await Promise.race([Promise.all(loadPhotos().slice(i, i + 6)), wait(500)]);
-    }
     cards.forEach((card) => (card.el.hidden = true));
     at = goal = settled = i;
     runIn = bend = bendSpeed = 0;
     stage.classList.add("is-back");
     const { start, step } = track();
     scrollToTop(narrow.matches ? start : start + i * step, "instant");
+    setViews();
     stage.append(ghosts);
     measure();
     active = -1;
@@ -792,12 +791,12 @@ export const heroVote = () => {
     const now = grid.current();
     if (all && now) {
       openRanking(false);
-      return scrollToTop(sectionTop(grid.root) - bars(), still ? "instant" : "smooth");
+      return scrollToTop(sectionTop(grid.root), still ? "instant" : "smooth");
     }
     const view = all ? "grid" : button.dataset.view;
-    if (view === (now ? "grid" : "ribbon")) return;
-    if (view === "grid") toGrid(grid.sections.find(({ category }) => category === stageCategory), Math.max(0, Math.round(goal)));
-    else toRibbon(now);
+    if (view === (button?.closest(".vote-grid") ? "grid" : "ribbon")) return;
+    if (view === "grid") toGrid();
+    else toRibbon();
   });
 
   // ── start ──
