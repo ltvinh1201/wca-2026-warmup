@@ -2,8 +2,9 @@
  * ranking.js — Zone 1 of the voting hero: one list with all categories (Figma 1240:5025, phones 1294:17308).
  *
  * The bar above the list always names the category that the list has reached; this one shows its top 5, the ones below it only
- * their name. Once its nominees have scrolled away under the bar, the bar takes over the next name and that category opens in its
- * place. Categories that have been passed stay open above the view, so scrolling back finds everything where it was.
+ * their name. The list moves in steps: a turn of the wheel or a swipe brings the next category right under the bar and opens it, so
+ * its nominees are always there from the first one on. Only a category that is longer than the view ("Xem thêm") scrolls freely.
+ * Categories that have been passed stay open above the view.
  */
 import { scramble } from "../shared/scramble.js";
 
@@ -35,8 +36,8 @@ const makeRows = (nominees, from, className) => {
   return ol;
 };
 
-/** parts: { list, name, thumb } · pick(category): its name was clicked */
-export const nomineeRanking = ({ list, name, thumb }, categories, nomineesOf, pick) => {
+/** parts: { area, list, name, thumb } · pick(category): its name was clicked · live(): the list can be seen, so it takes the wheel */
+export const nomineeRanking = ({ area, list, name, thumb }, categories, nomineesOf, pick, live) => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let now = -1;
 
@@ -137,7 +138,78 @@ export const nomineeRanking = ({ list, name, thumb }, categories, nomineesOf, pi
     open(Math.max(0, sections.findLastIndex(({ el }) => el.offsetTop <= line)));
     drawThumb();
   };
-  list.addEventListener("scroll", look, { passive: true });
+  // Free scrolling has come to rest with the first nominees of a category cut off: back to its beginning
+  let rest = 0;
+  let touching = false;
+  const settle = () => {
+    clearTimeout(rest);
+    if (touching) return;
+    rest = setTimeout(() => {
+      const { el } = sections[now];
+      if (el.offsetHeight <= list.clientHeight && Math.abs(list.scrollTop - el.offsetTop) > 1) list.scrollTo({ top: el.offsetTop, behavior: still.matches ? "auto" : "smooth" });
+    }, 140);
+  };
+  list.addEventListener("scroll", () => (look(), settle()), { passive: true });
+
+  // ── steps ──
+  const step = (way) => {
+    const i = now + way;
+    if (i >= 0 && i < sections.length) open(i, true);
+  };
+  // more of a long category in that direction?
+  const hasRoom = (way) => {
+    const { offsetTop, offsetHeight } = sections[now].el;
+    if (offsetHeight <= list.clientHeight) return false;
+    return way > 0 ? list.scrollTop < offsetTop + offsetHeight - list.clientHeight - 1 : list.scrollTop > offsetTop + 1;
+  };
+
+  // One step per turn. The run-out of a trackpad gets weaker and does not count; a wheel that keeps turning does.
+  let quiet = 0;
+  let busy = false;
+  let before = 0;
+  let stepped = 0;
+  area.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || !live() || !e.deltaY) return;
+      const way = Math.sign(e.deltaY);
+      const size = Math.abs(e.deltaY);
+      const free = hasRoom(way) && list.contains(e.target);
+      const since = performance.now() - stepped;
+      const again = since > 380 && (size > before * 1.4 + 4 || (size === before && size >= 50));
+      const held = busy && !again;
+      before = size;
+      clearTimeout(quiet);
+      quiet = setTimeout(() => ((busy = false), (before = 0)), 140);
+      busy = true;
+      if (free && since > 380) return;
+      e.preventDefault();
+      if (held) return;
+      stepped = performance.now();
+      step(way);
+    },
+    { passive: false }
+  );
+
+  // a swipe: the first step at once, one more for every further stretch of the same swipe
+  let from = null;
+  list.addEventListener("touchstart", (e) => {
+    touching = true;
+    from = e.touches.length === 1 ? { y: e.touches[0].clientY, next: 24, free: null } : null;
+  }, { passive: true });
+  list.addEventListener("touchmove", (e) => {
+    if (!from) return;
+    const way = from.y - e.touches[0].clientY;
+    if (from.free === null) from.free = hasRoom(Math.sign(way));
+    if (from.free) return;
+    if (e.cancelable) e.preventDefault();
+    if (Math.abs(way) < from.next) return;
+    from.y -= Math.sign(way) * from.next;
+    from.next = 110;
+    step(Math.sign(way));
+  }, { passive: false });
+  ["touchend", "touchcancel"].forEach((type) => list.addEventListener(type, () => ((touching = false), (from = null), settle()), { passive: true }));
+
   new ResizeObserver(() => {
     fit();
     drawThumb();

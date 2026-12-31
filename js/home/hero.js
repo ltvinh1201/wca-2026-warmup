@@ -62,7 +62,6 @@ export const heroVote = () => {
   const grid = nomineeGrid($("grid"), CATEGORIES, nomineesOf);
   const photo = $("photo");
   const cardList = $("cards");
-  const rankList = $("rank-list");
   const text = $("text");
   const rank = $("rank");
   const title = $("title");
@@ -316,24 +315,19 @@ export const heroVote = () => {
   };
 
   // ── zone 1: ranking ──
-  const ranking = nomineeRanking({ list: rankList, name: $("rank-now"), thumb: $("rank-thumb") }, CATEGORIES, nomineesOf, (category) => goToCategory(category));
+  // the wheel over it moves its list and never the nominees
+  const ranking = nomineeRanking(
+    { area: rank, list: $("rank-list"), name: $("rank-now"), thumb: $("rank-thumb") },
+    CATEGORIES,
+    nomineesOf,
+    (category) => goToCategory(category),
+    () => hero.classList.contains(narrow.matches ? "is-rank-open" : "is-folded") === narrow.matches
+  );
   // it follows when the page comes to another category
   const syncCategory = () => {
     if (run || hero.classList.contains("is-rank-open")) return;
     ranking.go(grid.current()?.category || stageCategory);
   };
-
-  // the wheel over zone 1 scrolls its list and never the nominees
-  rank.addEventListener(
-    "wheel",
-    (e) => {
-      if (e.ctrlKey || hero.classList.contains("is-folded") || (narrow.matches && !hero.classList.contains("is-rank-open"))) return;
-      if (rankList.contains(e.target)) return; // scrolls by itself, see overscroll-behavior
-      e.preventDefault();
-      rankList.scrollTop += e.deltaY * (e.deltaMode ? 40 : 1);
-    },
-    { passive: false }
-  );
 
   const fillStage = (category) => {
     stageCategory = category;
@@ -416,6 +410,8 @@ export const heroVote = () => {
   };
   const openRanking = (on) => {
     if (!narrow.matches || on === hero.classList.contains("is-rank-open")) return;
+    // the sheet ends at the bottom of the screen, wherever its bar stands
+    if (on) hero.style.setProperty("--rank-top", `${rank.getBoundingClientRect().top - (document.querySelector(".site-header")?.offsetHeight || 0)}px`);
     hero.classList.toggle("is-rank-open", on);
     document.documentElement.classList.toggle("is-rank-open", on); // dims the nav as well
     syncRank();
@@ -698,6 +694,30 @@ export const heroVote = () => {
     wake();
   };
 
+  // phones: the two squares of "Kiểu trình bày" close towards the edge of the screen and open again from there in the other view
+  const turnViews = async (from, to) => {
+    if (!narrow.matches || still) return;
+    const TURN = { duration: 340, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "both" };
+    const [open, shut] = ["inset(0)", "inset(0 100% 0 0)"];
+    // a copy on top of the flying photos
+    const show = async (views, frames) => {
+      const copy = views.cloneNode(true);
+      copy.classList.add("hero-vote__turn");
+      copy.inert = true;
+      copy.style.top = `${views.getBoundingClientRect().top}px`;
+      hero.append(copy);
+      await copy.animate(frames, TURN).finished;
+      return copy;
+    };
+    const closing = show(from, [{ clipPath: open }, { clipPath: shut }]);
+    [from, to].forEach((views) => (views.style.visibility = "hidden"));
+    (await closing).remove();
+    await wait(280);
+    const copy = await show(to, [{ clipPath: shut }, { clipPath: open }]);
+    [from, to].forEach((views) => (views.style.visibility = ""));
+    copy.remove();
+  };
+
   // The page runs to a category of the grid. It always takes the same time: of a long way it only shows the start and the end,
   // the part between them is skipped at full speed.
   const RUN = { time: 1100, screens: 4 };
@@ -737,6 +757,8 @@ export const heroVote = () => {
     if (!button) return;
     const view = button.dataset.view;
     if (view === (button.closest(".vote-grid") ? "grid" : "ribbon")) return;
+    if (flying) return;
+    turnViews(button.closest(".hero-vote__views"), hero.querySelector(view === "grid" ? ".vote-grid__bar .hero-vote__views" : ".hero-vote__head .hero-vote__views"));
     if (view === "grid") toGrid();
     else toRibbon();
   });

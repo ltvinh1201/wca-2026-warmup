@@ -23,7 +23,7 @@ Link xem: https://zungcan84.github.io/wca-2026-warmup/
 
 **Home, section 2 (lưới đề cử)**: [Figma 907:11106](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=907-11106) · `js/home/grid.js`, `.vote-grid` và `.vote-card` trong `scss/_hero-vote.scss`. Hiệu ứng ảnh bay giữa ribbon và lưới: `toGrid`, `toRibbon` trong `js/home/hero.js`. Banner từng hạng mục khai báo ở `BANNERS` đầu file `grid.js` (ảnh 2400 × 684); hạng mục chưa có ảnh thì hiện tên trên nền đen.
 
-**Home, bảng xếp hạng (zone 1)**: [Figma 1240:5025](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=1240-5025), mobile [1294:17308](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=1294-17308) · `js/home/ranking.js`. Thanh trên cùng luôn đứng yên và mang tên hạng mục đang xem; cuộn hết 5 đề cử thì nhảy sang hạng mục ngay bên dưới.
+**Home, bảng xếp hạng (zone 1)**: [Figma 1240:5025](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=1240-5025), mobile [1294:17308](https://www.figma.com/design/ldkeTgIeWGqC0IsuNbPup6/?node-id=1294-17308) · `js/home/ranking.js`. Thanh trên cùng luôn đứng yên và mang tên hạng mục đang xem; mỗi nấc lăn chuột hoặc mỗi lần vuốt chuyển đúng một hạng mục, luôn hiện đủ đề cử từ vị trí số 1.
 
 Trạng thái dùng 3 mức: **đang làm**, **đã duyệt**, **đã bàn giao**.
 

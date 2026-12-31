@@ -4699,6 +4699,17 @@ html:not(.is-frame-scroll) .home-layout {
   }
 }
 
+[data-page=home][data-stage=vote] .site-header__countdown-label {
+  color: rgba(0, 0, 0, 0.8);
+  font-family: var(--font-body);
+  letter-spacing: -0.06em;
+}
+[data-page=home][data-stage=vote] .site-header__timer-num {
+  font-size: 1.8rem;
+}
+[data-page=home][data-stage=vote] .site-header__timer-unit {
+  font-size: 1.2rem;
+}
 [data-page=home][data-stage=vote] .site-header__avatar {
   display: grid;
   place-items: center;
@@ -4707,7 +4718,7 @@ html:not(.is-frame-scroll) .home-layout {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #ededed;
+  background: none;
   cursor: pointer;
   transition: background-color 0.25s;
 }
@@ -4722,10 +4733,14 @@ html:not(.is-frame-scroll) .home-layout {
     --nav-h: calc(var(--m) * 50);
   }
   [data-page=home][data-stage=vote] .site-header {
-    background: rgba(248, 248, 248, 0.996);
+    background: rgba(255, 255, 255, 0.996);
   }
   [data-page=home][data-stage=vote] .site-header__stats {
     display: none;
+  }
+  [data-page=home][data-stage=vote] .site-header__logo-img--mob {
+    width: calc(var(--m) * 134.865);
+    height: calc(var(--m) * 22);
   }
   [data-page=home][data-stage=vote] .site-header__start,
   [data-page=home][data-stage=vote] .site-header__right {
@@ -4741,7 +4756,6 @@ html:not(.is-frame-scroll) .home-layout {
   [data-page=home][data-stage=vote] .site-header__avatar {
     width: calc(var(--m) * 50);
     height: calc(var(--m) * 50);
-    background: none;
   }
 }
 @media (max-width: 767px), (max-width: 1199px) and (orientation: portrait) {
@@ -4792,6 +4806,13 @@ html:not(.is-frame-scroll) .home-layout {
   --icon-grid: calc(var(--u) * 26);
 }
 @media (max-width: 767px), (max-width: 1199px) and (orientation: portrait) {
+  .hero-vote {
+    transition: z-index 0s var(--fold);
+  }
+  .hero-vote.is-rank-open {
+    z-index: 50;
+    transition: none;
+  }
   .hero-vote {
     --u: min(100vw / 402, 100vh / 800);
     --u: min(100vw / 402, 100svh / 720);
@@ -4963,11 +4984,10 @@ html:not(.is-frame-scroll) .home-layout {
   height: 100%;
   overflow: hidden;
   background: #fff;
-  transition: width var(--fold) var(--ease), background-color 0.4s;
+  transition: width var(--fold) var(--ease);
 }
 .is-folded .hero-vote__rank {
   width: var(--strip);
-  background-color: #f8f8f8;
 }
 .hero-vote__veil {
   display: none;
@@ -5099,6 +5119,7 @@ html:not(.is-frame-scroll) .home-layout {
   height: calc(var(--u) * 144);
   background: rgba(0, 0, 0, 0.2);
   pointer-events: none;
+  transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .hero-vote__rank-list {
   position: absolute;
@@ -5601,6 +5622,10 @@ html:not(.is-frame-scroll) .home-layout {
   .hero-vote__views-icons::before {
     display: none;
   }
+  .hero-vote__turn {
+    position: fixed;
+    z-index: 5;
+  }
   .hero-vote .hero-vote__view {
     width: calc(var(--u) * 50);
     height: calc(var(--u) * 50);
@@ -5624,13 +5649,25 @@ html:not(.is-frame-scroll) .home-layout {
     top: 0;
     left: 0;
     height: var(--rank-h);
-    clip-path: inset(0 0 calc(100% - var(--bar)));
     pointer-events: auto;
-    transition: transform var(--fold) var(--ease), clip-path var(--fold) var(--ease);
   }
   .is-rank-open .hero-vote__rank-inner {
-    clip-path: inset(0);
-    transform: translateY(calc(var(--bar) - var(--rank-h)));
+    transform: translateY(calc(var(--u) * 48 - var(--rank-top, 0px)));
+  }
+  .hero-vote__rank-inner::after {
+    content: "";
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 0;
+    width: 100%;
+    height: 60vh;
+    background: #fff;
+    visibility: hidden;
+    transition: visibility 0s var(--fold);
+  }
+  .is-rank-open .hero-vote__rank-inner::after {
+    visibility: visible;
+    transition: visibility 0s;
   }
   .hero-vote__rank-head {
     height: var(--bar);
