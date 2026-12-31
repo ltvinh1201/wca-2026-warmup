@@ -10,7 +10,9 @@ import { zip } from "./zip.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $("#app");
-const blob = (id) => "/_blob/" + id;
+const local = window.wcaLocal; // set only in the GitHub Pages version (local.js)
+const FILES = local?.files || "/_blob/";
+const blob = (id) => FILES + id;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -234,7 +236,7 @@ const drawList = () => {
     await loadPeople([...all.map((one) => one.owner), ...all.flatMap((one) => inNominee(one.id))]);
     if (open || held(drawList)) return;
     $("#crumb").textContent = "";
-    $("#tools").replaceChildren(h("button.btn", { type: "button", onclick: fontDialog }, "Font"));
+    $("#tools").replaceChildren(...(local ? [h("button.btn", { type: "button", onclick: openFile }, "Mở file"), h("button.btn", { type: "button", disabled: !all.length, onclick: () => saveFile(all.filter((one) => (one.status || "todo") !== "todo").map((one) => one.id)) }, "Lưu ra file")] : []), h("button.btn", { type: "button", onclick: fontDialog }, "Font"));
     const word = filter.text.trim().toLowerCase();
     const inScope = all.filter((one) => (!filter.category || one.category === filter.category) && (!word || `${one.name} ${one.desc || ""}`.toLowerCase().includes(word)));
     const shown = inScope.filter((one) => !filter.status || (one.status || "todo") === filter.status);
@@ -280,6 +282,32 @@ const loadSeed = async (event) => {
     }
     toast("Đã nạp 21 đề cử");
   } catch (error) { button.disabled = false; button.textContent = "Thử lại"; lostSave(error); }
+};
+// ── GitHub Pages version ── work goes from one person to another as a .wca file
+const saveFile = async (ids) => {
+  if (!ids.length) return toast("Chưa có bài nào đang làm để lưu ra file");
+  toast("Đang gom chữ, ảnh và video…");
+  try {
+    await flush();
+    await local.saveFile(ids, ids.length === 1 ? ids[0] : `de-cu-${new Date().toISOString().slice(0, 10)}`);
+    toast(`Đã lưu ${ids.length} bài ra file .wca`);
+  } catch (error) { console.error(error); toast("Chưa lưu được ra file, bạn thử lại nhé"); }
+};
+const openFile = () => {
+  const input = h("input", { type: "file", accept: ".wca" });
+  input.onchange = async () => {
+    let read;
+    try { read = await local.readFile(input.files[0]); } catch { return toast("File này không phải file .wca của tool"); }
+    const names = read.nominees.map((one) => { const here = nominees.get(one.id); return h("li", one.name || one.id, here && (here.at || 0) > (one.at || 0) ? h("b", " (bản đang có trên máy này mới hơn)") : ""); });
+    ask("Đưa bài trong file vào tool?", h("div", h("ul", { style: "padding-left:18px;list-style:disc" }, names), h("p.hint", "Các bài trên sẽ thay bài cùng tên trên máy này. Bản hiện tại được giữ trong Bản lưu.")), "Đưa vào", async () => {
+      try {
+        for (const { id } of read.nominees) if (nominees.has(id)) await keepVersion(id, "Trước khi mở file");
+        await local.putIn(read);
+        toast(`Đã đưa ${read.nominees.length} bài vào tool`);
+      } catch (error) { lostSave(error); }
+    });
+  };
+  input.click();
 };
 const newNominee = () => {
   const name = h("input", { type: "text", id: "new-name", placeholder: "Bác sĩ quân y Trần Văn Bản" });
@@ -334,6 +362,7 @@ const drawTop = async () => {
   $("#tools").replaceChildren(
     h("button.btn.swap", { type: "button", onclick: (e) => { const on = $(".edit").classList.toggle("is-view"); e.target.textContent = on ? "Sửa" : "Xem trước"; if (on) preview.later(0); } }, "Xem trước"),
     personButton(id, nominee.owner), statusSelect(id, nominee.status || "todo"),
+    local ? h("button.btn", { type: "button", onclick: () => saveFile([open.id]) }, "Lưu ra file") : "",
     h("button.btn", { type: "button", onclick: versionDialog }, "Bản lưu"));
 };
 const select = (section, scroll = true) => {
@@ -769,7 +798,7 @@ const preview = {
 addEventListener("message", ({ source, data }) => {
   if (!data?.wca || !open) return;
   if (preview.next && source === preview.next.contentWindow) {
-    if (data.boot) source.postMessage({ wca: true, page: pageOf(), urls: "/_blob/", section: open.section, y: preview.y, fonts: { text: fonts.text && blob(fonts.text), display: fonts.display && blob(fonts.display) } }, "*");
+    if (data.boot) source.postMessage({ wca: true, page: pageOf(), urls: FILES, section: open.section, y: preview.y, fonts: { text: fonts.text && blob(fonts.text), display: fonts.display && blob(fonts.display) } }, "*");
     if (data.ready) {
       const old = preview.frame;
       preview.frame = preview.next;
@@ -965,6 +994,7 @@ addEventListener("hashchange", route);
     canWrite = (await user.can("data.write")) !== false;
     if (me.id) await loadPeople([me.id]);
   }
+  if (local) $("#top").after(h("p.note", "Bài được lưu trong trình duyệt của máy này, người khác không thấy. Để gửi bài hoặc giữ bản dự phòng, bấm “Lưu ra file”."));
   if (!canWrite) $("#top").after(h("p.note", "Bạn đang ở chế độ xem. Để sửa, nhờ người chia sẻ tool chuyển bạn sang quyền Contributor hoặc Editor."));
   db.doc("settings/fonts").onSnapshot((snap) => { fonts = snap.data() || {}; if (open) preview.later(200); }, () => {});
   db.collection("nominees").limit(1000).onSnapshot((snap) => {

@@ -1,6 +1,9 @@
 # Tool biên tập đề cử
 
-Chạy dưới dạng artifact trên claude.ai (kho dữ liệu, ảnh, danh sách người dùng đều do artifact cung cấp), không chạy được từ GitHub Pages.
+Có hai bản dùng chung một mã:
+
+- **Claude artifact**: kho dữ liệu chung, nhiều người sửa cùng lúc. `node tool/build.mjs <thư mục>`.
+- **GitHub Pages** (`/bien-tap/` trên `main`): bài lưu trong trình duyệt từng máy (`local.js`, `sw.js`), chuyển cho nhau bằng file `.wca`. `node tool/build.mjs <thư mục> --pages`, rồi chép thư mục đó thành `bien-tap/` trên `main`.
 
 - `schema.js` – các mục của một trang và ô nhập của từng mục. Thêm ô mới: sửa ở đây và ở `js/detail/template.js`.
 - `app.js` – danh sách, form, lưu, ai đang sửa, bản lưu, xuất ZIP.
