@@ -13,6 +13,7 @@ import { heroDone, loader } from "../shared/intro-state.js";
 import { LEAVE_HERO, scrollToTop, sectionTop } from "../shared/menu.js";
 import { scramble } from "../shared/scramble.js";
 import { onPageScroll, pageScrollY } from "../shared/util.js";
+import { foldIcon } from "./fold-icon.js";
 import { cardPainter } from "./hero-cards.js";
 import { cardHover, lean, stepHover } from "./hero-hover.js";
 import { lineSlider, splitLines } from "./hero-text.js";
@@ -499,11 +500,13 @@ export const heroVote = () => {
   // ── zone 1: folds to a strip on desktop, rolls down over the hero on phones ──
   const foldButton = $("fold-btn");
   const unfoldButton = $("unfold");
-  const syncRank = () => {
+  const drawFoldIcon = foldIcon($("fold-icon"));
+  const syncRank = (atOnce) => {
     const folded = stage.classList.contains("is-folded");
     const open = narrow.matches ? stage.classList.contains("is-rank-open") : !folded;
     foldButton.setAttribute("aria-expanded", open);
     foldButton.setAttribute("aria-label", open ? "Thu gọn bảng xếp hạng" : "Mở bảng xếp hạng");
+    drawFoldIcon(open, atOnce === true);
     foldButton.inert = folded;
     unfoldButton.inert = !folded;
     $("rank-body").inert = !open;
@@ -608,7 +611,7 @@ export const heroVote = () => {
   // ── start ──
   fillStage(CATEGORIES[0]);
   fillRanking();
-  syncRank();
+  syncRank(true);
   if (!still) painter = cardPainter($("canvas"));
   stage.classList.toggle("is-soft", !!painter);
   $("canvas").addEventListener("webglcontextlost", () => {
@@ -632,7 +635,7 @@ export const heroVote = () => {
   }).observe(photo);
   narrow.addEventListener("change", () => {
     stage.classList.remove("is-folded", "is-rank-open");
-    syncRank();
+    syncRank(true);
     nameRanking();
     relayout();
     if (visible) goTo(Math.round(goal), true);

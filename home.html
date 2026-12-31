@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <script>
       // stale-cache guard: if a newer version is deployed, open it (version stamped by `npm run dist`)
-      window.WCA_VERSION = "10141776cc";
+      window.WCA_VERSION = "7bb2f135dd";
       if (location.protocol === "https:") {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
@@ -61,8 +61,8 @@
       // iPhone: scroll inside .home-layout instead of the window (see .is-frame-scroll in _common.scss)
       if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("is-frame-scroll");
     </script>
-    <link rel="stylesheet" href="css/main.css?v=10141776cc" />
-    <script type="module" src="js/importHtml.js?v=10141776cc"></script>
+    <link rel="stylesheet" href="css/main.css?v=7bb2f135dd" />
+    <script type="module" src="js/importHtml.js?v=7bb2f135dd"></script>
   </head>
 
   <body data-page="home" data-stage="vote">
@@ -94,8 +94,8 @@
                 <!-- phones: "BXH" + the category in view -->
                 <p class="hero-vote__rank-now">BXH <span class="hero-vote__rank-now-name"></span></p>
                 <button class="hero-vote__icon-btn hero-vote__fold-btn" type="button" aria-expanded="true" aria-controls="hero-rank">
-                  <img class="hero-vote__close-icon" src="skin/hero-vote/sidebar-close.svg" width="20" height="20" alt="" />
-                  <img class="hero-vote__open-icon" src="skin/hero-vote/sidebar-open.svg" width="20" height="20" alt="" />
+                  <!-- drawn by js/home/fold-icon.js -->
+                  <svg class="hero-vote__fold-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"></svg>
                 </button>
               </div>
               <div class="hero-vote__rank-body">
@@ -585,10 +585,10 @@
       <div data-html-module="assets/html-modules/nominee-detail-popup.html"></div>
     </main>
 
-    <script src="js/loader.js?v=10141776cc"></script>
-    <script src="js/jquery-4.0.0.slim.min.js?v=10141776cc"></script>
-    <script src="js/swiper-bundle.min.js?v=10141776cc"></script>
-    <script src="js/fancybox.umd.js?v=10141776cc"></script>
-    <script type="module" src="js/init-dist.js?v=10141776cc"></script>
+    <script src="js/loader.js?v=7bb2f135dd"></script>
+    <script src="js/jquery-4.0.0.slim.min.js?v=7bb2f135dd"></script>
+    <script src="js/swiper-bundle.min.js?v=7bb2f135dd"></script>
+    <script src="js/fancybox.umd.js?v=7bb2f135dd"></script>
+    <script type="module" src="js/init-dist.js?v=7bb2f135dd"></script>
   </body>
 </html>

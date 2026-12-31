@@ -4901,9 +4901,17 @@ img {
   top: calc(var(--u) * 26);
   right: calc(var(--u) * 24);
 }
-.hero-vote__fold-btn img {
+.hero-vote__fold-icon {
   width: calc(var(--u) * 20);
   height: calc(var(--u) * 20);
+  overflow: visible;
+  fill: none;
+  stroke: #323232;
+  stroke-width: 1.6;
+  transition: opacity 0.25s;
+}
+.hero-vote__icon-fold {
+  stroke: #636363;
 }
 .hero-vote__unfold {
   display: none;
@@ -4930,29 +4938,9 @@ img {
 .is-folded .hero-vote__fold-btn {
   translate: calc(var(--u) * 40 + var(--strip) / 2) 0;
 }
-.hero-vote__fold-btn img {
-  grid-area: 1/1;
-}
-.hero-vote__fold-btn img {
-  transition: opacity 0.3s, rotate var(--fold) var(--ease);
-}
-.is-folded .hero-vote__fold-btn .hero-vote__close-icon {
-  opacity: 0;
-  rotate: -180deg;
-  transition-delay: 0.3s, 0s;
-}
-.hero-vote__fold-btn .hero-vote__open-icon {
-  opacity: 0;
-  rotate: 180deg;
-}
-.is-folded .hero-vote__fold-btn .hero-vote__open-icon {
-  opacity: 1;
-  rotate: 0deg;
-  transition-delay: 0.3s, 0s;
-}
 @media (hover: hover) {
-  .hero-vote__rank:has(.hero-vote__unfold:hover) .hero-vote__open-icon {
-    filter: opacity(0.5);
+  .hero-vote__rank:has(.hero-vote__unfold:hover) .hero-vote__fold-icon, .hero-vote__fold-btn:hover .hero-vote__fold-icon {
+    opacity: 0.5;
   }
 }
 .hero-vote__rank-body {
@@ -5575,23 +5563,9 @@ img {
     top: calc(var(--u) * 12);
     right: calc(var(--u) * 14);
   }
-  .hero-vote__fold-btn .hero-vote__close-icon {
-    opacity: 0;
-    rotate: -90deg;
-  }
-  .is-rank-open .hero-vote__fold-btn .hero-vote__close-icon {
-    opacity: 1;
-    rotate: 90deg;
-    transition-delay: 0.3s, 0s;
-  }
-  .hero-vote__fold-btn .hero-vote__open-icon {
-    opacity: 1;
-    rotate: 0deg;
-  }
-  .is-rank-open .hero-vote__fold-btn .hero-vote__open-icon {
-    opacity: 0;
-    rotate: 180deg;
-    transition-delay: 0.3s, 0s;
+  .hero-vote__icon-fold {
+    transform: rotate(90deg);
+    transform-origin: 10px 10px;
   }
   .hero-vote__photo {
     order: 3;
