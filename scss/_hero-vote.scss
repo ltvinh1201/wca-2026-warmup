@@ -1597,9 +1597,19 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
     }
   }
 
+  // the number slides out of the left edge of the photo once the card is there
+  .vote-card__no {
+    translate: -101% 0;
+    transition: translate 0.6s 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
   &.is-in {
     opacity: 1;
     translate: none;
+
+    .vote-card__no {
+      translate: none;
+    }
   }
 }
 
@@ -1630,20 +1640,6 @@ $narrow: "(max-width: 767px), (max-width: 1199px) and (orientation: portrait)";
 
   .vote-card__info {
     animation: hero-in 0.5s 0.65s backwards;
-  }
-
-  // the numbers come in from the left, over the photos next to theirs
-  .vote-grid__list {
-    overflow: visible;
-    clip-path: inset(0 0 0 -100vw);
-  }
-
-  .vote-card__thumb {
-    overflow: visible;
-  }
-
-  .vote-card__no {
-    z-index: 1;
   }
 }
 
