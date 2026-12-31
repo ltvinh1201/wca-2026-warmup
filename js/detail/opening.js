@@ -18,7 +18,6 @@ const BUILD = 0.5; // s until a card is complete
 const LEAD = 0.45; // s: the black screen has opened far enough for the first card
 const SPREAD = 1.15; // s: blocks of the photo, from the middle to the corners
 const SETTLE = 0.45; // s: the photo comes to rest afterwards
-const MORPH = 0.55; // s: a block stretches wide, then tall (or the other way round) before it fits its place
 const FPS = 12; // blocks and zoom of the cards jump in steps, like in a film
 const COLS = 3; // blocks of a card; the picture reaches one block further on every side
 const ROWS = 4;
@@ -130,32 +129,9 @@ const walk = (rnd) => {
   return done;
 };
 
-// The shapes a block goes through: a line that grows, wide, tall, its own place; or tall first. reach = longest side.
-const shapesOf = (rnd, b, reach) => {
-  const long = (v) => Math.min(reach, Math.max(1.1, v * mix(1.5, 2.6, rnd())));
-  const thin = (v) => Math.max(0.16, v * mix(0.22, 0.5, rnd()));
-  // it grows out of a corner, an edge or the middle of its place
-  const put = (w, h) => ({ x: b.x + (b.w - w) * (Math.floor(rnd() * 3) / 2), y: b.y + (b.h - h) * (Math.floor(rnd() * 3) / 2), w, h });
-  const wide = put(long(b.w), thin(b.h));
-  const tall = put(thin(b.w), long(b.h));
-  const [one, two] = rnd() < 0.5 ? [wide, tall] : [tall, wide];
-  const line = one === wide ? { ...one, x: one.x + (rnd() < 0.5 ? one.w : 0), w: 0 } : { ...one, y: one.y + (rnd() < 0.5 ? one.h : 0), h: 0 };
-  return [line, one, two, { x: b.x, y: b.y, w: b.w, h: b.h }];
-};
-// shape after "own" seconds, kept inside the area left, top … right, bottom
-const shapeAt = (b, own, [left, top, right, bottom]) => {
-  const v = clamp(own / MORPH) * 3;
-  if (v >= 3) return b;
-  const i = Math.floor(v);
-  const t = inOut(v - i);
-  const [x, y, w, h] = ["x", "y", "w", "h"].map((k) => mix(b.shapes[i][k], b.shapes[i + 1][k], t));
-  const [x0, y0, x1, y1] = [Math.max(left, x), Math.max(top, y), Math.min(right, x + w), Math.min(bottom, y + h)];
-  return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
-};
-
 const makeCard = (picture, index, seed) => {
   const rnd = random(seed + index * 97);
-  const blocks = walk(rnd).map((b, i, all) => ({ ...b, tile: Math.floor(rnd() * 6), at: (i / all.length) * BUILD, flat: rnd() < 0.5, shapes: shapesOf(rnd, b, 3) }));
+  const blocks = walk(rnd).map((b, i, all) => ({ ...b, tile: Math.floor(rnd() * 6), at: (i / all.length) * BUILD, flat: rnd() < 0.4 }));
   // blocks that stick out for a moment, wide, tall or only a narrow strip
   const some = (from, to) => Math.round(mix(from, to, rnd()) * 2) / 2;
   const spill = [0, 1, 2, 3].map((side) => {
@@ -165,11 +141,10 @@ const makeCard = (picture, index, seed) => {
     const y = some(0, ROWS - long);
     const place = [{ x, y: -thin, w: long, h: thin }, { x: COLS, y, w: thin, h: long }, { x, y: ROWS, w: long, h: thin }, { x: -thin, y, w: thin, h: long }][side];
     const at = BUILD * mix(0.25, 0.9, rnd());
-    return { ...place, tile: side, at, until: at + mix(0.4, 0.7, rnd()), flat: rnd() < 0.5, shapes: shapesOf(rnd, place, 2.5) };
+    return { ...place, tile: side, at, until: at + mix(0.16, 0.4, rnd()), flat: rnd() < 0.5 };
   });
   // strip of flat colour that stays at the outer edge
   const edge = { x: index % 2 ? COLS : -0.3, y: some(0.5, 2), w: 0.3, h: some(0.5, 2), tile: 4, at: BUILD * 0.8 };
-  edge.shapes = shapesOf(rnd, edge, 2);
   return { ...picture, index, blocks, spill, edge, start: LEAD + index * BEAT, side: index % 2 ? 1 : -1 };
 };
 
@@ -339,7 +314,7 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
   const canvas = sheet(1, 1);
   canvas.className = "detail-page__mosaic";
   const c = canvas.getContext("2d", { alpha: false });
-  let W, H, ratio, full, fullPixels, area, cells, size, rest;
+  let W, H, ratio, full, fullPixels, cells, size, rest;
 
   // the photo as css shows it (object-fit: cover + object-position), drawn once at the size of the screen
   const measure = () => {
@@ -363,10 +338,9 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
     const cols = Math.ceil(W / size);
     const rows = Math.ceil(H / size);
     const rnd = random(seed); // the same blocks again when the window changes
-    area = [0, 0, cols, rows];
     cells = cutUp(rnd, cols, rows, 2.4, 5).map((b) => {
       const far = Math.max(Math.abs((b.x + b.w / 2) / cols - 0.5), Math.abs((b.y + b.h / 2) / rows - 0.5)) * 2;
-      return { ...b, at: SPREAD * 0.82 * clamp(far * 0.72 + rnd() * 0.28), flat: rnd() < (tiles ? 0.6 : 0.45), tile: Math.floor(rnd() * 6), shapes: shapesOf(rnd, b, 4.5) };
+      return { ...b, at: SPREAD * 0.86 * clamp(far * 0.72 + rnd() * 0.28), flat: rnd() < (tiles ? 0.6 : 0.45), tile: Math.floor(rnd() * 6) };
     });
     // whole pixels per block, so that the grid of colours fits the grid of blocks
     const grid = sheet(cols * 32, rows * 32);
@@ -391,7 +365,8 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
     }
     c.drawImage(tiles[set][tile], x, y, w, h);
   };
-  const HOLD = 0.38; // s: colour, while the block changes its shape
+  // gradients stay a little longer, otherwise the eye only sees a flash
+  const HOLD = tiles ? 2 : 1;
 
   const drawCard = (card, t, x, y, h) => {
     const age = t - card.start;
@@ -411,25 +386,28 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
     const put = (b) => {
       const own = step - b.at;
       if (own < 0 || own > (b.until ?? 99) - b.at) return;
-      const { x, y, w, h } = shapeAt(b, age - b.at, [-1, -1, COLS + 1, ROWS + 1]);
       // whole device pixels, otherwise hairlines show between the blocks
-      const [x0, y0] = [Math.round(left + x * bw), Math.round(top + y * bh)];
-      const [x1, y1] = [Math.round(left + (x + w) * bw), Math.round(top + (y + h) * bh)];
-      if (x1 <= x0 || y1 <= y0) return;
-      const as = look(own, b.flat ? HOLD : 0);
+      const [x0, y0] = [Math.round(left + b.x * bw), Math.round(top + b.y * bh)];
+      const [x1, y1] = [Math.round(left + (b.x + b.w) * bw), Math.round(top + (b.y + b.h) * bh)];
+      const as = look(own, b.flat ? 0.085 * HOLD : 0);
       if (b === card.edge || as === "flat") {
         plain(card.index, b.tile, x0, y0, x1 - x0, y1 - y0);
         return;
       }
       if (as) {
         c.imageSmoothingEnabled = false;
-        c.drawImage(card.pixels[as], (x + 1) * as, (y + 1) * as, w * as, h * as, x0, y0, x1 - x0, y1 - y0);
+        c.drawImage(card.pixels[as], (Math.max(-1, b.x) + 1) * as, (Math.max(-1, b.y) + 1) * as, b.w * as, b.h * as, x0, y0, x1 - x0, y1 - y0);
         c.imageSmoothingEnabled = true;
-      } else c.drawImage(...from(card.art, { x, y, w, h }), x0, y0, x1 - x0, y1 - y0);
+      } else c.drawImage(...from(card.art, b), x0, y0, x1 - x0, y1 - y0);
     };
     put(card.edge);
     card.blocks.forEach((b) => put(b));
     card.spill.forEach((b) => put(b));
+    // flat block that runs ahead of the walk
+    const next = card.blocks[Math.floor((step / BUILD) * card.blocks.length) + 2];
+    if (next) {
+      plain(card.index, next.tile, Math.round(left + (next.x - (card.side < 0 ? 0.6 : 0)) * bw), Math.round(top + next.y * bh), Math.round(bw * (next.w + 0.6)), Math.round(bh * next.h));
+    }
   };
 
   const drawFull = (t) => {
@@ -443,17 +421,15 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
     cells.forEach((b) => {
       const own = step - b.at;
       if (own < 0) return;
-      const now = shapeAt(b, age - b.at, area);
-      const [x0, y0] = [Math.round(now.x * unit), Math.round(now.y * unit)];
-      const w = Math.min(canvas.width, Math.round((now.x + now.w) * unit)) - x0;
-      const h = Math.min(canvas.height, Math.round((now.y + now.h) * unit)) - y0;
-      if (w <= 0 || h <= 0) return;
-      const as = look(own, b.flat ? HOLD : 0);
+      const [x0, y0] = [Math.round(b.x * unit), Math.round(b.y * unit)];
+      const w = Math.min(canvas.width, Math.round((b.x + b.w) * unit)) - x0;
+      const h = Math.min(canvas.height, Math.round((b.y + b.h) * unit)) - y0;
+      const as = look(own, b.flat ? 0.125 * HOLD : 0);
       if (as === "flat") {
         plain(cards.length, b.tile, x0, y0, w, h);
       } else if (as) {
         c.imageSmoothingEnabled = false;
-        c.drawImage(fullPixels[as], now.x * as, now.y * as, as * (w / unit), as * (h / unit), x0, y0, w, h);
+        c.drawImage(fullPixels[as], b.x * as, b.y * as, as * (w / unit), as * (h / unit), x0, y0, w, h);
         c.imageSmoothingEnabled = true;
       } else sharp(x0, y0, w, h);
     });
@@ -470,7 +446,7 @@ const play = ({ bg, photo, pictures, accent, speed, tones }) => {
       const w = h * 0.8;
       const current = Math.min(cards.length - 1, Math.floor(beat));
       cards.forEach((card, i) => {
-        if (i > current || i < current - 3) return; // two stand, the others lie under the new ones until those are complete
+        if (i > current || i < current - 2) return; // two stand, the third lies under the new one until that is complete
         // both keep touching in the middle
         const scale = shrink(steps(t - card.start));
         const x = canvas.width / 2 + card.side * w * scale * 0.498 * pair;
