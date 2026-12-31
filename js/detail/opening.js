@@ -9,18 +9,25 @@
  * All of it can be chosen by eye on detail.html?intro=edit (./opening-editor.js).
  */
 
-const BEAT = 0.5; // s between two cards
-const BUILD = 0.42; // s until a card is complete
+const BEAT = 0.6; // s between two cards
+const BUILD = 0.5; // s until a card is complete
 const LEAD = 0.45; // s: the black screen has opened far enough for the first card
 const SPREAD = 1.15; // s: blocks of the photo, from the middle to the corners
 const SETTLE = 0.45; // s: the photo comes to rest afterwards
-const FPS = 24; // the blocks jump in steps like in a film, the camera moves smoothly
+const FPS = 12; // blocks and zoom of the cards jump in steps, like in a film
 const COLS = 3; // blocks of a card; the picture reaches one block further on every side
 const ROWS = 4;
 const TEXT_CARD = 1; // the text stands on the second picture and is put together out of the same blocks
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const out = (v) => 1 - (1 - clamp(v)) ** 3;
+// Size of a card, 1 = when it comes in. It only ever gets smaller: with every new card it drops by a sixth at once and
+// then sinks a little further.
+const shrink = (age) => {
+  const step = Math.max(0, Math.floor(age * FPS + 1e-6) / FPS);
+  const turns = Math.floor(step / BEAT + 1e-6);
+  return 0.8 ** turns * (turns ? mix(1.04, 1, out((step - turns * BEAT) / 0.4)) : mix(1, 0.97, step / BEAT));
+};
 const inOut = (v) => ((v = clamp(v)), v < 0.5 ? 4 * v ** 3 : 1 - (2 - 2 * v) ** 3 / 2);
 const mix = (a, b, t) => a + (b - a) * t;
 
@@ -225,7 +232,7 @@ const play = ({ bg, photo, pictures, accent, text }) => {
     f.imageSmoothingQuality = "high";
     f.drawImage(photo, (box.x + (box.w - w) * px) * ratio, (box.y + (box.h - h) * py) * ratio, w * ratio, h * ratio);
 
-    rest = Math.min(H * 0.5, (W * 0.44) / 0.8); // height of a card
+    rest = Math.min(H * 0.58, (W * 0.5) / 0.8); // height of a card when it comes in
     size = Math.max(W, H) / 12;
     const cols = Math.ceil(W / size);
     const rows = Math.ceil(H / size);
@@ -259,7 +266,7 @@ const play = ({ bg, photo, pictures, accent, text }) => {
     const left = x - (bw * COLS) / 2;
     const top = y - h / 2;
     // the picture starts close up and draws back while the card is built
-    const zoom = mix(1.7, 1, out(age / 0.75));
+    const zoom = mix(1.7, 1, out(step / 0.8));
     const from = (source, b) => {
       const u = ((b.x - COLS / 2) / zoom + COLS / 2 + 1) / (COLS + 2);
       const v = ((b.y - ROWS / 2) / zoom + ROWS / 2 + 1) / (ROWS + 2);
@@ -327,19 +334,17 @@ const play = ({ bg, photo, pictures, accent, text }) => {
     c.fillRect(0, 0, canvas.width, canvas.height);
     const beat = (t - LEAD) / BEAT;
     if (t < spreadAt + SPREAD) {
-      // camera: the first card stands in the middle, then the pair does; every new card pushes it closer
+      // the first card stands in the middle, then the pair does
       const pair = inOut((t - LEAD - BEAT * 0.8) / 0.45);
-      const push = 1 + 0.1 * (1 - out((beat - Math.floor(beat)) / 0.9)) + 0.12 * clamp(beat / cards.length);
-      const h = rest * ratio * push;
+      const h = rest * ratio;
       const w = h * 0.8;
       const current = Math.min(cards.length - 1, Math.floor(beat));
       cards.forEach((card, i) => {
         if (i > current || i < current - 2) return; // two stand, the third lies under the new one until that is complete
-        // a new card is a little too big, an old one gives way; both keep touching in the middle
-        const age = t - card.start;
-        const grown = mix(1.2, 1, out(age / 0.5)) * mix(1, 0.86, inOut((age - BEAT) / 0.4));
-        const x = canvas.width / 2 + card.side * w * grown * 0.498 * pair;
-        drawCard(card, t, x, canvas.height / 2, h * grown);
+        // both keep touching in the middle
+        const scale = shrink(t - card.start);
+        const x = canvas.width / 2 + card.side * w * scale * 0.498 * pair;
+        drawCard(card, t, x, canvas.height / 2, h * scale);
       });
     }
     drawFull(t);
